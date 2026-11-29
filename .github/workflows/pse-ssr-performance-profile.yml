@@ -1,0 +1,37 @@
+name: PSE SSR latency profile 20x (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .pse-ssr-performance-profile-request
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-ssr-performance-readonly
+  cancel-in-progress: false
+jobs:
+  profile:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 19
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check read-only performance profiler
+        run: node --check scripts/pse-ssr-performance-profile.mjs
+      - name: Profile 20 sequential GETs per endpoint and calculate p50/p95
+        run: node scripts/pse-ssr-performance-profile.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pse-ssr-performance-profile
+          path: artifacts/pse-ssr-performance
+          retention-days: 7
+          if-no-files-found: warn
