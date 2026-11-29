@@ -1,5 +1,4 @@
-Measure real SSR upstream requests sequentially after all public QA completes
-PSE_PERF_ONLY=WP full category posts,WP category registry,WP selected category
-astro_sha=bf914903dcccfe6f3dcd043d683a6b8ede554e27
-php_sha=397c805d90a9d8773e922e8b14c1d7bc9f6ade37
-request=2026-11-29T07:52:49.293Z
+Verify opt-in OPcache/SAPI state after exact single-file diagnostic upload. Timing values in this run are not a replacement for the isolated final 80-request benchmark.
+PSE_PERF_ONLY=WP minimal posts
+php_sha=51c8fbcc7794dae5ec551b06acefc83fcddcb437
+request=2026-11-29T07:57:28.235Z
