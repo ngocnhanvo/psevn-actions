@@ -117,3 +117,19 @@ This section supersedes the preceding IN PROGRESS notes. The wider latency objec
 2. Next instrument opt-in **Astro-side Server-Timing per registry / selected SEO / Posts request and local transformation** on the actual category route. Correlate the slow p95 samples; existing PHP-only metrics cannot attribute a slow Astro request to its individual upstream fetches. Preserve default output, SSR, SEO, cache and native numeric filtering.
 3. Profile the actual full category Posts request with featured media and pse_perf=1, not only the minimal _fields fixture; compare handler/boot time and SQL timing aggregates before further changes.
 4. Continue deeper core/early-MU/init/REST-hook profiling or host PHP-FPM/slow-query metrics if available. Query count is not SQL duration. Do not strip required ACF/Yoast or change cache/data/build architecture by assumption.
+
+
+## Additional upstream/runtime verification — 2026-11-29 15:00:00 Asia/Ho_Chi_Minh
+
+- Actual category upstream cohort [#46239999088](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46239999088) **SUCCESS, 60/60 HTTP 200**, 20 per real request shape:
+  | Endpoint | TTFB p50/p95 ms | PHP p50 ms | Bootstrap p50 ms | Callback p50 ms |
+  |---|---:|---:|---:|---:|
+  | Full category Posts, 12 records + featured media | 2205 / 3048 | 1458.58 | 1152.78 | 284.90 |
+  | Lightweight category registry | 1687 / 1877 | 1148.22 | 1141.62 | 6.60 |
+  | Selected category + Yoast SEO | 1726 / 2230 | 1190.77 | 1147.19 | 39.91 |
+  Bootstrap dominates all three actual upstream paths. Full Posts callback has a separate ~285ms cost; do not confuse the minimal 22ms fixture with this actual listing.
+- Safe opt-in runtime metadata added only to existing pse_perf=1 Server-Timing. PHP current master **51c8fbcc7794dae5ec551b06acefc83fcddcb437**, existing offline regression [#46240068326](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46240068326) SUCCESS. Exact one-file checksum FTPS + trailing read-only ACF QA [#46240255436](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46240255436) SUCCESS. Normal JSON and normal request headers unchanged; no Astro rebuild.
+- Runtime verification [#46240333330](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46240333330): **20/20 HTTP 200; OPcache ENABLED, PHP SAPI fpm-fcgi, 1495 included files**. No missing-OPcache diagnosis and no PHP/hosting/cache configuration change. Cohort includes possible overlap with trailing ACF QA and is for runtime-state verification; retain the isolated 80-request cohort as final speed comparison.
+- Bounded, metadata-only fatal-log check [#46240069199](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46240069199) completed: frontend error_log / error.log / node-error.log unavailable to configured FTP account (error_perm); WordPress debug.log available but the fatal entries seen in its bounded tail are from September, not the current 500. No current cause established from those logs. No credentials, SQL text or log bodies published.
+- Current stable source: Astro **bf914903dcccfe6f3dcd043d683a6b8ede554e27** / PHP **51c8fbcc7794dae5ec551b06acefc83fcddcb437**.
+- Next work remains opt-in per-fetch Astro timing to explain category p95, and finer early-MU/init/REST-hook or host PHP-FPM/SQL-duration profiling. OPcache is already on. Preserve functional contracts, do not promise the <500ms/<1s objectives are met, and do not label inaccessible Node/server logs as evidence of hosting failure.
