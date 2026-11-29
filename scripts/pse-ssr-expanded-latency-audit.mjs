@@ -21,7 +21,7 @@ if(site===wp)throw Error('Public frontend and WordPress must be different');
 const endpoints=[
   ['Static homepage',new URL('/',site)],
   ['SSR news all',new URL('/tin-tuc-su-kien',site)],
-  ['SSR news category',new URL('/tin-tuc-su-kien/tin-cong-ty/tin-tong-hop',site)],
+  ['SSR news category',new URL('/tin-tuc-su-kien/tin-tong-hop',site)],
   ['SSR article verified',new URL('/trao-tang-200-phan-qua-tet-cho-nguoi-ngheo',site)],
   ['SSR product listing',new URL('/san-pham',site)],
   ['SSR product category',new URL('/san-pham/huu-co-phu-my',site)],
