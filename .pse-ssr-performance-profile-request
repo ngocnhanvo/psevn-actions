@@ -1,5 +1,5 @@
-Sequential final before/after profile; one request at a time, no concurrent QA
-PSE_PERF_ONLY=WP minimal posts,WP post search,Astro category SSR,Astro search SSR
+Measure real SSR upstream requests sequentially after all public QA completes
+PSE_PERF_ONLY=WP full category posts,WP category registry,WP selected category
 astro_sha=bf914903dcccfe6f3dcd043d683a6b8ede554e27
 php_sha=397c805d90a9d8773e922e8b14c1d7bc9f6ade37
-request=2026-11-29T07:44:39.450Z
+request=2026-11-29T07:52:49.293Z
