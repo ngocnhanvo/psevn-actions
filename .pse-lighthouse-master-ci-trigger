@@ -24,3 +24,4 @@
 2026-11-28 PSE full no-deploy Astro source CI for native Joomla Post source-title read-only field mapping; Astro master 1bcbf6953ba9a77b9376b8bfef86dc276e83ac58. Exact source punctuation fidelity for Joomla1744, ordinary WordPress Posts unchanged. No CMS changes or deploy.
 
 2026-11-29: source-only Astro master regression for selective WordPress wp:featuredmedia embed, revision 9f5097d9b93f14d93d6f725209128d49246636ae; NO BUILD or FTP.
+2026-11-29: source-only regression for PSE concurrent filtered Post SSR optimization, Astro master c491e5ba96c3dc33963637ac0854049dc63f3fb3; NO BUILD, FTP or CMS writes.
