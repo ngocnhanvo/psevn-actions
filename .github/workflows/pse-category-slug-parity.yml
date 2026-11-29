@@ -1,0 +1,40 @@
+name: PSE category REST filter parity and baseline (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-category-slug-parity.yml
+      - .pse-category-slug-parity-request
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-category-parity-readonly
+  cancel-in-progress: false
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Compare native numeric categories and existing slug filter
+        run: node scripts/pse-category-slug-parity.mjs
+      - name: Measure current category SSR before application changes
+        env:
+          PSE_PERF_ONLY: Astro category SSR
+        run: node scripts/pse-ssr-performance-profile.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pse-category-filter-parity-and-baseline
+          path: |
+            artifacts/pse-category-parity
+            artifacts/pse-ssr-performance
+          retention-days: 7
