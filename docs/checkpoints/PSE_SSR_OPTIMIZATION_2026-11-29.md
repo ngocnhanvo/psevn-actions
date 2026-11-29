@@ -77,3 +77,43 @@
 - Existing authenticated WordPress Build Website #46238372125 SUCCESS triggered ONLY existing signed production #46238440983. At this checkpoint build/packaging PASS, staging FTPS is IN PROGRESS. Must verify exact deployed SHA, activation, browser parity and after 20x latency before claiming success.
 - PHP opt-in bootstrap phase diagnostics source `6aa04db1093149cda7aedc9c5f6fcba05161b022`: offline RED #46238294419, GREEN #46238404487; one-file guarded FTPS #46238455110 upload/checksum PASS, trailing ACF QA still running. No change to normal JSON or application queries.
 - Next: follow #46238440983 -> verify signed activation/source -> trigger .pse-category-parallel-live-qa-request and category-only profiler -> inspect new minimal-Posts bootstrap phase profile -> investigate only the measured dominant phase. No CMS writes/cache architecture changes.
+
+
+## Verified continuation result — 2026-11-29 14:52:06 Asia/Ho_Chi_Minh
+
+This section supersedes the preceding IN PROGRESS notes. The wider latency objective remains PARTIAL.
+
+### Released source and checks
+- Astro master **bf914903dcccfe6f3dcd043d683a6b8ede554e27**, signed production [#46238440983](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46238440983) **SUCCESS**; provenance/source and PHP activation verified. Existing WordPress trigger [#46238372125](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46238372125) SUCCESS. No second production pipeline.
+- Full Astro source [#46238241179](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46238241179): 154 Vitest files / 725 tests + six real Node execution/request-builder regressions PASS.
+- Opt-in native slug resolver and bootstrap phase instrumentation in PHP **6aa04db1093149cda7aedc9c5f6fcba05161b022**, exact one-file FTPS [#46238455110](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46238455110) SUCCESS.
+- Final PHP master **397c805d90a9d8773e922e8b14c1d7bc9f6ade37** adds a narrow Agent early return for anonymous GET /wp/v2/posts, /wp/v2/categories, related-posts-by-slug and public post-search. Full bootstrap retained on writes, method overrides, authenticated/editor reads, Agent/chat/history and unknown paths. Save/index/build hooks remain on writes.
+- Initial Agent guard 8fd43aa did not demonstrate speed improvement. Source .htaccess sets HTTP_AUTHORIZATION even when empty; isset incorrectly retained full bootstrap. Added a failing empty-header regression [#46239153647](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46239153647), fixed to check non-empty authentication, and verified all 15 contexts + chat retention/memory/security + native resolver + timing + build-write regressions [#46239216132](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46239216132) SUCCESS.
+- Final Agent FTPS [#46239300536](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46239300536) SUCCESS: reviewed source SHA pinned; Agent.php installed/readback SHA-256 PASS; unchanged Context.php matched; rollback copy outside webroot; unauthenticated history remains HTTP 401. No Astro rebuild for these PHP-only changes.
+
+### Final sequential benchmark
+[#46239383594](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46239383594) **SUCCESS, 80/80 HTTP 200**, twenty samples per endpoint, with no concurrent QA worker. Fresh curl connection per request; GitHub-hosted runner; timings include network, TLS, server/worker queues.
+
+| Endpoint | TTFB p50 ms | TTFB p95 ms | PHP p50 ms | WP bootstrap p50 ms |
+|---|---:|---:|---:|---:|
+| WP minimal Posts | 1873 | 2976 | 1183.71 | 1162.52 |
+| WP public Post search | 1848 | 2754 | 1192.68 | 1141.13 |
+| Astro category SSR | 2887 | 7550 | — | — |
+| Astro search SSR | 2130 | 3235 | — | — |
+
+- Fresh pre-wave category baseline [#46237960873](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46237960873): p50 **4114 -> 2887 ms (-29.8%)**, p95 **8911 -> 7550 ms (-15.3%)**. Independent pre-Astro cohort #46238141136 was p50 4284/p95 8944ms. Earlier reported n=20 p50 4511ms is historical, not the fresh comparison.
+- Independent category follow-up [#46239122102](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46239122102) also 20/20 HTTP 200, p50 2830/p95 7769ms.
+- Agent/bootstrap benefit is modest: minimal Posts PHP p50 **1235.15 -> 1183.71 ms**, ~51ms (~4%). Before phase profile [#46238585677](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46238585677): plugin stage 214.36ms, init 386.30ms; final 194.82ms / 336.17ms. Pre-probe/core+earlier-MU time remains ~426ms; rest_api_init ~146ms. Phase medians do not necessarily sum to median total.
+- Search REST is broadly similar to the prior optimized cohort (1894 -> 1848ms p50). Search SSR latest p50 **2130ms**, vs historical 1658ms, so **do not claim an additional search speedup or a proven latency non-regression**. No functional search failure; time/load/network are uncontrolled across independent cohorts.
+
+### Failure evidence and final public acceptance
+- First post-Astro benchmark [#46238633073](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46238633073) FAIL: 19/20 HTTP 200, one HTTP 500, p50 4935/p95 12135ms among successes. First browser QA [#46238631539](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46238631539) had nine views PASS then company mobile HTTP 500. Automatic 464-photo QA overlapped then; overlap is observed, **not a proven cause** of the 500.
+- Subsequent isolated benchmark #46239122102 and final eighty-request cohort had zero HTTP failures. This does not prove intermittent 500s are eliminated permanently.
+- Final [browser acceptance #46239735155](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46239735155) **SUCCESS**: ten desktop/mobile views (1440/390), native numeric query oracle for ordered public Post slugs, page 2, search, equal-date annual reports, parent-only company archive, correct H1/canonical/language, pagination query preservation and no horizontal overflow. Legacy 301 and unknown-category 404 PASS. CMS writes=0. Screenshots are layout evidence, not a complete lazy-image loading audit.
+- Automatic postdeploy SSR #46238579499 and homepage/search #46238579437 SUCCESS; original 464-photo gallery QA #46238579438 eventually SUCCESS.
+
+### Remaining concrete work
+1. Category p95 **7.55s** and ~1.16s WordPress bootstrap remain. API <500ms and SSR p95 <1s targets are **not reached**; do not mark the wider goal DONE or claim hosting/SQL is definitively at fault.
+2. Next instrument opt-in **Astro-side Server-Timing per registry / selected SEO / Posts request and local transformation** on the actual category route. Correlate the slow p95 samples; existing PHP-only metrics cannot attribute a slow Astro request to its individual upstream fetches. Preserve default output, SSR, SEO, cache and native numeric filtering.
+3. Profile the actual full category Posts request with featured media and pse_perf=1, not only the minimal _fields fixture; compare handler/boot time and SQL timing aggregates before further changes.
+4. Continue deeper core/early-MU/init/REST-hook profiling or host PHP-FPM/slow-query metrics if available. Query count is not SQL duration. Do not strip required ACF/Yoast or change cache/data/build architecture by assumption.
