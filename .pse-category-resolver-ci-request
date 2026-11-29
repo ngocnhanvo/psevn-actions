@@ -1,2 +1,2 @@
-Test public content GET Agent isolation and full chat/index bootstrap boundaries
-request=2026-11-29T07:51Z
+Verify empty HTTP_AUTHORIZATION set by WordPress Apache RewriteRule is treated as anonymous
+request=2026-11-29T07:59Z
