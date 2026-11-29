@@ -1,0 +1,32 @@
+name: PSE Astro SSR search after WP optimization (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .pse-ssr-search-after-php-request
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      PSE_PERF_ONLY: Astro search SSR
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Measure 20 public SSR search samples
+        run: node --check scripts/pse-ssr-performance-profile.mjs && node scripts/pse-ssr-performance-profile.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pse-ssr-search-after-wp-profile
+          path: artifacts/pse-ssr-performance
+          retention-days: 7
+          if-no-files-found: warn
