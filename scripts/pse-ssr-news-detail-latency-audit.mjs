@@ -1,4 +1,7 @@
 /** PSE article-only bounded read-only latency check, no site mutations. */
+// Postdeploy 2026-11-29: measure verified public article and PHP endpoint after
+// Astro 9f5097d9b93f14d93d6f725209128d49246636ae and PHP 762f721bc03fbaaf06e09bea326de9d84ffc4abc.
+// Read-only; no build, CMS writes, credentials or unverified page slugs.
 import { performance } from 'node:perf_hooks';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const env=Object.fromEntries(String(process.env.ENV_FILE||'').split(/\r?\n/).filter(s=>/^(WC_URL|WC_URL_CLIENT)=/.test(s.trim()))
