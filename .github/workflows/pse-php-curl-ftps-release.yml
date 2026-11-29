@@ -8,6 +8,7 @@ on:
       - .pse-php-product-log-pagination-request
       - .pse-php-category-description-request
       - .pse-php-rest-write-logging-release-request
+      - .pse-php-post-rest-projection-request
   workflow_dispatch:
     inputs:
       release_scope:
@@ -20,6 +21,7 @@ on:
           - product-log-pagination
           - category-description
           - rest-write-logging
+          - post-rest-projection
   repository_dispatch:
     types: [wp_deploy_php]
 
@@ -75,6 +77,8 @@ jobs:
               scope="product-log-pagination"
             elif [[ "${{ github.event.head_commit.message }}" == "release(pse): category description API" ]]; then
               scope="category-description"
+            elif [[ "${{ github.event.head_commit.message }}" == "release(pse): post REST read projection" ]]; then
+              scope="post-rest-projection"
             else
               scope="agent-chat-soft-clear"
             fi
@@ -105,6 +109,10 @@ jobs:
             category-description)
               printf '%s\n' \
                 'wp-content/plugins/github-trigger/product-categories/endpoint.php' > "$manifest"
+              ;;
+            post-rest-projection)
+              printf '%s\n' \
+                'wp-content/themes/vibe-code-theme/inc/post/endpoint_post.php' > "$manifest"
               ;;
             *)
               echo "::error::Unsupported PHP release scope"
@@ -165,6 +173,14 @@ jobs:
             if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
               expected="$(head -n 1 .pse-php-category-description-request)"
               test "$source_sha" = "$expected" || { echo "::error::Category source SHA differs from reviewed release"; exit 1; }
+            fi
+          elif [[ "$PSE_PHP_RELEASE_SCOPE" == "post-rest-projection" ]]; then
+            php -l source-php/wp-content/themes/vibe-code-theme/inc/post/endpoint_post.php >/dev/null
+            php -l source-php/tests/pse-post-detail-rest-projection.php >/dev/null
+            php source-php/tests/pse-post-detail-rest-projection.php
+            if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+              expected="$(head -n 1 .pse-php-post-rest-projection-request)"
+              test "$source_sha" = "$expected" || { echo "::error::Post REST source SHA differs from reviewed release"; exit 1; }
             fi
           fi
 
