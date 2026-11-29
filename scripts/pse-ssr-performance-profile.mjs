@@ -99,6 +99,7 @@ const summary=Object.fromEntries(activeEndpoints.map(([label,,wpApi])=>{
     tlsP50Ms:percentile(phase('tlsMs'),.5),
     wpTimingSamples:successful.filter(s=>s.serverTiming.includes('wp_php;dur=')).length,
     wpBootstrapP50Ms:percentile(parseDur('wp_boot'),.5),
+    wpBootPhasesP50Ms:Object.fromEntries(['wp_before_probe','wp_mu_tail','wp_plugins','wp_theme','wp_init','wp_loaded','wp_rest_init','wp_dispatch_gap'].map(key=>[key,percentile(parseDur(key),.5)])),
     wpCallbackP50Ms:percentile(parseDur('wp_callback'),.5),
     wpPHPp50Ms:percentile(parseDur('wp_php'),.5),
     wpPHPp95Ms:percentile(parseDur('wp_php'),.95),
