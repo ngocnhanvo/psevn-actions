@@ -18,7 +18,7 @@ async function get(path){
 }
 const registry=await get('/wp-json/wp/v2/categories?per_page=100&hide_empty=false&_fields=id,slug,parent,count');
 assert.equal(registry.pages,'1','bounded parity requires complete registry');
-const terms=registry.data.filter(t=>t.count>0&&!['tin-cong-ty','bai-viet'].includes(t.slug));
+const terms=registry.data.filter(t=>t.count>0&&t.slug!=='tin-cong-ty');
 assert(terms.some(t=>t.slug==='tin-tong-hop'),'known benchmark category exists');
 const chosen=[terms.find(t=>t.slug==='tin-tong-hop'),...terms.filter(t=>t.slug!=='tin-tong-hop').slice(0,5)];
 const rows=[];
@@ -29,7 +29,7 @@ for(const term of chosen){
       const base='/wp-json/wp/v2/posts?status=publish&orderby=date&order=desc&per_page=12&page='+page+'&_embed=wp%3Afeaturedmedia'+(search?'&search='+encodeURIComponent(search):'');
       if(page===2&&Number(rows.at(-1)?.pages)<2)continue;
       const native=await get(base+'&categories='+term.id);
-      const slug=await get(base+'&cat='+encodeURIComponent(term.slug)+'&include_children=true');
+      const slug=await get(base+'&pse_category_slug='+encodeURIComponent(term.slug));
       assert.deepEqual(slug.data.map(x=>x.id),native.data.map(x=>x.id),'ordered IDs '+term.slug);
       assert.equal(slug.total,native.total,'total '+term.slug);
       assert.equal(slug.pages,native.pages,'pages '+term.slug);
