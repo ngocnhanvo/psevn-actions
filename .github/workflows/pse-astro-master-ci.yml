@@ -68,7 +68,7 @@ jobs:
         run: |
           set -euo pipefail
           pnpm install --frozen-lockfile --prefer-offline
-          node --test scripts/pse-news-archive-parallel.test.mjs
+          node --test scripts/verify-news-archive-parallel.mjs
           pnpm exec vitest run
           echo "PSE_MASTER_TESTS=PASS"
       - name: Assert no fixed tenant domains in active SSR entry or WordPress user API
