@@ -1,0 +1,5 @@
+755d6070a5482228f827414b3226a3acffa495a7
+Scope=post-search-perf
+Source=ngocnhanvo/psevn-php@master
+NoAstroBuild=true
+Purpose=remove unrelated plugins from public WordPress Post search GET
