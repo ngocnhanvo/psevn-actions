@@ -4,7 +4,7 @@
  * All hosts come exclusively from validated production ENV_FILE origins.
  */
 import {spawnSync} from 'node:child_process';
-import {mkdirSync,writeFileSync} from 'node:fs';
+import {mkdirSync,writeFileSync,readFileSync,existsSync} from 'node:fs';
 
 const lines=String(process.env.ENV_FILE||'').split(/\r?\n/).map(x=>x.trim());
 function origin(key){
@@ -28,7 +28,11 @@ const endpoints=[
   ['Astro category SSR',mk(site,'/tin-tuc-su-kien/tin-tong-hop'),false],
   ['Astro search SSR',mk(site,'/tim-kiem?q=phu%20my'),false],
 ];
-const onlyLabel=String(process.env.PSE_PERF_ONLY||'').trim();
+const requestFile='.pse-ssr-performance-profile-request';
+const requestLabel=existsSync(requestFile)
+  ? readFileSync(requestFile,'utf8').split(/\r?\n/).find(x=>x.startsWith('PSE_PERF_ONLY='))?.slice(14)
+  : '';
+const onlyLabel=String(process.env.PSE_PERF_ONLY||requestLabel||'').trim();
 const activeEndpoints=onlyLabel?endpoints.filter(([label])=>label===onlyLabel):endpoints;
 if(onlyLabel && activeEndpoints.length!==1)throw Error('Unknown profiler endpoint label');
 const count=20;
@@ -111,3 +115,4 @@ if(activeEndpoints.some(([label,,wpApi])=>wpApi&&summary[label].wpTimingSamples<
   console.error('PSE_PERF_MISSING_SERVER_TIMING=1 (PHP release/proxy header needs investigation)');
   process.exitCode=1;
 }
+
