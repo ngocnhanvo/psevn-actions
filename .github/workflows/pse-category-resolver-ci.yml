@@ -20,6 +20,10 @@ jobs:
       - name: Test request resolver and existing search, timing, build-write contracts
         run: |
           php -l wp-content/mu-plugins/pse-published-post-search.php
+          php wp-content/mu-plugins/tests/pse-agent-public-content-bootstrap.php
+          php wp-content/mu-plugins/esc-agent/tests/pse-chat-soft-clear.php
+          php wp-content/mu-plugins/esc-agent/tests/context-window.php
+          php wp-content/mu-plugins/esc-agent/tests/conversation-memory.php
           php wp-content/mu-plugins/tests/pse-native-category-slug.php
           php wp-content/mu-plugins/tests/pse-rest-perf-timing.php
           php tests/pse-content-rest-pending-build-regression.php
