@@ -1,2 +1,2 @@
-Verify empty HTTP_AUTHORIZATION set by WordPress Apache RewriteRule is treated as anonymous
-request=2026-11-29T07:59Z
+Verify 15 bootstrap contexts including empty Apache authorization and protected chat/write requests
+request=2026-11-29T08:01Z
