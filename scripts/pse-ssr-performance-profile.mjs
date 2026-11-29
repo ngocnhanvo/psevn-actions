@@ -21,6 +21,7 @@ if(wp===site)throw Error('Expected separate WordPress and frontend origins');
 const mk=(base,path)=>new URL(path,base);
 const endpoints=[
   ['WP minimal posts',mk(wp,'/wp-json/wp/v2/posts?status=publish&orderby=date&order=desc&per_page=12&page=1&_fields=id,slug,title,date&pse_perf=1'),true],
+  ['WP full category posts',mk(wp,'/wp-json/wp/v2/posts?status=publish&orderby=date&order=desc&per_page=12&page=1&_embed=wp%3Afeaturedmedia&pse_category_slug=tin-tong-hop&pse_perf=1'),true],
   ['WP category registry',mk(wp,'/wp-json/wp/v2/categories?per_page=100&page=1&hide_empty=false&_fields=id,name,slug,parent&pse_perf=1'),true],
   ['WP selected category',mk(wp,'/wp-json/wp/v2/categories?slug=tin-tong-hop&_fields=id,name,slug,parent,description,yoast_head_json&pse_perf=1'),true],
   ['WP post search',mk(wp,'/wp-json/pse/v1/post-search?q=phu%20my&page=1&per_page=12&pse_perf=1'),true],
