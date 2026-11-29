@@ -1,2 +1,3 @@
-8fd43aa81a06aa1117ce275cde821f7dfe8b9096
-Only narrow public article GET Agent bootstrap isolation; #46238840939 offline 14 contexts and Agent/search/build regressions PASS. Existing Context.php unchanged; SHA readback/rollback and protected history check required. NO_ASTRO_BUILD.
+397c805d90a9d8773e922e8b14c1d7bc9f6ade37
+Apache empty authorization header fix. All 15 contexts plus Agent/search/build regressions #46239216132 PASS. Same exact Agent file release; Context unchanged; guarded FTPS/readback/rollback/security probe. NO_ASTRO_BUILD.
+request=2026-11-29T07:43:30.102Z
