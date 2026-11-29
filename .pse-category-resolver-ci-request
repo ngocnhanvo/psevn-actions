@@ -1,2 +1,2 @@
-Verify native resolver and bootstrap phase instrumentation
-request=2026-11-29T07:40Z
+Test public content GET Agent isolation and full chat/index bootstrap boundaries
+request=2026-11-29T07:51Z
