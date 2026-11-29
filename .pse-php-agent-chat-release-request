@@ -1,1 +1,2 @@
-agent-chat-soft-clear retry-2
+8fd43aa81a06aa1117ce275cde821f7dfe8b9096
+Only narrow public article GET Agent bootstrap isolation; #46238840939 offline 14 contexts and Agent/search/build regressions PASS. Existing Context.php unchanged; SHA readback/rollback and protected history check required. NO_ASTRO_BUILD.
