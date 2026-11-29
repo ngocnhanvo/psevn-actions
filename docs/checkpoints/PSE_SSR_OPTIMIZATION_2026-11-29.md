@@ -23,3 +23,45 @@
 2. Once deploy ready, create `.pse-ssr-performance-profile-request` in Actions main to run existing read-only profile, then inspect its run/job/log/artifact and calculate p50/p95; allow partial/fail evidence rather than guessing. At least 20 per endpoint, no unbounded load.
 3. Compare new measurements to baseline cautiously (runner/network/cache and time-varying load included). SQL execution timing requires server-level profiler; SQL query count is *not* duration.
 4. Update this checkpoint with run IDs and clear DONE/PARTIAL. Save user-facing final response in `chatgpt/latest-response.md`.
+
+## Measured final results (all run on 2026-11-29, GitHub hosted runner)
+
+### Production and QA verified
+- Astro prod deploy [#46234102386](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46234102386) completed **SUCCESS**. Job log declares `PSE_DEPLOY_COMMIT=c491e5ba96c3dc33963637ac0854049dc63f3fb3`; signed PHP activation, FTPS, stage SHA and rollback pass.
+- PSE Astro master isolation full source tests [#46234110884](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46234110884) **SUCCESS**.
+- SSR postdeploy QA [#46234264539](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46234264539) **SUCCESS**; homepage/search read-only QA [#46234264540](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46234264540) **SUCCESS**.
+
+### Server-Timing first production profile [#46234294114](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46234294114): 140/140 HTTP 200
+| Endpoint | TTFB p50 ms | TTFB p95 ms | PHP p50 ms | wp_boot p50 ms | wp_callback p50 ms |
+|---|---:|---:|---:|---:|---:|
+| WP minimal Posts | 2003 | 2977 | 1279 | 1209 | 21 |
+| WP category registry | 2077 | 5827 | 1278 | 1272 | 7 |
+| WP selected category | 2054 | 3591 | 1290 | 1245 | 41 |
+| WP public Post search | 4065 | 5362 | 3202 | 3155 | 42 |
+| WP related article | 2412 | 2891 | 1467 | 1202 | 257 |
+| Astro category SSR | 4511 | 8257 | n/a | n/a | n/a |
+| Astro search SSR | 4244 | 9227 | n/a | n/a | n/a |
+
+- WordPress time before REST handler dominates, especially Post Search: ~3155 ms p50 before callback, while query callback only ~42 ms p50. The custom Post search URI was **not present** in `disable-plugins-for-api.php` allowlisted lightweight content routes. PHP bootstrap in other routes was ~1200 ms. This strongly implicated unrelated active plugins for search, not SQL LIKE alone.
+
+### Follow-up targeted PHP optimization and verification
+- PHP master source `755d6070a5482228f827414b3226a3acffa495a7`: added `/wp-json/pse/v1/post-search` to lightweight public content GET route array in `wp-content/mu-plugins/disable-plugins-for-api.php`, preserving full stack on unknown/admin routes, native Post REST writes/build-trigger contract. Added GET search test in `tests/pse-content-rest-pending-build-regression.php`.
+- Exact one-file guarded FTPS release [#46235039344](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46235039344): **SUCCESS**, `PSE_CONTENT_REST_BUILD_LOG_REGRESSION=PASS`, scope `post-search-perf`, `PSE_PHP_FTPS_RELEASE=PASS installed=1 matched=0 rollback_backups_outside_webroot=PASS`, `NO_ASTRO_BUILD=PASS`.
+- Targeted WP Post Search remeasure [#46235119876](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46235119876): **SUCCESS 20/20 HTTP 200**.
+  - Before: TTFB p50 **4065 ms**, p95 **5362 ms**, PHP p50 **3202.26 ms**, bootstrap p50 **3155.39 ms**.
+  - After: TTFB p50 **1894 ms**, p95 **2973 ms**, PHP p50 **1242.47 ms**, bootstrap p50 **1205.63 ms**, callback p50 **37.37 ms**.
+  - Observed p50 TTFB reduction ~53%, p95 ~45%; PHP p50 ~61%. Each independent sample cohort n=20, not controlled identical-host-load experiments.
+- Targeted Astro public search SSR remeasure [#46235253932](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46235253932): **SUCCESS 20/20 HTTP 200**.
+  - Before: TTFB p50 **4244 ms**, p95 **9227 ms**.
+  - After: TTFB p50 **1658 ms**, p95 **3134 ms** (observed ~61% and ~66% reductions respectively). No Astro rebuild required after PHP change.
+
+## Remaining work and safe next optimization candidates
+1. Category SSR still p50 ~4511 ms / p95 ~8257 ms on deployed Astro first profile. Initial filtered-list request overlap did **not** demonstrate a clear improvement over the old 2-sample baseline; do not claim otherwise. Next investigate truly parallel slug-identity/Posts/taxonomy retrieval using the pre-existing WP slug-filter contract, but require exact parity of IDs, order, total and descendant handling before source changes. Avoid SSG and altering cache architecture. 
+2. WP baseline ~1.2s PHP bootstrap across Posts/category endpoints; further guarded plugin profiling (or host PHP-FPM/MySQL slow logs) is needed to separate loader, SQL, external plugins and worker queues. Query count is not query execution time; TTFB-PHP gap includes network/TLS/proxy/webserver.
+3. Long-tail p95 misses user-desired <1s SSR, <500ms API; do not upgrade hosting on these measurements alone and do not claim performance goals reached.
+4. No login, database mutations, content publishing, secret exposure, independent Astro pipelines, or changes to cache/SSR architecture in this performance task.
+
+## Final execution state
+- **DONE** for committed/deployed Astro overlap, PHP opt-in instrumentation, targeted public Post Search plugin fix, source regressions, production deploy, read-only before/after profiling and checkpoint.
+- **PARTIAL** for wider website latency goal and deep MySQL/PHP-FPM/server worker investigation: not yet proven or optimized.
+- Code mode: auto-build; source gateway: bypass.
