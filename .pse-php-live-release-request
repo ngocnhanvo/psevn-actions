@@ -1,2 +1,2 @@
-PSE bootstrap diagnostic stages, exact one-file release after offline regression #46238404487 SUCCESS. No normal JSON or query changes, no Astro build.
-PSE_REST_PERF_RELEASE_SHA=6aa04db1093149cda7aedc9c5f6fcba05161b022
+Opt-in safe OPcache/PHP SAPI diagnostic only, existing timing/resolver/Agent contracts #46240068326 PASS
+PSE_REST_PERF_RELEASE_SHA=51c8fbcc7794dae5ec551b06acefc83fcddcb437
