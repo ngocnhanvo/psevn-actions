@@ -1,0 +1,29 @@
+name: PSE parallel category SSR browser parity (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths: [.pse-category-parallel-live-qa-request]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - run: node scripts/pse-category-parallel-live-qa.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pse-category-parallel-live-qa
+          path: artifacts/pse-category-live
+          retention-days: 7
