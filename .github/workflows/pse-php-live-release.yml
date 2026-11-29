@@ -138,6 +138,7 @@ jobs:
                 exit 1
               fi
               export PSE_PHP_RELEASE_SCOPE=multilingual-admin
+              echo "PSE_PHP_RELEASE_SCOPE=multilingual-admin source_verified=true files=1"
             elif [[ "$request" =~ ^PSE_REST_PERF_RELEASE_SHA=([0-9a-f]{40})$ ]]; then
               expected_sha="${BASH_REMATCH[1]}"
               actual_sha="$(git -C source-php rev-parse HEAD)"
@@ -146,7 +147,7 @@ jobs:
                 exit 1
               fi
               export PSE_PHP_RELEASE_SCOPE=rest-perf
-              echo "PSE_PHP_RELEASE_SCOPE=multilingual-admin source_verified=true files=1"
+              echo "PSE_PHP_RELEASE_SCOPE=rest-perf source_verified=true files=1"
             fi
           fi
           python3 scripts/pse-php-live-release.py
