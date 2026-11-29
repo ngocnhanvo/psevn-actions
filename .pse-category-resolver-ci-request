@@ -1,2 +1,2 @@
-Verify bootstrap phase instrumentation regression before implementation
-request=2026-11-29T07:38Z
+Verify native resolver and bootstrap phase instrumentation
+request=2026-11-29T07:40Z
