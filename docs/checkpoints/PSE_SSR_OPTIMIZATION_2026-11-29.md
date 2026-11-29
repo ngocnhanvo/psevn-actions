@@ -65,3 +65,15 @@
 - **DONE** for committed/deployed Astro overlap, PHP opt-in instrumentation, targeted public Post Search plugin fix, source regressions, production deploy, read-only before/after profiling and checkpoint.
 - **PARTIAL** for wider website latency goal and deep MySQL/PHP-FPM/server worker investigation: not yet proven or optimized.
 - Code mode: auto-build; source gateway: bypass.
+
+
+## Continuation: native parallel category SSR (in progress)
+- Baseline category SSR 20/20 HTTP 200 [#46237960873](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46237960873): p50 4114ms, p95 8911ms. Independent second pre-Astro cohort [#46238141136](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46238141136): p50 4284ms/p95 8944ms.
+- Existing legacy `cat=<slug>&include_children=true` parity [#46237706510](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46237706510) failed on equal-date annual-report ordering. Rejected this path; no production Astro used it.
+- New opt-in `pse_category_slug` resolves to standard numeric `categories` at REST pre-dispatch, preserving native controller permissions, SQL/query semantics, payload and headers. Unknown slug fails 404, invalid/conflicting query fails 400; no writes.
+- PHP resolver source `5464e5f4245203ac9cfe723bef0f38e6f560b76c`, exact one-file guarded FTPS [#46238072587](https://github.com/ngocnhanvo/psevn-actions/actions/runs/46238072587) SUCCESS. Offline RED #46237920537, GREEN #46237997670. Native live parity #46238141136 SUCCESS, 18 cases across six terms, ordered IDs/full payload hashes/totals/pages equal including annual date ties, empty search and page 2.
+- Astro source implementation `0c767e2007216ce642cc902861ba153eb605c714`, final `bf914903dcccfe6f3dcd043d683a6b8ede554e27`. Posts, selected SEO and taxonomy registry start concurrently; parent-only tin-cong-ty stays numeric+descendant exclusions; legacy 301 emits no Posts; settled failures preserve unknown-category 404.
+- Six real execution/request-builder regressions passed locally. Full source CI #46238241179 SUCCESS: 154 Vitest files, 725 tests + 6 standalone Node checks. Initial CI #46238138978 failed only because Vitest discovered the Node-test filename; renamed and reran successfully.
+- Existing authenticated WordPress Build Website #46238372125 SUCCESS triggered ONLY existing signed production #46238440983. At this checkpoint build/packaging PASS, staging FTPS is IN PROGRESS. Must verify exact deployed SHA, activation, browser parity and after 20x latency before claiming success.
+- PHP opt-in bootstrap phase diagnostics source `6aa04db1093149cda7aedc9c5f6fcba05161b022`: offline RED #46238294419, GREEN #46238404487; one-file guarded FTPS #46238455110 upload/checksum PASS, trailing ACF QA still running. No change to normal JSON or application queries.
+- Next: follow #46238440983 -> verify signed activation/source -> trigger .pse-category-parallel-live-qa-request and category-only profiler -> inspect new minimal-Posts bootstrap phase profile -> investigate only the measured dominant phase. No CMS writes/cache architecture changes.
