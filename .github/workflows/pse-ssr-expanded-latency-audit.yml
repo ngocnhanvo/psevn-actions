@@ -1,0 +1,32 @@
+name: PSE SSR pages and WordPress latency comparison (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-ssr-expanded-latency-audit.yml
+      - scripts/pse-ssr-expanded-latency-audit.mjs
+permissions:
+  contents: read
+jobs:
+  timing:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Measure PSE SSR routing and WordPress read-only endpoints
+        run: node --check scripts/pse-ssr-expanded-latency-audit.mjs && node scripts/pse-ssr-expanded-latency-audit.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pse-ssr-expanded-latency-evidence
+          path: artifacts/pse-ssr-expanded
+          if-no-files-found: warn
+          retention-days: 7
