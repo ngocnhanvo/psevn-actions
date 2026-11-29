@@ -9,6 +9,9 @@ ftp=ftplib.FTP_TLS(timeout=35)
 try:
  ftp.connect(host,21,timeout=35);ftp.login(os.environ["FTP_USERNAME"],os.environ["FTP_PASSWORD"]);ftp.prot_p()
  paths=[
+  "/domains/pse.webnvn.com/public_html/error_log",
+  "/domains/pse.webnvn.com/logs/error.log",
+  "/domains/pse.webnvn.com/logs/node-error.log",
   "/domains/admin-pse.webnvn.com/public_html/wp-content/debug.log",
   "/domains/admin-pse.webnvn.com/public_html/error_log",
   "/domains/admin-pse.webnvn.com/logs/error.log",
