@@ -28,6 +28,9 @@ const endpoints=[
   ['Astro category SSR',mk(site,'/tin-tuc-su-kien/tin-tong-hop'),false],
   ['Astro search SSR',mk(site,'/tim-kiem?q=phu%20my'),false],
 ];
+const onlyLabel=String(process.env.PSE_PERF_ONLY||'').trim();
+const activeEndpoints=onlyLabel?endpoints.filter(([label])=>label===onlyLabel):endpoints;
+if(onlyLabel && activeEndpoints.length!==1)throw Error('Unknown profiler endpoint label');
 const count=20;
 const samples=[];
 const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
@@ -70,13 +73,13 @@ function percentile(values,p){
   const a=values.filter(Number.isFinite).sort((x,y)=>x-y);
   return a.length?a[Math.max(0,Math.ceil(p*a.length)-1)]:null;
 }
-for(const ep of endpoints){
+for(const ep of activeEndpoints){
   for(let n=1;n<=count;n++){
     samples.push(measure(ep,n));
     await sleep(140);
   }
 }
-const summary=Object.fromEntries(endpoints.map(([label,,wpApi])=>{
+const summary=Object.fromEntries(activeEndpoints.map(([label,,wpApi])=>{
   const rows=samples.filter(s=>s.label===label);
   const successful=rows.filter(s=>s.status===200&&s.exit===0);
   const durations=successful.map(s=>s.ttfbMs);
@@ -104,7 +107,7 @@ writeFileSync('artifacts/pse-ssr-performance/measurements.json',
   caution:'curl each request uses a new connection. Network/TLS and hosting queue included in TTFB. wp_query_count is not SQL duration. Not a stress/load test.'},null,2)+'\n');
 console.log('PSE_PERF_SUMMARY='+JSON.stringify(summary));
 if(samples.some(s=>s.status!==200||s.exit!==0))process.exitCode=1;
-if(endpoints.some(([label,,wpApi])=>wpApi&&summary[label].wpTimingSamples<count)) {
+if(activeEndpoints.some(([label,,wpApi])=>wpApi&&summary[label].wpTimingSamples<count)) {
   console.error('PSE_PERF_MISSING_SERVER_TIMING=1 (PHP release/proxy header needs investigation)');
   process.exitCode=1;
 }
