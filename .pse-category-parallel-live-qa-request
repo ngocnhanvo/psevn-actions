@@ -1,3 +1,3 @@
-Read-only category public parity after signed Astro production #46238440983 SUCCESS
-astro_sha=bf914903dcccfe6f3dcd043d683a6b8ede554e27
-request=2026-11-29T07:46Z
+Read-only final archive acceptance after Agent bootstrap isolation, no benchmark overlap.
+Astro bf914903dcccfe6f3dcd043d683a6b8ede554e27; PHP 397c805d90a9d8773e922e8b14c1d7bc9f6ade37
+request=2026-11-29T07:49:18.948Z
