@@ -1,2 +1,2 @@
-PSE native category resolver: exact single-file PHP release, no Astro build
-PSE_REST_PERF_RELEASE_SHA=5464e5f4245203ac9cfe723bef0f38e6f560b76c
+PSE bootstrap diagnostic stages, exact one-file release after offline regression #46238404487 SUCCESS. No normal JSON or query changes, no Astro build.
+PSE_REST_PERF_RELEASE_SHA=6aa04db1093149cda7aedc9c5f6fcba05161b022
