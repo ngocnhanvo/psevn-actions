@@ -1,0 +1,26 @@
+name: PSE native category resolver offline regression (NO DEPLOY)
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/pse-category-resolver-ci.yml, .pse-category-resolver-ci-request]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: master
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - name: Test request resolver and existing search, timing, build-write contracts
+        run: |
+          php -l wp-content/mu-plugins/pse-published-post-search.php
+          php wp-content/mu-plugins/tests/pse-native-category-slug.php
+          php wp-content/mu-plugins/tests/pse-rest-perf-timing.php
+          php tests/pse-content-rest-pending-build-regression.php
+          echo PSE_PHP_SOURCE_SHA=$(git rev-parse HEAD)
