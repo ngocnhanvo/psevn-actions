@@ -33,8 +33,9 @@ const requestLabel=existsSync(requestFile)
   ? readFileSync(requestFile,'utf8').split(/\r?\n/).find(x=>x.startsWith('PSE_PERF_ONLY='))?.slice(14)
   : '';
 const onlyLabel=String(process.env.PSE_PERF_ONLY||requestLabel||'').trim();
-const activeEndpoints=onlyLabel?endpoints.filter(([label])=>label===onlyLabel):endpoints;
-if(onlyLabel && activeEndpoints.length!==1)throw Error('Unknown profiler endpoint label');
+const requestedLabels=onlyLabel?onlyLabel.split(',').map(x=>x.trim()):[];
+const activeEndpoints=onlyLabel?endpoints.filter(([label])=>requestedLabels.includes(label)):endpoints;
+if(onlyLabel && (activeEndpoints.length!==requestedLabels.length || requestedLabels.length===0))throw Error('Unknown or duplicate profiler endpoint label');
 const count=20;
 const samples=[];
 const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
