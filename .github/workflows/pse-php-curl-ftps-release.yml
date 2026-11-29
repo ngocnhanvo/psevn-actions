@@ -199,6 +199,14 @@ jobs:
             fi
           fi
 
+
+          if [[ "$GITHUB_EVENT_NAME" == "push" && "$PSE_PHP_RELEASE_SCOPE" == "agent-chat-soft-clear" ]]; then
+            expected="$(head -n 1 .pse-php-agent-chat-release-request)"
+            if [[ "$expected" =~ ^[0-9a-f]{40}$ ]]; then
+              test "$source_sha" = "$expected" || { echo "::error::Agent source differs from reviewed PHP release"; exit 1; }
+            fi
+          fi
+
           echo "PSE_PHP_RELEASE_SOURCE_PREFLIGHT=PASS scope=$PSE_PHP_RELEASE_SCOPE files=$count"
 
       - name: Run Agent Chat soft-clear regressions before FTPS
