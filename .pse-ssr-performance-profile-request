@@ -1,4 +1,4 @@
-Measure category SSR after signed native parallel archive deployment #46238440983 SUCCESS
-PSE_PERF_ONLY=Astro category SSR
-astro_sha=bf914903dcccfe6f3dcd043d683a6b8ede554e27
-request=2026-11-29T07:46Z
+Measure minimal Posts after narrow Agent bootstrap isolation and after all auto postdeploy jobs completed
+PSE_PERF_ONLY=WP minimal posts
+php_sha=8fd43aa81a06aa1117ce275cde821f7dfe8b9096
+request=2026-11-29T07:54Z
