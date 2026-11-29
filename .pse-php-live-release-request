@@ -1,22 +1,2 @@
-PSE Visual Builder: source-only schema CI PASS (run 40275484196). Deploy PHP plugin files site-config.php, text-editor.php, text-editor-ui.php, image-editor.php from psevn-php/master to WordPress through guarded verified FTPS; maintain backups and checksum readback. NO ASTRO BUILD.
-2026-10-26 Native Page cssmore styling in existing TinyMCE: WordPress visual audit #40292045616 confirms stored form 9 fields but editor gridDisplay=block whereas Astro live QA #40292095004 shows CSS grid PASS. Release PHP master new generic esc-native-page-cssmore-editor.php via guarded PSE FTPS allowlist, after PHP syntax + standalone contract tests. No new preview/panel, no Astro build. Re-audit editor after deploy.
-
-2026-10-26 PSE native TinyMCE JS-escaping hotfix: release exact psevn-php master 5df222e5fe73f72ee805c7cb5729a4bc0c371ac8 using established guarded FTPS and checksums. Fix WordPress _WP_Editors::_parse_init handling of cssmore newlines/quotes in esc-native-page-cssmore-editor.php; regression test included. No WP Page/menu edit, no email, NO ASTRO BUILD.
-2026-10-27 PSE native WordPress Menu AJAX (owner-requested): release psevn-php/master 38a4e56798a9918c2e3ec019bdd2fbe356334d31 via existing guarded FTPS. Scoped updates for add item, native save and JSON replace, prevent full page reload; keep Astro unchanged. Before upload run PHP lint and source contract test; verify all FTPS file hashes and rollback guard. NO ASTRO BUILD.
-2026-10-27 PSE menu AJAX follow-up 56a0d5c3e10c8b190aa19be5b3b1f98da2d39f19: prevent nested serialized nav-menu-data growth across consecutive saves. Run PHP syntax/source-contract and protected FTPS readback. Preserve all existing menu data, no Astro build.
-
-2026-10-27 PSE native WordPress menu AJAX fail-closed/sticky notice repair: PHP source psevn-php/master e61640e781db7f01757416cffd5109dec7c236dd. Verify menu.php PHP syntax, tests/pse-menu-ajax-source.php regression and compact serialized payload before guarded FTPS release; preserve existing items and avoid Astro build. Sticky notices stay visible on failure.
-2026-10-27 PSE Menu Manager single editable URL: release PHP master c55f5f7acd8e3718ac415af255bfa89f02321dc2 via verified FTPS. Hide core duplicate URL visually but retain and synchronize its native value with ESC custom link. Run PHP syntax/source regression, protect menu data and verify admin UI. No Astro build.
-
-PSE_DELTA_RELEASE_SHA=4080899b55b3c26e0a3dfb92672303663244662c
-PSE_REDIRECT_RELEASE_SHA=a26a35a40618ecc86a3f0e9117955c307295ae09
-PSE_DELTA_RELEASE_SHA=5a3bfaa9d4f0a63a09311ac27aecc0fdda226b65
-PSE_PAGE_SHORTCUT_RELEASE_SHA=f353b2e316b7e605761eaa768e9b3e3741330b87
-PSE_DELTA_RELEASE_SHA=67838e166315a76b501622b9971fe5a148448d40
-PSE_DELTA_RELEASE_SHA=76543b0b3e426aaaa45c18c6c58679f0acfdf49b
-PSE_DELTA_RELEASE_SHA=591faac45f00db92090717c3a4ba621b159b2294
-PSE_JOOMLA_SOURCE_TITLE_RELEASE_SHA=7d4cb9a7da85c286997fcf5e7195968de676cd05
-PSE_JOOMLA_SOURCE_TITLE_RELEASE_SHA=54bd600c7910e324acabb6d2c5dcdb98ed2cc272
-PSE_MULTILINGUAL_ADMIN_RELEASE_SHA=99af0ffd55aae8322fd4c97c744a8dbec5c8d1f5
-PSE_JOOMLA_SOURCE_TITLE_RELEASE_SHA=bbf7bbc59dcf2bc8453015dfb4f052a9ebf9c092
-PSE_REST_PERF_RELEASE_SHA=c988faee629c1a3a460d9c7f09f05fc41a64f945
+PSE native category resolver: exact single-file PHP release, no Astro build
+PSE_REST_PERF_RELEASE_SHA=5464e5f4245203ac9cfe723bef0f38e6f560b76c
