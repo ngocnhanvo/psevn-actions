@@ -608,8 +608,8 @@ try {
   }
 
 
-  // Verify real deployed inspector timer: fast cached data must never flash,
-  // stale completion must never close the currently active selection.
+  // Every editable source click shows a skeleton immediately. Cache hits
+  // remain perceptible briefly; stale replies cannot close a newer selection.
   if(process.env.PSE_SKIP_STATIC_SKELETON!=='1'){
   const result=await page.evaluate(async()=>{
     const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -619,11 +619,13 @@ try {
     const reset=window.escVBSelectionReset;
     reset();
     const quick=begin('footer','Fast response');
-    if(panel.getAttribute('aria-busy')!=='true')throw Error('Quick selection did not enter loading');
-    if(!finish(quick))throw Error('Quick selection cannot finish');
-    await sleep(175);
+    if(panel.hidden||panel.getAttribute('aria-busy')!=='true')
+      throw Error('Fast selection must show the skeleton immediately');
+    if(!finish(quick)||panel.hidden)
+      throw Error('Fast response skipped the visible skeleton');
+    await sleep(195);
     if(!panel.hidden||panel.getAttribute('aria-busy')!=='false')
-      throw Error('Fast selection flickered or stuck busy');
+      throw Error('Fast selection failed to settle after the short visible interval');
     const slow=begin('menu','Slow request');
     await sleep(185);
     if(panel.hidden||panel.getAttribute('aria-busy')!=='true')
