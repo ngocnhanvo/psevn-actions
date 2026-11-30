@@ -1,0 +1,8 @@
+{
+  "project": "pse.vn",
+  "source_repo": "ngocnhanvo/psevn-php",
+  "source_branch": "master",
+  "php_sha": "47eaa90b95df1253c0d22954819f7daf88e76aa5",
+  "scope": "rag-only",
+  "objective": "Deploy local BM25 RAG alongside existing PSE Agent, with private rollback, no Astro build."
+}
