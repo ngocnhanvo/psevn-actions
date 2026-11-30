@@ -25,3 +25,5 @@
 
 2026-11-29: source-only Astro master regression for selective WordPress wp:featuredmedia embed, revision 9f5097d9b93f14d93d6f725209128d49246636ae; NO BUILD or FTP.
 2026-11-29: source-only regression for PSE concurrent filtered Post SSR optimization, Astro master c491e5ba96c3dc33963637ac0854049dc63f3fb3; NO BUILD, FTP or CMS writes.
+
+2026-11-30: Verify one-request redirect registry and legacy REST fallback on Astro master 571a1cdcd9df89981cb78ec199d1a40f980d7457; no deploy.
