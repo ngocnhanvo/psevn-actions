@@ -1,1 +1,1 @@
-2026-11-30 Verify Visual Builder slider controls do not select items, and repeated section/item/image choices do not reload. PSE Astro 8396e0f244cf2138e1f390130d760953880129e0; PHP c59c99ed4961e527476d4d62e6bcd07109cf8347. Read-only source CI, no deploy.
+2026-11-30 Retest Visual Builder click-only selection, slider navigation and duplicate no-loading. Astro 087d3431dea2d6949b514273b7ee097f16e195e2; PHP c59c99ed4961e527476d4d62e6bcd07109cf8347. Source CI only; no deploy.
