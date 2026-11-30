@@ -387,13 +387,30 @@ try {
   await heroImage.click({force:true});
   // A real editable image click must visibly show the loading skeleton;
   // invoking the loading functions directly is not sufficient evidence.
-  await page.waitForFunction(()=>{
-    const el=document.getElementById('esc-vb-selection-skeleton');
-    const aside=document.querySelector('#esc-vb-layout .esc-vb-sidebar');
-    if(!el||!aside||el.hidden||getComputedStyle(el).display==='none')return false;
-    const a=aside.getBoundingClientRect(),r=el.getBoundingClientRect();
-    return r.bottom>a.top&&r.top<a.bottom;
-  },null,{timeout:3000});
+  try{
+    await page.waitForFunction(()=>{
+      const el=document.getElementById('esc-vb-selection-skeleton');
+      const aside=document.querySelector('#esc-vb-layout .esc-vb-sidebar');
+      if(!el||!aside||el.hidden||getComputedStyle(el).display==='none')return false;
+      const a=aside.getBoundingClientRect(),r=el.getBoundingClientRect();
+      return r.bottom>a.top&&r.top<a.bottom;
+    },null,{timeout:3000});
+  }catch(error){
+    const diag=await page.evaluate(()=>{
+      const el=document.getElementById('esc-vb-selection-skeleton');
+      const aside=document.querySelector('#esc-vb-layout .esc-vb-sidebar');
+      const r=el?.getBoundingClientRect(),a=aside?.getBoundingClientRect();
+      return {exists:!!el,hidden:el?.hidden,ariaBusy:el?.getAttribute('aria-busy'),
+        computedDisplay:el?getComputedStyle(el).display:'',
+        label:document.getElementById('esc-vb-selection-loading-label')?.textContent?.slice(0,75)||'',
+        sidebarScrollTop:aside?.scrollTop,loaderTop:r?.top,loaderBottom:r?.bottom,
+        sidebarTop:a?.top,sidebarBottom:a?.bottom,
+        imageOpen:document.getElementById('esc-vb-image-editor')?.style.display,
+        textOpen:document.getElementById('esc-vb-text-editor')?.style.display};
+    });
+    console.log('PSE_BUILDER_REAL_CLICK_SKELETON_DIAG='+JSON.stringify(diag));
+    throw error;
+  }
   await delay(320);
   const imageClickSkeleton=await page.evaluate(()=>{
     const el=document.getElementById('esc-vb-selection-skeleton');
