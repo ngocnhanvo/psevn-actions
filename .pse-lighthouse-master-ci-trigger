@@ -27,3 +27,4 @@
 2026-11-29: source-only regression for PSE concurrent filtered Post SSR optimization, Astro master c491e5ba96c3dc33963637ac0854049dc63f3fb3; NO BUILD, FTP or CMS writes.
 
 2026-11-30: Verify one-request redirect registry and legacy REST fallback on Astro master 571a1cdcd9df89981cb78ec199d1a40f980d7457; no deploy.
+2026-11-30: Retry full Astro master source CI after correcting fallback request-count assertion. SHA f42349862e31ce5d5bace443337108d27c6fdc16; no deploy.
