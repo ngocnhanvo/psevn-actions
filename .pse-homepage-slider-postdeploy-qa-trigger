@@ -1,1 +1,1 @@
-Recheck live Builder slider autoplay diagnostics 2026-11-30; source astro 5e5220e; read-only browser QA after release #46399765823.
+2026-11-30 rerun read-only Visual Builder autoplay QA with authenticated iframe hydration before clicking banner; deployed Astro 5e5220e, deployment #46399765823 success.
