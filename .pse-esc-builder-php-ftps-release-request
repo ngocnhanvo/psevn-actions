@@ -1,2 +1,2 @@
-b4118a87629e60d3f845fb2136d3acbde5b3ef45
-2026-11-30 Fix cross-editor selection cleanup hiding skeleton on real editable image/item click. Scope-owner cancellation and regression tests; guarded PHP-only FTPS, no Astro build or CMS write.
+01a32dc7715402514c9524f86ac5b2e9d1e9c05a
+2026-11-30 Place ESC Table item add, duplicate, delete, and swap actions inside the Visual Builder sidebar. PHP-only FTPS; no Astro build or CMS write.
