@@ -21,7 +21,7 @@ SOURCE = Path("source-php")
 # signed Delta ZIP PHP contracts or the redirect log endpoint; all other
 # authorized releases stay unchanged.
 RELEASE_SCOPE = os.environ.get("PSE_PHP_RELEASE_SCOPE", "full")
-if RELEASE_SCOPE not in ("full", "delta", "redirect", "page-shortcut", "joomla-source-title", "multilingual-admin", "rest-perf"):
+if RELEASE_SCOPE not in ("full", "delta", "redirect", "page-shortcut", "joomla-source-title", "multilingual-admin", "rest-perf", "build-status"):
     raise ValueError("Unsupported PSE PHP release scope")
 ALL_FILES = (
     "esc-tool/image.php",
@@ -58,12 +58,17 @@ PAGE_SHORTCUT_FILES = ("wp-content/mu-plugins/esc-visual-builder-page-shortcut.p
 JOOMLA_SOURCE_TITLE_FILES = ("wp-content/mu-plugins/pse-legacy-article-seo-rest.php",)
 MULTILINGUAL_ADMIN_FILES = ("wp-content/mu-plugins/esc-multilingual-admin.php",)
 REST_PERF_FILES = ("wp-content/mu-plugins/pse-published-post-search.php",)
+BUILD_STATUS_FILES = (
+    "wp-content/plugins/github-trigger/vcs-build-trigger.php",
+    "wp-content/plugins/github-trigger/vcs-build-trigger.js",
+)
 FILES = (DELTA_FILES if RELEASE_SCOPE == "delta" else
          REDIRECT_FILES if RELEASE_SCOPE == "redirect" else
          PAGE_SHORTCUT_FILES if RELEASE_SCOPE == "page-shortcut" else
          JOOMLA_SOURCE_TITLE_FILES if RELEASE_SCOPE == "joomla-source-title" else
          MULTILINGUAL_ADMIN_FILES if RELEASE_SCOPE == "multilingual-admin" else
-         REST_PERF_FILES if RELEASE_SCOPE == "rest-perf" else ALL_FILES)
+         REST_PERF_FILES if RELEASE_SCOPE == "rest-perf" else
+         BUILD_STATUS_FILES if RELEASE_SCOPE == "build-status" else ALL_FILES)
 raw = os.environ.get("FTP_SERVER", "").strip()
 if "://" not in raw:
     raw = "ftp://" + raw
