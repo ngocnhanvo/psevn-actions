@@ -121,7 +121,11 @@ try {
     const destination=slider.locator(
       '[data-pse-slide].is-active:not([data-esc-builder-row="'+after+'"])');
     await destination.waitFor({state:'attached',timeout:20000});
-    await destination.click({force:true});
+    // Wait until the 480ms slide transition has finished. A forced click
+    // can hit the outgoing slide while two slides overlap during the fade;
+    // the real user click must hit the now-active destination.
+    await page.waitForTimeout(650);
+    await destination.click({timeout:12000});
     const pickDiagnostic=await slider.evaluate(host=>({
       picking:document.documentElement.hasAttribute('data-esc-vb-item-picking'),
       active:host.querySelector('[data-pse-slide].is-active')?.getAttribute('data-esc-builder-row'),
