@@ -1,2 +1,2 @@
 FOCUSED_SKELETON
-2026-11-30 Read-only real WordPress Visual Builder QA for slider Next/dot not reselecting item or section and no skeleton; Astro production release run 46424564522 PASS, PHP FTPS run 46424282529 PASS, source 087d3431dea2d6949b514273b7ee097f16e195e2 / c59c99ed4961e527476d4d62e6bcd07109cf8347. No CMS write or build.
+2026-11-30 Follow-up real Visual Builder read-only QA: repeat same image/item and same section must not start skeleton/WordPress read. Also retest Next/dot, PHP FTPS 46424282529 PASS and Astro deploy 46424564522 PASS. No CMS writes.
