@@ -453,6 +453,13 @@ try {
     item:document.getElementById('esc-vb-item-context')?.textContent||'',
     section:document.getElementById('esc-vb-section-summary')?.textContent||''
   }));
+  const selectedImageRow=await heroImage.getAttribute('data-esc-builder-image-row');
+  const selectedImageField=await heroImage.getAttribute('data-esc-builder-image-field');
+  const selectedImageSlide=await heroImage.evaluate(image=>{
+    const slider=image.closest('[data-pse-slider]');
+    const slide=image.closest('[data-pse-slide]');
+    return slider&&slide ? [...slider.querySelectorAll('[data-pse-slide]')].indexOf(slide) : -1;
+  });
   if(!selectedBeforeNav.image||!selectedBeforeNav.item)
     throw Error('Cannot verify real selected item before slider navigation');
   await page.evaluate(()=>{
@@ -495,6 +502,18 @@ try {
   const afterDot=await activeIndex();
   if(afterDot!==targetDot)throw Error('Pagination dot did not navigate banner');
   await checkUnchanged('dot');
+  if(selectedImageSlide<0||!selectedImageRow||!selectedImageField)
+    throw Error('Could not prove the original selected image source row');
+  await hero.locator('[data-pse-dot="'+selectedImageSlide+'"]').click();
+  await delay(300);
+  await checkUnchanged('return-to-item');
+  const sameImage=hero.locator('[data-pse-slide].is-active img'+
+    '[data-esc-builder-image-row="'+selectedImageRow+'"]'+
+    '[data-esc-builder-image-field="'+selectedImageField+'"]').first();
+  await sameImage.click({force:true});
+  await delay(120);
+  await checkUnchanged('reclick-same-item');
+  console.log('PSE_BUILDER_REPEAT_ITEM_SELECTION=PASS no_loading=PASS inspector_unchanged=PASS');
   await page.evaluate(()=>{
     if(window.__pseQaOriginalBegin)window.escVBSelectionBegin=window.__pseQaOriginalBegin;
     delete window.__pseQaOriginalBegin;
@@ -568,6 +587,51 @@ try {
   const textSources=await page.locator('#esc-vb-edit-row option').count();
   if(!textSources)throw Error('Selected hero image cannot reach its canonical text/link inspector');
   console.log('PSE_BUILDER_HERO_PRODUCTION_PARITY=PASS chips=0 text_editor_after_click=PASS source_options='+textSources);
+
+  // A second explicit click on the same section must not trigger an inspector
+  // source read or start a new skeleton. Select section background first so a
+  // change from image/item selection is correctly allowed to load once.
+  const sectionBackground=frame.locator('[data-tablepress-preview="pse_00_vi"]').first();
+  await sectionBackground.dispatchEvent('click');
+  await page.waitForFunction(()=>{
+    const skeleton=document.getElementById('esc-vb-selection-skeleton');
+    return Boolean(skeleton?.hidden && skeleton.getAttribute('aria-busy')==='false');
+  },null,{timeout:35000});
+  await delay(80);
+  const sectionBeforeRepeat=await page.evaluate(()=>({
+    item:document.getElementById('esc-vb-item-context')?.textContent||'',
+    section:document.getElementById('esc-vb-section-summary')?.textContent||''
+  }));
+  await page.evaluate(()=>{
+    const start=window.escVBSelectionBegin;
+    if(typeof start!=='function')throw Error('Missing selection loading hook');
+    window.__pseQaRepeatSectionBegin=0;
+    window.__pseQaRepeatOriginal=start;
+    window.escVBSelectionBegin=function(...args){
+      window.__pseQaRepeatSectionBegin++;
+      return start.apply(this,args);
+    };
+  });
+  await sectionBackground.dispatchEvent('click');
+  await delay(160);
+  const sectionAfterRepeat=await page.evaluate(()=>({
+    item:document.getElementById('esc-vb-item-context')?.textContent||'',
+    section:document.getElementById('esc-vb-section-summary')?.textContent||'',
+    starts:window.__pseQaRepeatSectionBegin,
+    hidden:document.getElementById('esc-vb-selection-skeleton')?.hidden,
+    busy:document.getElementById('esc-vb-selection-skeleton')?.getAttribute('aria-busy')
+  }));
+  await page.evaluate(()=>{
+    window.escVBSelectionBegin=window.__pseQaRepeatOriginal;
+    delete window.__pseQaRepeatOriginal;
+    delete window.__pseQaRepeatSectionBegin;
+  });
+  if(sectionBeforeRepeat.item!==sectionAfterRepeat.item||
+     sectionBeforeRepeat.section!==sectionAfterRepeat.section||
+     sectionAfterRepeat.starts!==0||sectionAfterRepeat.hidden!==true||
+     sectionAfterRepeat.busy!=='false')
+    throw Error('Repeated same-section click reloaded the inspector: '+JSON.stringify(sectionAfterRepeat));
+  console.log('PSE_BUILDER_REPEAT_SECTION_SELECTION=PASS no_loading=PASS inspector_unchanged=PASS NO_CMS_WRITE=PASS');
 
   // S1 useful links: public and unselected Builder must show the SAME
   // physical links, with URL controls hidden in the context editor only.
