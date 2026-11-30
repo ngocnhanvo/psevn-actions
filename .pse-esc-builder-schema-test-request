@@ -67,3 +67,6 @@ New source code evaluates separate native Page insertion dry_run with exact dest
 2026-11-25 final independent S1 clone PHP b32aa0ca2c3440205a9f7f8219594e109ebc247b Astro f4f16f315b8902ced948d37f9ecea87335c3a0c6
 
 2026-11-26 01:11 ICT: Source-only CI for true production TinyMCE S1 independent clone bug. PHP master 3235413ceffdfbb68c38447b4b918d5a8c7ad46e, isolate original editor img global ID from NEW minimal canonical badge wrapper; exact native Remove byte rollback. Preserve all unsafe wrapper denials. No CMS write/FTP/build.
+
+2026-11-30 PSE Visual Builder automatic item Preview synchronization source QA.
+PHP master 4b492c9e8ec206b5af16ee2900a7be803d5ee8d: native item create/delete and manual reference changes now use exact-version authenticated Preview sync when the live DOM adapter is unsupported; existing exact adapters remain immediate. Verify PHP syntax, native item contract, generated JS tests, and Astro Preview regression. NO CMS WRITE/FTP/ASTRO BUILD in CI.
