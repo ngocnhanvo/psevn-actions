@@ -54,6 +54,20 @@ try {
   const photo=slider.locator('[data-pse-slide].is-active img[data-esc-builder-image-row]').first();
   await photo.waitFor({state:'visible',timeout:25000});
   await photo.click({force:true});
+  await page.waitForTimeout(700);
+  const diagnostic=await frame.locator('body').evaluate(body=>({
+    builderPreview:document.documentElement.classList.contains('esc-builder-preview'),
+    paused:document.documentElement.hasAttribute('data-esc-builder-autoplay-paused'),
+    selected:[...document.querySelectorAll('[data-esc-builder-selected]')]
+      .map(el=>({tag:el.tagName.toLowerCase(),role:el.getAttribute('data-esc-vb-region-state')||'',
+        hasImage:el.hasAttribute('data-esc-builder-image-row'),
+        hasTable:el.hasAttribute('data-tablepress-preview')})).slice(0,8),
+    imageCount:body.querySelectorAll('[data-pse-slider] img[data-esc-builder-image-row]').length,
+    activeCount:body.querySelectorAll('[data-pse-slide].is-active').length,
+    editableCount:body.querySelectorAll('[data-esc-vb-region-state="editable"]').length
+  }));
+  const inspector=await page.locator('#esc-vb-image-editor').isVisible().catch(()=>false);
+  console.log('PSE_BUILDER_PAUSE_DIAGNOSTIC='+JSON.stringify({...diagnostic,inspector}));
   await flag().waitFor({state:'attached',timeout:12000});
   await page.locator('#esc-vb-image-editor').waitFor({state:'visible',timeout:20000});
   const index=()=>slider.locator('[data-pse-slide].is-active').evaluate(el=>
