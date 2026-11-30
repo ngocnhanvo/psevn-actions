@@ -47,6 +47,15 @@ def before_local_day(run, cutoff):
             and bool(run.get("created_at"))
             and utc(run["created_at"]) < cutoff)
 
+def select_all_completed(runs):
+    # Explicit owner request to clear history, including today's completed runs.
+    # Never delete queued/running/waiting runs, especially this cleanup job.
+    candidates = sorted(
+        (r for r in runs if r.get("status") == "completed"),
+        key=lambda row: (row["created_at"], row["id"]),
+    )
+    return candidates, {"active_kept": len(runs) - len(candidates)}
+
 def select_all_old(runs, cutoff):
     candidates = sorted((r for r in runs if before_local_day(r, cutoff)),
                         key=lambda row: (row["created_at"], row["id"]))
@@ -112,6 +121,14 @@ def self_test():
     all_old, kept2 = select_all_old(rows2, local_cutoff)
     assert {x["id"] for x in all_old} == {21, 24, 25}
     assert kept2 == {"today_or_active": 2}
+    all_done, kept3 = select_all_completed([
+        row(30, name="PSE production deploy"),
+        row(31, created_at="2026-11-30T14:00:00Z"),
+        row(32, status="in_progress", conclusion=None),
+        row(33, status="queued", conclusion=None),
+    ])
+    assert {x["id"] for x in all_done} == {30, 31}
+    assert kept3 == {"active_kept": 2}
     print("PSE_CLEANUP_SELECTION_UNIT=PASS")
 
 def request(path, method="GET", missing_ok=False):
@@ -190,24 +207,35 @@ def main():
         return
     if os.environ.get("GITHUB_REPOSITORY") != REPO or os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise RuntimeError("Wrong repository or branch; no deletion")
-    if len(sys.argv) != 3 or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", sys.argv[1]) or sys.argv[2] not in ("preview", "apply", "apply-all-before-local-day"):
+    if len(sys.argv) != 3 or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", sys.argv[1]) or sys.argv[2] not in ("preview", "apply", "apply-all-before-local-day", "apply-all-completed"):
         raise RuntimeError("Expected YYYY-MM-DD and a recognized cleanup mode")
     mode = sys.argv[2]
-    full = mode == "apply-all-before-local-day"
-    if full:
-        # Fixed owner-authorized calendar date in Vietnam, never a moving
-        # cutoff that could delete later days if the runner is delayed.
+    full = mode in ("apply-all-before-local-day", "apply-all-completed")
+    all_completed = mode == "apply-all-completed"
+    if all_completed:
+        # Date is an owner-issued request marker, never a deletion cutoff.
+        # Reject stale requests: rerunning an old historical commit is not
+        # new permission to delete future Action history.
+        request_day = dt.date.fromisoformat(sys.argv[1])
+        today = dt.datetime.now(LOCAL_TZ).date()
+        if not today - dt.timedelta(days=1) <= request_day <= today:
+            raise RuntimeError("Cleanup-all request date expired or is in the future")
+        cutoff = None
+    elif full:
+        # Keep historic date-scoped semantics unchanged.
         cutoff = dt.datetime.combine(dt.date.fromisoformat(sys.argv[1]), dt.time.min, tzinfo=LOCAL_TZ)
         if cutoff.date() > dt.datetime.now(LOCAL_TZ).date():
             raise RuntimeError("Cannot delete today's or future runs")
+        cutoff = cutoff.astimezone(dt.timezone.utc)
     else:
         cutoff = utc(sys.argv[1] + "T00:00:00Z")
         if cutoff > dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=7):
             raise RuntimeError("Must retain at least seven days of runs")
-    cutoff = cutoff.astimezone(dt.timezone.utc)
     limit = FULL_LIMIT if full else LIMIT
     rows = pages("/actions/runs", "workflow_runs")
-    if full:
+    if all_completed:
+        candidates, kept = select_all_completed(rows)
+    elif full:
         candidates, kept = select_all_old(rows, cutoff)
     else:
         artifacts = pages("/actions/artifacts", "artifacts")
@@ -219,7 +247,7 @@ def main():
             artifact_ids.add(run["id"])
         refs = references()
         candidates, kept = select(rows, artifact_ids, refs, cutoff)
-    audit = {"repository": REPO, "cutoff_utc": cutoff.isoformat(), "mode": mode,
+    audit = {"repository": REPO, "cutoff_utc": cutoff.isoformat() if cutoff else None, "mode": mode,
              "inventoried": len(rows), "retained": kept, "eligible": len(candidates),
              "batch_limit": limit, "candidates": [compact(x) for x in candidates],
              "deleted": [], "already_absent": [], "changed_retained": [], "error": None}
@@ -236,8 +264,9 @@ def main():
             fresh = request(f"/actions/runs/{ident}", missing_ok=True)
             if fresh is None:
                 audit["already_absent"].append(ident)
-            elif ((not before_local_day(fresh, cutoff) if full
-                   else (not old_completed(fresh, cutoff) or critical(fresh)))
+            elif ((fresh.get("status") != "completed" if all_completed
+                   else (not before_local_day(fresh, cutoff) if full
+                         else (not old_completed(fresh, cutoff) or critical(fresh))))
                   or fresh.get("run_attempt") != row.get("run_attempt")
                   or fresh.get("workflow_id") != row.get("workflow_id")
                   or fresh.get("updated_at") != row.get("updated_at")):
@@ -261,12 +290,20 @@ def main():
     summary(f"PSE_CLEANUP_TOTAL_AFTER={after['total_count']}")
     if full:
         remaining = pages("/actions/runs", "workflow_runs")
-        old = [r for r in remaining if utc(r["created_at"]) < cutoff]
-        audit["remaining_old"] = [compact(r) for r in old]
-        persist(audit)
-        summary(f"PSE_CLEANUP_OLD_REMAINING={len(old)}")
-        if old:
-            raise RuntimeError("Old runs remain (active, changed, or batch limit); inspect audit")
+        if all_completed:
+            outstanding = [r for r in remaining if r.get("status") == "completed"]
+            audit["remaining_completed"] = [compact(r) for r in outstanding]
+            persist(audit)
+            summary(f"PSE_CLEANUP_COMPLETED_REMAINING={len(outstanding)}")
+            if outstanding:
+                raise RuntimeError("Completed runs still remain; inspect audit before retrying")
+        else:
+            old = [r for r in remaining if utc(r["created_at"]) < cutoff]
+            audit["remaining_old"] = [compact(r) for r in old]
+            persist(audit)
+            summary(f"PSE_CLEANUP_OLD_REMAINING={len(old)}")
+            if old:
+                raise RuntimeError("Old runs remain (active, changed, or batch limit); inspect audit")
 
 if __name__ == "__main__":
     main()
