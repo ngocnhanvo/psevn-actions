@@ -148,6 +148,15 @@ jobs:
               fi
               export PSE_PHP_RELEASE_SCOPE=rest-perf
               echo "PSE_PHP_RELEASE_SCOPE=rest-perf source_verified=true files=1"
+            elif [[ "$request" =~ ^PSE_BUILD_STATUS_RELEASE_SHA=([0-9a-f]{40})$ ]]; then
+              expected_sha="${BASH_REMATCH[1]}"
+              actual_sha="$(git -C source-php rev-parse HEAD)"
+              if [[ "$expected_sha" != "$actual_sha" ]]; then
+                echo "::error::Build status PHP release source SHA mismatch"
+                exit 1
+              fi
+              export PSE_PHP_RELEASE_SCOPE=build-status
+              echo "PSE_PHP_RELEASE_SCOPE=build-status source_verified=true files=2"
             fi
           fi
           python3 scripts/pse-php-live-release.py
