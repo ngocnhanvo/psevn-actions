@@ -30,6 +30,18 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m py_compile scripts/pse-agent-ftps-release.py
+          python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          request=json.loads(Path('.pse-agent-rag-release-request').read_text(encoding='utf-8'))
+          assert request.get('project') == 'pse.vn'
+          assert request.get('source_repo') == 'ngocnhanvo/psevn-php'
+          assert request.get('source_branch') == 'master'
+          assert request.get('php_sha') == subprocess.check_output(
+              ['git','-C','source-php','rev-parse','HEAD'], text=True).strip()
+          assert request.get('scope') == 'rag-only'
+          print('PSE_RAG_RELEASE_REQUEST_SOURCE=PASS')
+          PY
           php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php
           php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/Agent.php
           php -l source-php/wp-content/mu-plugins/pse-agent-rag.php
