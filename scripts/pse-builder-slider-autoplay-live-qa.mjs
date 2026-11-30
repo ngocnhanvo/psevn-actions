@@ -97,6 +97,55 @@ try {
   if(after===before)throw Error('Manual banner arrow did not work during editing');
   if(!(await flag().count()))throw Error('Manual banner navigation cleared edit lock');
   console.log('PSE_BUILDER_BANNER_MANUAL_WHILE_PAUSED=PASS source_rows='+count+' NO_CMS_WRITE=true');
+
+  // Reproduce the production gap regression without writing to WordPress.
+  // The Builder must paint red/green selection on the original absolutely
+  // positioned slide nodes, not reflow them below the carousel frame.
+  const tableId=await slider.evaluate(node=>
+    node.closest('[data-tablepress-preview]')?.getAttribute('data-tablepress-preview')||'');
+  if(!/^[a-zA-Z0-9_-]{1,80}$/.test(tableId))
+    throw Error('Hero carousel has no verified ESC Table source');
+  const sendPick=async(type,extra={})=>page.evaluate(({type,extra})=>{
+    const iframe=document.querySelector('#esc-vb-frame');
+    if(!(iframe instanceof HTMLIFrameElement)||!iframe.contentWindow)
+      throw Error('Missing authenticated Visual Builder Preview');
+    iframe.contentWindow.postMessage({type,...extra},new URL(iframe.src,location.href).origin);
+  },{type,extra});
+  const sourceRow=Number(after);
+  const requestId=930100;
+  await sendPick('esc-vb-item-pick-start',{tableId,sourceRow,count,requestId});
+  try {
+    await slider.locator('[data-pse-slide][data-esc-vb-item-source]')
+      .waitFor({state:'attached',timeout:12000});
+    await slider.locator('[data-pse-next]').click({force:true});
+    const destination=slider.locator(
+      '[data-pse-slide].is-active:not([data-esc-builder-row="'+after+'"])');
+    await destination.waitFor({state:'attached',timeout:20000});
+    await destination.click({force:true});
+    await slider.locator('[data-pse-slide][data-esc-vb-item-target]')
+      .waitFor({state:'attached',timeout:12000});
+    const layout=await slider.evaluate(host=>{
+      const rect=host.getBoundingClientRect();
+      return [...host.querySelectorAll('[data-pse-slide]')]
+        .filter(slide=>slide.hasAttribute('data-esc-vb-item-source')||
+          slide.hasAttribute('data-esc-vb-item-target'))
+        .map(slide=>({
+          role:slide.hasAttribute('data-esc-vb-item-source')?'source':'target',
+          position:getComputedStyle(slide).position,
+          topOffset:Math.round(slide.getBoundingClientRect().top-rect.top),
+          wronglyRelativized:slide.hasAttribute('data-esc-vb-item-static-position')
+        }));
+    });
+    if(layout.length!==2||layout.some(item=>item.position!=='absolute'||
+      Math.abs(item.topOffset)>2||item.wronglyRelativized))
+      throw Error('Banner reflowed when selecting red/green Builder items: '+
+        JSON.stringify(layout));
+    console.log('PSE_BUILDER_BANNER_SWAP_LAYOUT=PASS NO_GAP=true NO_CMS_WRITE=true '+
+      JSON.stringify(layout));
+  } finally {
+    await sendPick('esc-vb-item-pick-clear');
+  }
+
 } finally {
   await browser.close();
 }
