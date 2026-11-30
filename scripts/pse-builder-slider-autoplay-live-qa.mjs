@@ -122,6 +122,14 @@ try {
       '[data-pse-slide].is-active:not([data-esc-builder-row="'+after+'"])');
     await destination.waitFor({state:'attached',timeout:20000});
     await destination.click({force:true});
+    const pickDiagnostic=await slider.evaluate(host=>({
+      picking:document.documentElement.hasAttribute('data-esc-vb-item-picking'),
+      active:host.querySelector('[data-pse-slide].is-active')?.getAttribute('data-esc-builder-row'),
+      source:[...host.querySelectorAll('[data-esc-vb-item-source]')].map(x=>x.getAttribute('data-esc-builder-row')),
+      target:[...host.querySelectorAll('[data-esc-vb-item-target]')].map(x=>x.getAttribute('data-esc-builder-row')),
+      tableId:host.closest('[data-tablepress-preview]')?.getAttribute('data-tablepress-preview'),
+    }));
+    console.log('PSE_BUILDER_BANNER_PICK_DIAGNOSTIC='+JSON.stringify(pickDiagnostic));
     await slider.locator('[data-pse-slide][data-esc-vb-item-target]')
       .waitFor({state:'attached',timeout:12000});
     const layout=await slider.evaluate(host=>{
