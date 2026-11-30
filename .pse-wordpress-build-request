@@ -1,4 +1,5 @@
-PSE SSR category parallel native query release, 2026-11-29.
-Astro master bf914903dcccfe6f3dcd043d683a6b8ede554e27; full source CI #46238241179 SUCCESS and six standalone real scheduling/request-builder regressions PASS.
-PHP native slug-to-ID resolver source 5464e5f4245203ac9cfe723bef0f38e6f560b76c released via exact one-file FTPS #46238072587 SUCCESS; numeric versus native-resolver payload parity step #46238141136 SUCCESS.
-Use existing authenticated WordPress Build Website performance force-once control and the same signed production pipeline. No CMS content writes, no fabricated pending revisions, no cache architecture change. Require exact deployed Astro source, postdeploy read-only QA and 20-request performance comparison.
+PSE Visual Builder shared slider autoplay pause, 2026-11-30.
+Astro production source master 5e5220ee597693ac5f4186d1e3239c3aec1468d0.
+Source QA: pse-astro-master-ci #46238241179 attempt 2 SUCCESS; 155 files / 729 tests including four Builder autoplay tests.
+Request existing authenticated WordPress Build Website workflow and canonical PSE Astro production deploy pipeline only.
+No WordPress content edits, no source force-bypass, no extra pipeline; require deployed SHA verification and live Builder preview check.
