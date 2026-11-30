@@ -1,5 +1,6 @@
-PSE Visual Builder explicit item/section selection, 2026-11-30.
-Astro PRODUCTION source: ngocnhanvo/psevn-astro@master
-Expected commit: 087d3431dea2d6949b514273b7ee097f16e195e2
-Source CI: run 46424090491 — SUCCESS.
-Request normal authenticated WordPress Build Website via existing PSE production workflow; no force_build, no CMS content mutation. Verify live Preview slider controls and selection.
+PSE redirect registry compact endpoint performance release — owner requested 2026-11-30.
+Astro production master SHA: f42349862e31ce5d5bace443337108d27c6fdc16
+WordPress PHP production master SHA: 84e1ad7e011e9e09ec5a10ec83309823313a0f19
+PHP FTPS PASS: https://github.com/ngocnhanvo/psevn-actions/actions/runs/46453312760
+Astro CI PASS: https://github.com/ngocnhanvo/psevn-actions/actions/runs/46453521101
+Run exactly one authenticated WordPress Build Website through the existing production workflow; force one code-only release if ordinary WP logs are empty. Verify run ID, source SHA, signed activation, and redirect registry timings.
