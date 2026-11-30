@@ -70,12 +70,9 @@ try {
 
   // Manual control still works while edit lock stays in place.
   await slider.locator('[data-pse-next]').click({force:true});
-  await page.waitForFunction(() => {
-    const slider=document.querySelector('[data-pse-slider]');
-    const slides=[...slider?.querySelectorAll('[data-pse-slide]')||[]];
-    return slides.some((item,index)=>index>0 && item.classList.contains('is-active')) ||
-      slides.length===2 && slides[0]?.classList.contains('is-active');
-  },null,{timeout:20000}).catch(()=>{});
+  if(!/^[0-9]+$/.test(before))throw Error('Unusable canonical banner row');
+  await slider.locator('[data-pse-slide].is-active:not([data-esc-builder-row="'+before+'"])')
+    .waitFor({state:'attached',timeout:20000});
   const after=await index();
   if(after===before)throw Error('Manual banner arrow did not work during editing');
   if(!(await flag().count()))throw Error('Manual banner navigation cleared edit lock');
