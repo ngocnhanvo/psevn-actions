@@ -1,1 +1,2 @@
-2026-11-30 Read-only production regression after owner-scoped loading cancellation. PHP b4118a87629e60d3f845fb2136d3acbde5b3ef45 deployed via FTPS #46414557431 SUCCESS SHA256 PASS changed=5, no Astro build. Verify real hero click skeleton visible 320ms, rapid selection and no CMS writes.
+FOCUSED_SKELETON
+2026-11-30 Verify PSE ESC Visual Builder skeleton against real production WordPress after PHP b4118a87629e60d3f845fb2136d3acbde5b3ef45. Include real image click visible 320ms, synthetic fast/slow/rapid_10, real footer race. Exclude independent FAQ/Hotline/History page parity; these belong to separate QA. No writes, no build.
