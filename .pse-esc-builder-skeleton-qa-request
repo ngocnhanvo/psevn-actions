@@ -1,2 +1,2 @@
 FOCUSED_SKELETON
-2026-11-30 Verify PSE ESC Visual Builder skeleton against real production WordPress after PHP b4118a87629e60d3f845fb2136d3acbde5b3ef45. Include real image click visible 320ms, synthetic fast/slow/rapid_10, real footer race. Exclude independent FAQ/Hotline/History page parity; these belong to separate QA. No writes, no build.
+2026-11-30 Scoped skeleton acceptance v2. Read-only production WordPress PSE Builder, PHP b4118a87629e60d3f845fb2136d3acbde5b3ef45 and FTPS #46414557431. Target tests: real image click visible after 320 ms, quick/slow and rapid 10 clicks, real footer rapid. Excludes unrelated Hotline page parity.
