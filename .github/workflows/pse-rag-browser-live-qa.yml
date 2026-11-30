@@ -1,0 +1,30 @@
+name: PSE RAG live Astro locale browser QA (SYNTHETIC, NO DEPLOY)
+on:
+  push:
+    branches: [main]
+    paths: [.pse-rag-browser-qa-request]
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 11
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Playwright wrapper
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Verify published PSE chat locale handoff without LLM/API costs
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/pse-rag-browser-live-qa.mjs
+          node scripts/pse-rag-browser-live-qa.mjs
+          echo 'NO_WORDPRESS_WRITE=PASS NO_REAL_LLM=PASS NO_DEPLOY=PASS'
