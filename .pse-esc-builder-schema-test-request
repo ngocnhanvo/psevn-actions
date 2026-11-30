@@ -1,1 +1,1 @@
-2026-11-30 Builder skeleton source CI retest PHP master 3aaf6ce94bcc70a73c80d23336e2ec8bee0dd7d4. Nested ownership assertion updated to tracked metadata reads. No deploy.
+2026-11-30 Verify Visual Builder slider controls do not select items, and repeated section/item/image choices do not reload. PSE Astro 8396e0f244cf2138e1f390130d760953880129e0; PHP c59c99ed4961e527476d4d62e6bcd07109cf8347. Read-only source CI, no deploy.
