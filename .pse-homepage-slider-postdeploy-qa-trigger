@@ -1,5 +1,1 @@
-2026-11-30: Confirm deployed Astro master 5e5220ee597693ac5f4186d1e3239c3aec1468d0.
-Signed WordPress Build Website -> PSE production deployment #46399765823 SUCCESS.
-Run existing homepage desktop/mobile Playwright QA plus authenticated read-only Builder pause test:
-banner selected, hover moved to WordPress inspector, no autoplay after 7300ms,
-manual arrow still works, no CMS mutation.
+Recheck live Builder slider autoplay diagnostics 2026-11-30; source astro 5e5220e; read-only browser QA after release #46399765823.
