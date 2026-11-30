@@ -3,22 +3,15 @@ on:
   push:
     branches: [main]
     paths: [.pse-dam-phu-my-final-qa-request]
+  # Product parity belongs to synchronization acceptance, not every build.
   workflow_dispatch:
-  workflow_run:
-    workflows: [PSE Astro build and deploy via WordPress GitHub Trigger]
-    types: [completed]
 permissions:
   contents: read
 jobs:
   parity:
     if: >-
       github.repository == 'ngocnhanvo/psevn-actions' &&
-      (github.event_name != 'workflow_run' ||
-       (github.event.workflow_run.id == 44991814710 &&
-        github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.event == 'repository_dispatch' &&
-        github.event.workflow_run.head_branch == 'main' &&
-        github.event.workflow_run.head_repository.full_name == 'ngocnhanvo/psevn-actions'))
+      github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
