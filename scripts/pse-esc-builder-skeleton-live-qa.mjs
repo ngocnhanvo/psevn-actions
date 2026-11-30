@@ -385,6 +385,27 @@ try {
   const heroImage=hero.locator('img[data-esc-builder-image-row][data-esc-builder-image-field]:visible').first();
   await heroImage.waitFor({state:'visible',timeout:25000});
   await heroImage.click({force:true});
+  // A real editable image click must visibly show the loading skeleton;
+  // invoking the loading functions directly is not sufficient evidence.
+  await page.waitForFunction(()=>{
+    const el=document.getElementById('esc-vb-selection-skeleton');
+    const aside=document.querySelector('#esc-vb-layout .esc-vb-sidebar');
+    if(!el||!aside||el.hidden||getComputedStyle(el).display==='none')return false;
+    const a=aside.getBoundingClientRect(),r=el.getBoundingClientRect();
+    return r.bottom>a.top&&r.top<a.bottom;
+  },null,{timeout:3000});
+  await delay(320);
+  const imageClickSkeleton=await page.evaluate(()=>{
+    const el=document.getElementById('esc-vb-selection-skeleton');
+    const aside=document.querySelector('#esc-vb-layout .esc-vb-sidebar');
+    const r=el.getBoundingClientRect(),a=aside.getBoundingClientRect();
+    return {visible:!el.hidden&&getComputedStyle(el).display!=='none',
+      insideViewport:r.bottom>a.top&&r.top<a.bottom};
+  });
+  if(!imageClickSkeleton.visible||!imageClickSkeleton.insideViewport)
+    throw Error('Real editable image click does not show perceptible skeleton: '+
+      JSON.stringify(imageClickSkeleton));
+  console.log('PSE_BUILDER_REAL_IMAGE_CLICK_SKELETON=PASS visible_after_320ms=PASS inside_inspector=PASS');
   const staticReferenceTools=await page.evaluate(()=>
     ['esc-vb-reference-replace-open','esc-vb-reference-insert-open',
      'esc-vb-reference-local-open'].map(id=>{
@@ -623,14 +644,16 @@ try {
       throw Error('Fast selection must show the skeleton immediately');
     if(!finish(quick)||panel.hidden)
       throw Error('Fast response skipped the visible skeleton');
-    await sleep(195);
+    await sleep(700);
     if(!panel.hidden||panel.getAttribute('aria-busy')!=='false')
       throw Error('Fast selection failed to settle after the short visible interval');
     const slow=begin('menu','Slow request');
     await sleep(185);
     if(panel.hidden||panel.getAttribute('aria-busy')!=='true')
       throw Error('Slow selection never showed skeleton');
-    if(!finish(slow)||!panel.hidden)throw Error('Slow selection never closed skeleton');
+    if(!finish(slow)||panel.hidden)throw Error('Slow selection must remain visible briefly after the response');
+    await sleep(500);
+    if(!panel.hidden)throw Error('Slow selection never closed skeleton');
     let previous=begin('menu','Rapid first');
     for(let i=0;i<10;i++){
       const newest=begin('footer','Rapid '+i);
@@ -640,7 +663,10 @@ try {
     await sleep(170);
     if(panel.hidden||panel.getAttribute('aria-busy')!=='true')
       throw Error('Rapid clicks lost newest loading state');
-    if(!finish(previous)||!panel.hidden||panel.getAttribute('aria-busy')!=='false')
+    if(!finish(previous)||panel.hidden)
+      throw Error('Latest response must remain perceptible on completion');
+    await sleep(700);
+    if(!panel.hidden||panel.getAttribute('aria-busy')!=='false')
       throw Error('Latest response did not finish cleanly');
     reset();
     return {quick:'PASS',slow:'PASS',rapid_10:'PASS',stale:'PASS',stuck_loading:'NONE'};
