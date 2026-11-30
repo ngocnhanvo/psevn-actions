@@ -3,3 +3,5 @@ Astro production source: a14d94d4e87ac9dfdf30b9a0e6018de030f3f846.
 Canonical deploy: psevn-actions workflow #46399765823 attempt 2 SUCCESS; signed activate and SHA verified.
 Run existing Playwright production slider + authenticated Builder QA with new absolute-position / red-green item picker regression.
 READ ONLY, no WordPress CMS writes, no Save, no production rebuild.
+
+2026-11-30 repeat signed postdeploy QA after test-only diagnostic improvement 3fb1301a75c2ebcd1284354e89505fbbf7091faf; inspect exact picker state after Playwright target click; no CMS Save.
