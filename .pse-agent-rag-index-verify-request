@@ -1,4 +1,6 @@
 project: pse.vn
 php_commit: 47eaa90b95df1253c0d22954819f7daf88e76aa5
 released_run: 46497363472
+retry_of: 46497637136
+reason: local_index_ready_120_documents_262_vi_chunks; QA handler fixed
 scope: private-index-readiness
