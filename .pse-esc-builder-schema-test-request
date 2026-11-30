@@ -1,1 +1,1 @@
-2026-11-30 Final Visual Builder selection skeleton PHP quote fix and rapid-click regression. PHP master deefab71327420c7ae44c972344246e208194d0c. Source-only tests; no FTP, no CMS write.
+2026-11-30 Builder skeleton source CI retest PHP master 3aaf6ce94bcc70a73c80d23336e2ec8bee0dd7d4. Nested ownership assertion updated to tracked metadata reads. No deploy.
