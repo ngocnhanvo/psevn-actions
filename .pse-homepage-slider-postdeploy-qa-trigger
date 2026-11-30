@@ -5,3 +5,5 @@ Run existing Playwright production slider + authenticated Builder QA with new ab
 READ ONLY, no WordPress CMS writes, no Save, no production rebuild.
 
 2026-11-30 repeat signed postdeploy QA after test-only diagnostic improvement 3fb1301a75c2ebcd1284354e89505fbbf7091faf; inspect exact picker state after Playwright target click; no CMS Save.
+
+2026-11-30 recheck real user pointer after 650ms CSS fade (source script 7056a91b67fa636a0d41838d3bad004b1e3e9b6d) instead of Playwright forced click on overlapping slider frames; read only.
