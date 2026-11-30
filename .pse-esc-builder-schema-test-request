@@ -1,1 +1,1 @@
-2026-11-30 Visual Builder immediate skeleton selection regression CI. PHP master 5154760b6eebda8f3ce8ac7a5860ecf23055b1c1. Check PHP syntax, generated editor JS, concurrent selection/readback, source-owned item capability and no Astro build.
+2026-11-30 Retest immediate Builder skeleton after fixing test variable collisions. PHP master 7f20f03c820587bd501d0bf3f1c9d5ff1680ea72. NO BUILD, NO FTP, NO CMS WRITE.
