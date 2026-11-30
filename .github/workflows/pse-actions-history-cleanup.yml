@@ -44,7 +44,7 @@ jobs:
           set -euo pipefail
           if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
             read -r cutoff mode extra < .pse-actions-history-cleanup-request
-            [[ ( "$mode" == "apply" || "$mode" == "apply-all-before-local-day" ) && -z "${extra:-}" ]]
+            [[ ( "$mode" == "apply" || "$mode" == "apply-all-before-local-day" || "$mode" == "apply-all-completed" ) && -z "${extra:-}" ]]
           else
             cutoff="$INPUT_CUTOFF"
             mode=preview
