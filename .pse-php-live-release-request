@@ -2,3 +2,5 @@
 PSE_BUILD_STATUS_RELEASE_SHA=6e49bfd676201d29246268c9820d1db2b906ee3d
 2026-11-30: Release compact redirect registry endpoint only via SHA-pinned one-file verified FTPS.
 PSE_REDIRECT_RELEASE_SHA=84e1ad7e011e9e09ec5a10ec83309823313a0f19
+2026-11-30: One-request redirects combined snapshot, verified one-file PHP deployment.
+PSE_REDIRECT_RELEASE_SHA=4975825b49b03a9f342025e0b99d5ff279163a0e
