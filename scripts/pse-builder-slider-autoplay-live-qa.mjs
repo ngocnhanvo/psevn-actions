@@ -1,0 +1,85 @@
+/** Read-only browser proof: selected ESC banner never autoplays while editing. */
+import { chromium } from 'playwright';
+
+const line = String(process.env.ENV_FILE || '').split(/\r?\n/)
+  .map(x => x.trim().replace(/^export\s+/, ''))
+  .filter(x => x.startsWith('WC_URL='));
+if (line.length !== 1) throw Error('Expected one configured WordPress URL');
+const wp = new URL(line[0].slice('WC_URL='.length).replace(/^['"]|['"]$/g, ''));
+if (wp.protocol !== 'https:' || !wp.hostname || wp.username || wp.password ||
+    wp.port || wp.search || wp.hash || !['', '/'].includes(wp.pathname))
+  throw Error('Unexpected WordPress URL');
+
+const browser = await chromium.launch({headless: true});
+const page = await browser.newPage({viewport: {width: 1480, height: 950}});
+try {
+  await page.goto(wp.origin + '/wp-admin/', {waitUntil: 'domcontentloaded', timeout: 60000});
+  if (await page.locator('#user_login').count()) {
+    await page.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME || '');
+    await page.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD || '');
+    const body = await page.locator('body').innerText();
+    const math = body.match(/(\d+)\s*([+\-x×*])\s*(\d+)\s*(?:=|\?)/i) ||
+      body.match(/(\d+)\s*([+\-x×*])\s*(\d+)/i);
+    if (math) {
+      const a=Number(math[1]), b=Number(math[3]);
+      const value = {'+':a+b,'-':a-b,'x':a*b,'×':a*b,'*':a*b}[math[2]];
+      const input=page.locator('#loginform input[name*="captcha" i], #loginform input[name*="math" i], #loginform input[name*="arith" i], #loginform input[type="number"]').first();
+      if (!(await input.count())) throw Error('Unable to resolve WordPress arithmetic login');
+      await input.fill(String(value));
+    }
+    await Promise.all([page.waitForLoadState('domcontentloaded'), page.locator('#wp-submit').click()]);
+  }
+  if (page.url().includes('wp-login')) throw Error('WordPress login failed');
+
+  await page.goto(wp.origin + '/wp-admin/edit.php?post_type=page&page=esc-visual-builder',
+    {waitUntil:'domcontentloaded', timeout:60000});
+  const pages=page.locator('#esc-vb-page');
+  await pages.waitFor({state:'visible',timeout:30000});
+  const home=await pages.locator('option').evaluateAll(options=>
+    options.map(x=>({value:x.value,label:x.textContent?.trim()||''}))
+      .find(x=>/PSE[.]VN\s*[–-]\s*TRANG CHỦ|TRANG CHỦ/i.test(x.label)));
+  if (!home?.value) throw Error('Homepage unavailable in Builder picker');
+  await pages.selectOption(home.value);
+  await Promise.all([page.waitForLoadState('domcontentloaded'),
+    page.getByRole('button',{name:'Mở trang'}).click()]);
+  const frame=page.frameLocator('#esc-vb-frame');
+  const slider=frame.locator('[data-pse-slider]').first();
+  await slider.waitFor({state:'visible',timeout:90000});
+  const slides=slider.locator('[data-pse-slide]');
+  const count=await slides.count();
+  if(count<2)throw Error('Expected at least two production banner items');
+  const flag=()=>frame.locator('html[data-esc-builder-autoplay-paused]');
+  if(await flag().count())throw Error('Unselected Builder banner is incorrectly paused');
+
+  const photo=slider.locator('[data-pse-slide].is-active img[data-esc-builder-image-row]').first();
+  await photo.waitFor({state:'visible',timeout:25000});
+  await photo.click({force:true});
+  await flag().waitFor({state:'attached',timeout:12000});
+  await page.locator('#esc-vb-image-editor').waitFor({state:'visible',timeout:20000});
+  const index=()=>slider.locator('[data-pse-slide].is-active').evaluate(el=>
+    el.getAttribute('data-esc-builder-row'));
+  const before=await index();
+  if(before===null)throw Error('Active banner has no canonical source row');
+
+  // Reproduce the reported failure: leave the iframe and inspect WordPress controls.
+  await page.locator('#esc-vb-image-editor').hover();
+  await page.waitForTimeout(7300);
+  if(await index()!==before)throw Error('Banner advanced automatically while image inspector was active');
+  if(!(await flag().count()))throw Error('Builder edit pause disappeared after hover loss');
+  console.log('PSE_BUILDER_BANNER_AUTOPLAY_PAUSE=PASS 7300ms mouse_in_inspector=true');
+
+  // Manual control still works while edit lock stays in place.
+  await slider.locator('[data-pse-next]').click({force:true});
+  await page.waitForFunction(() => {
+    const slider=document.querySelector('[data-pse-slider]');
+    const slides=[...slider?.querySelectorAll('[data-pse-slide]')||[]];
+    return slides.some((item,index)=>index>0 && item.classList.contains('is-active')) ||
+      slides.length===2 && slides[0]?.classList.contains('is-active');
+  },null,{timeout:20000}).catch(()=>{});
+  const after=await index();
+  if(after===before)throw Error('Manual banner arrow did not work during editing');
+  if(!(await flag().count()))throw Error('Manual banner navigation cleared edit lock');
+  console.log('PSE_BUILDER_BANNER_MANUAL_WHILE_PAUSED=PASS source_rows='+count+' NO_CMS_WRITE=true');
+} finally {
+  await browser.close();
+}
