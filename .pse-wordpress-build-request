@@ -1,6 +1,6 @@
-PSE redirect registry compact endpoint performance release — owner requested 2026-11-30.
-Astro production master SHA: f42349862e31ce5d5bace443337108d27c6fdc16
-WordPress PHP production master SHA: 84e1ad7e011e9e09ec5a10ec83309823313a0f19
-PHP FTPS PASS: https://github.com/ngocnhanvo/psevn-actions/actions/runs/46453312760
-Astro CI PASS: https://github.com/ngocnhanvo/psevn-actions/actions/runs/46453521101
-Run exactly one authenticated WordPress Build Website through the existing production workflow; force one code-only release if ordinary WP logs are empty. Verify run ID, source SHA, signed activation, and redirect registry timings.
+PSE one-request Redirect logs + registry optimization (owner's 2-3s performance goal) — 2026-11-30.
+Astro production master SHA: 91bcba670c44a1cc0d9daf840e46251a8b200ee5
+WordPress PHP production master SHA: 4975825b49b03a9f342025e0b99d5ff279163a0e
+PHP FTPS PASS: https://github.com/ngocnhanvo/psevn-actions/actions/runs/46456085919
+Astro CI PASS: https://github.com/ngocnhanvo/psevn-actions/actions/runs/46456085969
+Request one authenticated WordPress Build Website via current production workflow; force once for unchanged logs. Verify source SHA, signed activation, and mode=combined request count, 870 rules, 0 changes, elapsed timings.
