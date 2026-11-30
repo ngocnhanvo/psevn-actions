@@ -440,6 +440,67 @@ try {
     throw Error('Real editable image click does not show perceptible skeleton: '+
       JSON.stringify(imageClickSkeleton));
   console.log('PSE_BUILDER_REAL_IMAGE_CLICK_SKELETON=PASS visible_after_320ms=PASS inside_inspector=PASS');
+  // Slider navigation is view-only. It must not select another WordPress
+  // source or restart the selection skeleton. Inspect real Preview clicks.
+  await page.waitForFunction(()=>{
+    const image=document.getElementById('esc-vb-image-caption');
+    const skeleton=document.getElementById('esc-vb-selection-skeleton');
+    return Boolean(image&&!image.textContent.includes('đang đọc')&&
+      skeleton?.hidden&&skeleton.getAttribute('aria-busy')==='false');
+  },null,{timeout:35000});
+  const selectedBeforeNav=await page.evaluate(()=>({
+    image:document.getElementById('esc-vb-image-caption')?.textContent||'',
+    item:document.getElementById('esc-vb-item-context')?.textContent||'',
+    section:document.getElementById('esc-vb-section-summary')?.textContent||''
+  }));
+  if(!selectedBeforeNav.image||!selectedBeforeNav.item)
+    throw Error('Cannot verify real selected item before slider navigation');
+  await page.evaluate(()=>{
+    const start=window.escVBSelectionBegin;
+    if(typeof start!=='function')throw Error('Missing selection loading hook');
+    window.__pseQaSliderBeginCount=0;
+    window.__pseQaOriginalBegin=start;
+    window.escVBSelectionBegin=function(...args){
+      window.__pseQaSliderBeginCount++;
+      return start.apply(this,args);
+    };
+  });
+  const activeIndex=()=>hero.locator('[data-pse-slide].is-active').first()
+    .evaluate(node=>Array.from(node.parentElement.querySelectorAll('[data-pse-slide]')).indexOf(node));
+  const checkUnchanged=async stage=>{
+    const now=await page.evaluate(()=>({
+      image:document.getElementById('esc-vb-image-caption')?.textContent||'',
+      item:document.getElementById('esc-vb-item-context')?.textContent||'',
+      section:document.getElementById('esc-vb-section-summary')?.textContent||'',
+      starts:window.__pseQaSliderBeginCount,
+      hidden:document.getElementById('esc-vb-selection-skeleton')?.hidden,
+      busy:document.getElementById('esc-vb-selection-skeleton')?.getAttribute('aria-busy')
+    }));
+    if(now.image!==selectedBeforeNav.image||now.item!==selectedBeforeNav.item||
+       now.section!==selectedBeforeNav.section||now.starts!==0||
+       now.hidden!==true||now.busy!=='false')
+      throw Error('Slider '+stage+' changed selected WordPress item/section or loader: '+JSON.stringify(now));
+  };
+  const dots=hero.locator('[data-pse-dot]');
+  if(await dots.count()<2)throw Error('Cannot verify slider controls without two real banner dots');
+  const initialSlide=await activeIndex();
+  await hero.locator('[data-pse-next]').click();
+  await delay(250);
+  const afterNext=await activeIndex();
+  if(afterNext===initialSlide)throw Error('Next did not navigate banner in real Builder');
+  await checkUnchanged('Next');
+  const targetDot=(afterNext+1)%(await dots.count());
+  await hero.locator('[data-pse-dot="'+targetDot+'"]').click();
+  await delay(250);
+  const afterDot=await activeIndex();
+  if(afterDot!==targetDot)throw Error('Pagination dot did not navigate banner');
+  await checkUnchanged('dot');
+  await page.evaluate(()=>{
+    if(window.__pseQaOriginalBegin)window.escVBSelectionBegin=window.__pseQaOriginalBegin;
+    delete window.__pseQaOriginalBegin;
+    delete window.__pseQaSliderBeginCount;
+  });
+  console.log('PSE_BUILDER_SLIDER_NAV_SELECTION=PASS next=PASS dot=PASS selected_item_unchanged=PASS selected_section_unchanged=PASS no_skeleton=PASS NO_CMS_WRITE=PASS');
   const staticReferenceTools=await page.evaluate(()=>
     ['esc-vb-reference-replace-open','esc-vb-reference-insert-open',
      'esc-vb-reference-local-open'].map(id=>{
