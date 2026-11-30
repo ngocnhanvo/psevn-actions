@@ -1,2 +1,2 @@
-2026-11-30 Build Website status ownership regression: pinned PHP and JS, PHP regression checks corrected, guarded FTPS only these two files, no Astro build, no CMS writes.
-PSE_BUILD_STATUS_RELEASE_SHA=a54606128ae1bc20c230efd981e1fcde354db9ab
+2026-11-30 Fix Build Website active button label by initiating user and tab. PHP+JS only via verified FTPS, regression tests, no Astro build, no CMS write.
+PSE_BUILD_STATUS_RELEASE_SHA=6e49bfd676201d29246268c9820d1db2b906ee3d
