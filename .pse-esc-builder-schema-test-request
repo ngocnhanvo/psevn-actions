@@ -70,3 +70,5 @@ New source code evaluates separate native Page insertion dry_run with exact dest
 
 2026-11-30 PSE Visual Builder automatic item Preview synchronization source QA.
 PHP master 4b492c9e8ec206b5af16ee2900a7be803d5ee8d: native item create/delete and manual reference changes now use exact-version authenticated Preview sync when the live DOM adapter is unsupported; existing exact adapters remain immediate. Verify PHP syntax, native item contract, generated JS tests, and Astro Preview regression. NO CMS WRITE/FTP/ASTRO BUILD in CI.
+
+2026-11-30 CI retry after test-contract adaptation; PHP master 22c7011c8617f9754a2660a234851d89be4ced83 adjusts stale-preview regression assertion to preserve equivalent stronger state guard. Prior source CI #46361485903 failed solely on outdated exact-string test; no deployment performed.
