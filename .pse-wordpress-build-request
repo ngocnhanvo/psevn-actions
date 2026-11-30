@@ -1,5 +1,6 @@
-PSE Visual Builder shared slider autoplay pause, 2026-11-30.
-Astro production source master 5e5220ee597693ac5f4186d1e3239c3aec1468d0.
-Source QA: pse-astro-master-ci #46238241179 attempt 2 SUCCESS; 155 files / 729 tests including four Builder autoplay tests.
-Request existing authenticated WordPress Build Website workflow and canonical PSE Astro production deploy pipeline only.
-No WordPress content edits, no source force-bypass, no extra pipeline; require deployed SHA verification and live Builder preview check.
+PSE Visual Builder banner item swap layout fix, 2026-11-30.
+Astro production source: ngocnhanvo/psevn-astro@master
+Expected commit: a14d94d4e87ac9dfdf30b9a0e6018de030f3f846
+Source-only Builder regression CI: run 46402047611 — SUCCESS.
+Release via the existing authenticated WordPress Build Website trigger and canonical PSE production pipeline.
+Verify the deployed Astro SHA and the real PSE banner red/green swap layout; no WordPress content mutation.
