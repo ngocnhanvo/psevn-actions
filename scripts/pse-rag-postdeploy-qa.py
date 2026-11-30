@@ -108,7 +108,7 @@ while time.monotonic() < end:
                     last_state = "building:offset=" + str(obj.get("offset", 0))
                 else:
                     last_state = "not-started"
-    except (OSError, ftplib.all_errors) as exc:
+    except ftplib.all_errors as exc:
         last_state = "connect-or-read-failure:" + type(exc).__name__
     print("PSE_RAG_INDEX_PROGRESS " + last_state)
     time.sleep(5)
