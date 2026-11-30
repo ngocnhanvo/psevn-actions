@@ -1,1 +1,1 @@
-2026-11-30 Post-release read-only Visual Builder QA. PHP 29b28440d37f04481feaf78606c7752135fadce5 deployed via FTPS #46413643278 success. Verify real editable image click skeleton visible after 320ms, sidebar viewport, slow/rapid selection, no CMS writes or Astro build.
+2026-11-30 Read-only production regression after owner-scoped loading cancellation. PHP b4118a87629e60d3f845fb2136d3acbde5b3ef45 deployed via FTPS #46414557431 SUCCESS SHA256 PASS changed=5, no Astro build. Verify real hero click skeleton visible 320ms, rapid selection and no CMS writes.
