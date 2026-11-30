@@ -1,15 +1,12 @@
 name: PSE signed build speed 12-run scorecard (READ ONLY)
 on:
-  workflow_run:
-    workflows:
-      - PSE Astro build and deploy via WordPress GitHub Trigger
-    types: [completed]
+  # Performance scorecard is diagnostic-only, not an automatic postbuild step.
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
       - scripts/pse-build-scorecard.py
       - tests/test_pse_build_scorecard.py
-      - .github/workflows/pse-build-speed-scorecard.yml
 permissions:
   actions: read
   contents: read
@@ -19,15 +16,8 @@ concurrency:
 jobs:
   performance:
     if: >-
-      github.repository == 'ngocnhanvo/psevn-actions'
-      && (
-        github.event_name == 'push'
-        || (
-          github.event_name == 'workflow_run'
-          && github.event.workflow_run.head_repository.full_name == 'ngocnhanvo/psevn-actions'
-          && github.event.workflow_run.event == 'repository_dispatch'
-        )
-      )
+      github.repository == 'ngocnhanvo/psevn-actions' &&
+      github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
