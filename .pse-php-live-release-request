@@ -1,2 +1,2 @@
-2026-11-30 Build Website status: only initiating WordPress account and browser tab receive completion; guarded FTPS two plugin files, no Astro build, no CMS content writes.
-PSE_BUILD_STATUS_RELEASE_SHA=532d3b0a4623c43b512c28f6a7a65e0bce93ce0d
+2026-11-30 Build Website status ownership regression: pinned PHP and JS, PHP regression checks corrected, guarded FTPS only these two files, no Astro build, no CMS writes.
+PSE_BUILD_STATUS_RELEASE_SHA=a54606128ae1bc20c230efd981e1fcde354db9ab
