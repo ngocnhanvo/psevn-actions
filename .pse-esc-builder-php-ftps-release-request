@@ -1,2 +1,2 @@
-29b28440d37f04481feaf78606c7752135fadce5
-2026-11-30 Improve Visual Builder selection skeleton visibility (650ms, sticky, shimmer) and add regression coverage. Deploy guarded PHP plugin only, SHA256 readback, no Astro build or CMS write.
+b4118a87629e60d3f845fb2136d3acbde5b3ef45
+2026-11-30 Fix cross-editor selection cleanup hiding skeleton on real editable image/item click. Scope-owner cancellation and regression tests; guarded PHP-only FTPS, no Astro build or CMS write.
