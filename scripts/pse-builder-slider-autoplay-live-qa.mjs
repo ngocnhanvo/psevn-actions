@@ -43,6 +43,12 @@ try {
   await Promise.all([page.waitForLoadState('domcontentloaded'),
     page.getByRole('button',{name:'Mở trang'}).click()]);
   const frame=page.frameLocator('#esc-vb-frame');
+  // The SSR banner can paint before Builder's authenticated selection
+  // handlers hydrate. A visible image alone is NOT a ready editor.
+  await frame.locator('style[data-esc-vb-item-pick-style]')
+    .waitFor({state:'attached',timeout:90000});
+  await frame.locator('html.esc-builder-preview')
+    .waitFor({state:'attached',timeout:90000});
   const slider=frame.locator('[data-pse-slider]').first();
   await slider.waitFor({state:'visible',timeout:90000});
   const slides=slider.locator('[data-pse-slide]');
