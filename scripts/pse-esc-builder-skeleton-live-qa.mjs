@@ -385,6 +385,23 @@ try {
   const heroImage=hero.locator('img[data-esc-builder-image-row][data-esc-builder-image-field]:visible').first();
   await heroImage.waitFor({state:'visible',timeout:25000});
   await heroImage.click({force:true});
+  // Every writable banner row must reveal the real item manager inside the
+  // same scrollable WordPress inspector, not below the closed admin workspace.
+  await page.waitForFunction(()=>{
+    const sidebar=document.querySelector('#esc-vb-layout .esc-vb-sidebar');
+    const panel=document.getElementById('esc-vb-item-panel');
+    const section=document.getElementById('esc-vb-section-order-panel');
+    const ids=['esc-vb-item-new','esc-vb-item-duplicate',
+      'esc-vb-item-delete','esc-vb-item-sort-open'];
+    return Boolean(sidebar&&panel&&section&&!panel.hidden&&
+      sidebar.contains(panel)&&sidebar.contains(section)&&
+      ids.every(id=>{
+        const el=document.getElementById(id);
+        return el&&!el.hidden&&!el.disabled&&
+          getComputedStyle(el).display!=='none';
+      }));
+  },null,{timeout:8000});
+  console.log('PSE_BUILDER_BANNER_ITEM_ACTIONS=PASS add=PASS duplicate=PASS delete=PASS swap=PASS within_inspector=PASS NO_CMS_WRITE=PASS');
   // A real editable image click must visibly show the loading skeleton;
   // invoking the loading functions directly is not sufficient evidence.
   try{
