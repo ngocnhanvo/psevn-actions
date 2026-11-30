@@ -28,6 +28,7 @@ parser.add_argument("--full-source-fix-only", action="store_true", help="Release
 parser.add_argument("--contact-source-only", action="store_true", help="Release only published-PSE ContactSkill no inherited ACF")
 parser.add_argument("--company-history-only", action="store_true", help="Release only verified PSE CompanySkill history ESC Table fix")
 parser.add_argument("--llm-diagnostics-only", action="store_true", help="Publish only two reviewed LLM diagnostic PHP files")
+parser.add_argument("--rag-only", action="store_true", help="Publish only PSE local RAG PHP files")
 args = parser.parse_args()
 
 source = Path("source-php")
@@ -108,8 +109,14 @@ def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
 
 
 assert len(files) == 6 and len(files) == len(set(files))
-assert sum((args.security_only, args.tenant_fix_only, args.full_source_fix_only, args.contact_source_only, args.company_history_only, args.llm_diagnostics_only)) <= 1
-if args.llm_diagnostics_only:
+assert sum((args.security_only, args.tenant_fix_only, args.full_source_fix_only, args.contact_source_only, args.company_history_only, args.llm_diagnostics_only, args.rag_only)) <= 1
+if args.rag_only:
+    files = [
+        Path("wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php"),
+        Path("wp-content/mu-plugins/esc-agent/src/Core/Agent.php"),
+        Path("wp-content/mu-plugins/pse-agent-rag.php"),
+    ]
+elif args.llm_diagnostics_only:
     files = [
         Path("wp-content/mu-plugins/esc-agent/src/Core/Agent.php"),
         Path("wp-content/mu-plugins/esc-agent/src/Core/EscAgentLogger.php"),
@@ -143,6 +150,11 @@ elif args.tenant_fix_only:
 elif args.security_only:
     files = files[:1]
 assert len(files) == len(set(files))
+# Only these two newly introduced modules may be absent from production.
+new_rag_files = {
+    Path("wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php"),
+    Path("wp-content/mu-plugins/pse-agent-rag.php"),
+} if args.rag_only else set()
 assert all((source / p).is_file() and (source / p).stat().st_size > 0 for p in files)
 
 
@@ -218,6 +230,8 @@ try:
         for rel in files:
             enter(root + "/" + str(rel.parent))
             if not exists(rel.name):
+                if rel in new_rag_files:
+                    continue
                 raise RuntimeError("Reviewed Agent file missing remotely")
             before = remote_bytes(rel.name).replace(b"\r\n", b"\n").splitlines()
             candidate = (source / rel).read_bytes().replace(b"\r\n", b"\n").splitlines()
@@ -248,7 +262,7 @@ try:
         if not found:
             missing += 1
             print("PSE_AGENT_FTPS_DIFF missing=" + str(rel))
-            if args.deploy:
+            if args.deploy and rel not in new_rag_files:
                 raise RuntimeError("Reviewed Agent file missing remotely")
         else:
             remote = remote_bytes(name)
