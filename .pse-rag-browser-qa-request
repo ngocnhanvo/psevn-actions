@@ -1,0 +1,5 @@
+project: pse.vn
+astro_sha: 2bed03cdd6d2594d1011efde288771d9e5fb9e9b
+production_run: 46458376015
+run_attempt: 2
+intent: verify locale transfer in production browser with synthetic replies
