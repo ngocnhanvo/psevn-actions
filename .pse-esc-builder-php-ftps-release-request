@@ -1,2 +1,2 @@
-22c7011c8617f9754a2660a234851d89be4ced83
-2026-11-30 Visual Builder item auto-refresh after native Add/Delete and manual-reference Save. PHP 22c7011c8617f9754a2660a234851d89be4ced83. Source CI https://github.com/ngocnhanvo/psevn-actions/actions/runs/46361559012 SUCCESS (PHP lint, generated JS item tickets, Astro Preview regression). Release unchanged Visual Builder PHP plugin manifest through existing guarded FTPS with SHA256 readback and rollback, no CMS writes or Astro build.
+3aaf6ce94bcc70a73c80d23336e2ec8bee0dd7d4
+2026-11-30 Deploy immediate editable item and section skeleton loading. Source CI #46410884247 SUCCESS; guarded plugin-only FTPS with readback and rollback, no Astro build and no CMS write.
