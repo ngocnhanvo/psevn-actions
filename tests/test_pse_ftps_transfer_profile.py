@@ -64,5 +64,58 @@ class ProbeSocketHintTest(unittest.TestCase):
         self.assertTrue(conn.closed)
 
 
+    def test_stor_trace_separates_block_writes_and_ftp_completion(self):
+        import io
+        from contextlib import redirect_stdout
+
+        ftp = probe.TunableTLS()
+        blocks_sent = []
+        def fake_storbinary(instance, cmd, stream, blocksize=8192, callback=None, rest=None):
+            self.assertEqual(cmd, "STOR .temporary-diagnostic-file")
+            while True:
+                block = stream.read(blocksize)
+                if not block:
+                    break
+                blocks_sent.append(len(block))
+                if callback:
+                    callback(block)
+            return instance.voidresp()
+
+        output = io.StringIO()
+        with patch.object(ftplib.FTP_TLS, "storbinary", fake_storbinary), \
+             patch.object(ftplib.FTP_TLS, "voidresp", return_value="226 Transfer complete"), \
+             redirect_stdout(output):
+            response = ftp.storbinary(
+                "STOR .temporary-diagnostic-file", io.BytesIO(b"a" * 600000),
+                blocksize=262144,
+            )
+        self.assertEqual(response, "226 Transfer complete")
+        self.assertEqual(blocks_sent, [262144, 262144, 75712])
+        log = output.getvalue()
+        self.assertIn("PSE_FTPS_STOR_TRACE bytes=600000 blocks=3", log)
+        self.assertIn("blocksize=262144", log)
+        self.assertIn("control_reply_ms=", log)
+        self.assertIn("tls_shutdown_est_ms=", log)
+        self.assertIn("response=226", log)
+        self.assertNotIn(".temporary-diagnostic-file", log)
+        self.assertFalse(ftp._pse_stor_active)
+
+    def test_stor_failure_reports_no_success_and_restores_state(self):
+        import io
+        from contextlib import redirect_stdout
+
+        ftp = probe.TunableTLS()
+        output = io.StringIO()
+        with patch.object(ftplib.FTP_TLS, "storbinary",
+                          side_effect=ftplib.error_temp("421 Connection aborted")), \
+             redirect_stdout(output):
+            with self.assertRaises(ftplib.error_temp):
+                ftp.storbinary("STOR .temporary-diagnostic-file",
+                               io.BytesIO(b"abc"), blocksize=262144)
+        self.assertIn("response=NO_226", output.getvalue())
+        self.assertFalse(ftp._pse_stor_active)
+
+
+
 if __name__ == "__main__":
     unittest.main()
