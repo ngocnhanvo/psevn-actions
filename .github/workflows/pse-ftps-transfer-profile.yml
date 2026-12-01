@@ -49,6 +49,17 @@ jobs:
       - name: Profile 2 MiB same-host TLS block sizes on removable synthetic files
         shell: bash
         run: python3 scripts/pse-ftps-transfer-profile.py
+      - name: Explain FTPS STOR timing fields
+        shell: bash
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          ### FTPS transport diagnosis (synthetic temporary files only)
+          - `PSE_FTPS_STOR_TRACE send_window_ms`: sending encrypted data blocks and socket backpressure.
+          - `control_reply_ms`: waiting for FTP control response after TLS data closure (normally 226).
+          - `tls_shutdown_est_ms`: residual after last sent block, including TLS shutdown; **not direct evidence of slow disk**.
+          - High send-window time across Python block sizes and lftp implicates the FTP destination path/server, **not proof of hosting alone**.
+          - Signed production ZIP, application files and WordPress data are not modified.
+          EOF
       - name: Confirm one-shot probe result without touching release
         shell: bash
         run: |
