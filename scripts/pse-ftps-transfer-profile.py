@@ -36,6 +36,84 @@ class TunableTLS(ftplib.FTP_TLS):
             raise
 
 
+    def storbinary(self, cmd, fp, blocksize=8192, callback=None, rest=None):
+        """Observe the existing stdlib TLS STOR path without changing its framing.
+
+        Python ftplib calls callback AFTER each data-socket sendall(). The final
+        voidresp() is instrumented separately; remaining post-block time
+        includes TLS close_notify / unwrap. Never log filenames or credentials.
+        """
+        if not cmd.startswith("STOR "):
+            return super().storbinary(cmd, fp, blocksize=blocksize,
+                                      callback=callback, rest=rest)
+        begin = time.monotonic()
+        previous = begin
+        first_done = None
+        last_done = None
+        chunks = 0
+        nbytes = 0
+        worst_block_s = 0.0
+        self._pse_stor_ack_s = None
+        self._pse_stor_active = True
+        response_code = "NO_226"
+
+        def progress(block):
+            nonlocal previous, first_done, last_done, chunks, nbytes, worst_block_s
+            now = time.monotonic()
+            worst_block_s = max(worst_block_s, now - previous)
+            if first_done is None:
+                first_done = now
+            last_done = now
+            previous = now
+            chunks += 1
+            nbytes += len(block)
+            if callback is not None:
+                callback(block)
+
+        try:
+            answer = super().storbinary(cmd, fp, blocksize=blocksize,
+                                        callback=progress, rest=rest)
+            response_code = answer[:3] if isinstance(answer, str) else "UNKNOWN"
+            return answer
+        finally:
+            finish = time.monotonic()
+            self._pse_stor_active = False
+            after_last_s = max(0.0, finish - last_done) if last_done else 0.0
+            ack_s = self._pse_stor_ack_s
+            # Includes any TLS shutdown after the final sendall callback;
+            # not necessarily a server processing delay.
+            tls_shutdown_s = max(0.0, after_last_s - ack_s) if ack_s is not None else 0.0
+            print(
+                "PSE_FTPS_STOR_TRACE"
+                " bytes=%d blocks=%d blocksize=%d"
+                " first_block_ms=%.1f slowest_block_ms=%.1f"
+                " send_window_ms=%.1f after_last_block_ms=%.1f"
+                " control_reply_ms=%s tls_shutdown_est_ms=%s"
+                " stor_total_ms=%.1f response=%s" %
+                (
+                    nbytes, chunks, blocksize,
+                    (first_done - begin) * 1000 if first_done else 0.0,
+                    worst_block_s * 1000,
+                    (last_done - begin) * 1000 if last_done else 0.0,
+                    after_last_s * 1000,
+                    "%.1f" % (ack_s * 1000) if ack_s is not None else "NA",
+                    "%.1f" % (tls_shutdown_s * 1000) if ack_s is not None else "NA",
+                    (finish - begin) * 1000,
+                    response_code,
+                ), flush=True,
+            )
+
+    def voidresp(self):
+        # FTP_TLS.storbinary() calls voidresp only after data-socket TLS
+        # shutdown. Capture the wait for FTP control channel completion (226).
+        start = time.monotonic()
+        try:
+            return super().voidresp()
+        finally:
+            if getattr(self, "_pse_stor_active", False):
+                self._pse_stor_ack_s = time.monotonic() - start
+
+
 def get_origin(env_file, name):
     found = []
     for line in env_file.splitlines():
