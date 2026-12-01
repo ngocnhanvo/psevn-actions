@@ -231,6 +231,12 @@ def main():
                     ftp.delete(names[0])
                 except ftplib.error_perm:
                     pass
+            # AWS-only runner scouting uses one 2-MiB STOR to avoid
+            # multiplying FTPS load across several randomly assigned runners.
+            # The outer finally below still verifies cleanup for all names.
+            if os.environ.get("PSE_PROFILE_SHORT") == "1":
+                print("PSE_FTPS_SHORT_PROFILE=PASS; synthetic 2-MiB only", flush=True)
+                return
             # Interleaved A/B/B/A tests of TLS STOR write block size with
             # the exact same 2 MiB payload, certificate verification, and
             # kernel-managed socket send buffer in every trial.
