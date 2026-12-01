@@ -64,6 +64,74 @@ jobs:
         shell: bash
         run: |
           echo 'PSE_FTPS_PROFILE=PASS; NO_ASTRO_BUILD; NO_PRODUCTION_DEPLOY; PROBE_CLEANUP_VERIFIED'
+  aws-pool-sample:
+    name: Sample hosted cloud ${{ matrix.sample }} (AWS-only 2 MiB FTP)
+    if: >-
+      github.repository == 'ngocnhanvo/psevn-actions'
+      && github.event_name == 'push'
+      && github.event.head_commit.message == 'diag(pse): sample AWS pool for FTPS'
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        sample: [1, 2, 3, 4, 5, 6]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Identify GitHub-hosted runner cloud without credentials
+        id: cloud
+        shell: bash
+        run: |
+          set -euo pipefail
+          vendor="$(cat /sys/class/dmi/id/sys_vendor 2>/dev/null || true)"
+          product="$(cat /sys/class/dmi/id/product_name 2>/dev/null || true)"
+          case "$vendor:$product" in
+            *Amazon*|*EC2*)
+              echo "aws=true" >> "$GITHUB_OUTPUT"
+              echo "PSE_POOL_PROVIDER=AWS"
+              ;;
+            *)
+              echo "aws=false" >> "$GITHUB_OUTPUT"
+              echo "PSE_POOL_PROVIDER=NON_AWS"
+              ;;
+          esac
+          echo "PSE_POOL_SAMPLE=${{ matrix.sample }}"
+          echo "PSE_POOL_SCOPE=GITHUB_HOSTED_NO_REGION_PIN"
+      - name: Checkout isolated FTPS diagnostic source only
+        if: steps.cloud.outputs.aws == 'true'
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check profiler syntax and existing offline tests
+        if: steps.cloud.outputs.aws == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-ftps-transfer-profile.py
+          python3 -m unittest discover -s tests -p 'test_pse_ftps_transfer_profile.py' -v
+      - name: Probe one 2 MiB temporary file on AWS runner and verify cleanup
+        if: steps.cloud.outputs.aws == 'true'
+        shell: bash
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          GITHUB_RUN_ID: "${{ github.run_id }}${{ matrix.sample }}"
+          PSE_BENCHMARK_ENABLED: '1'
+          PSE_PROFILE_SHORT: '1'
+        run: |
+          set -euo pipefail
+          python3 scripts/pse-ftps-transfer-profile.py
+          echo 'PSE_AWS_FTPS_PROBE=PASS; TEMP_FILES_REMOVED; NO_DEPLOY'
+      - name: Record cloud assignment for the run summary
+        if: always()
+        shell: bash
+        run: |
+          echo '### Runner sample ${{ matrix.sample }}' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Cloud detection: ${{ steps.cloud.outputs.aws }} (true=AWS, false=other)' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Check Set up job > Runner Image Provisioner for exact Region.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Production deploy workflow was not changed.' >> "$GITHUB_STEP_SUMMARY"
   cached-assets:
     name: Inspect restored WordPress image cache (NO BUILD)
     if: github.repository == 'ngocnhanvo/psevn-actions' && github.event_name == 'push'
