@@ -1,8 +1,19 @@
 name: PSE Astro build and deploy via WordPress GitHub Trigger
 run-name: "PSE WordPress Build ${{ github.event.client_payload.request_id || 'legacy' }}"
+# VPS direct worker owns normal production requests after cutover.
+# This GitHub-hosted transport is retained only for explicit rollback.
 on:
-  repository_dispatch:
-    types: [wp_trigger_build]
+  workflow_dispatch:
+    inputs:
+      confirm_legacy_rollback:
+        description: Stop/drain the PSE worker, then type ROLLBACK_PSE
+        type: string
+        required: true
+      site_domain:
+        description: Must match the configured PSE frontend
+        type: string
+        default: pse.vn
+        required: true
 permissions:
   contents: read
 concurrency:
@@ -13,8 +24,8 @@ jobs:
     if: >-
       github.repository == 'ngocnhanvo/psevn-actions'
       && github.ref == 'refs/heads/main'
-      && github.event_name == 'repository_dispatch'
-      && github.event.action == 'wp_trigger_build'
+      && github.event_name == 'workflow_dispatch'
+      && inputs.confirm_legacy_rollback == 'ROLLBACK_PSE'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -26,7 +37,7 @@ jobs:
       ZIP_PATH: source/upload/pse-astro.zip
       PSE_PRODUCTION_SOURCE: master
       PSE_DEPLOY_SOURCE_BRANCH: master
-      PSE_DEPLOY_REQUEST_DOMAIN: ${{ github.event.client_payload.site_domain }}
+      PSE_DEPLOY_REQUEST_DOMAIN: ${{ inputs.site_domain }}
     steps:
       - name: Checkout immutable PSE deploy scripts
         uses: actions/checkout@v4
@@ -440,3 +451,4 @@ jobs:
         shell: bash
         run: |
           python3 actions-hub/scripts/pse-build-metrics.py summary
+

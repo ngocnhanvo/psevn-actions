@@ -1,1 +1,1 @@
-{"php_sha":"6a211c3f7b8cf84d5c2e1b46aa51166a736fefbd","reason":"Validate and deploy the disabled PSE VPS bridge for signed handshake; do not trigger Astro."}
+{"php_sha": "17733753274fab055e83ce3050e58e9f2d5b855d", "reason": "Activate the verified PSE direct build bridge after draining the legacy writer; preserve request-correlated status and log snapshots."}
