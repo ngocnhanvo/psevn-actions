@@ -190,6 +190,25 @@ def main() -> int:
                     ftp.delete(temp)
             except ftplib.all_errors + (OSError,):
                 print("PSE_RUNTIME_ENV_ROLLBACK=MANUAL_REVIEW_REQUIRED")
+        # Only publish fixed error categories; never expose ENV_FILE, remote
+        # paths, server responses, FTP credentials, or exception bodies.
+        if isinstance(exc, ValueError):
+            reason = {
+                "Invalid environment length": "INVALID_ENV_LENGTH",
+                "Required PSE environment variables missing": "MISSING_REQUIRED_KEYS",
+                "PSE runtime environment target mismatch": "RUNTIME_TARGET_MISMATCH",
+                "Invalid encrypted FTP destination": "INVALID_FTP_DESTINATION",
+                "Domain root mismatch": "FTP_DOMAIN_ROOT_MISMATCH",
+                "Frontend root mismatch": "FTP_FRONTEND_ROOT_MISMATCH",
+                "HTTP access to webroot .env is not blocked": "HTTP_GUARD_NOT_DENIED",
+                "HTTP guard did not deny webroot .env": "HTTP_PROBE_NOT_DENIED",
+                "Unexpected staging file collision": "FTP_STAGING_COLLISION",
+                "Env staging verification failed": "STAGING_SHA_MISMATCH",
+                "Env activation verification failed": "ACTIVATED_SHA_MISMATCH",
+                "Webroot env no longer HTTP-denied after activation": "ACTIVATED_HTTP_GUARD_FAILURE",
+                "Invalid PSE environment origin": "INVALID_RUNTIME_ORIGIN",
+            }.get(str(exc), "UNCLASSIFIED_VALUE_ERROR")
+            print("PSE_RUNTIME_ENV_FTPS_REASON=" + reason)
         print("PSE_RUNTIME_ENV_FTPS=FAIL error_class=" + type(exc).__name__)
         return 1
     finally:
