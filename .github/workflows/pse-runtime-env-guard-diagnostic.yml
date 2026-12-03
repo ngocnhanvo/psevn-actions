@@ -1,0 +1,23 @@
+name: PSE new frontend runtime env HTTP guard diagnostic (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths: [.pse-runtime-env-guard-diagnostic-request]
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify read-only runtime env diagnostic
+        run: python3 -m py_compile scripts/pse-runtime-env-guard-diagnostic.py
+      - name: Check HTTP denial and FTPS metadata without reading any runtime env contents
+        run: python3 scripts/pse-runtime-env-guard-diagnostic.py
