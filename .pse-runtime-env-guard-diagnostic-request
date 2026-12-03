@@ -1,1 +1,1 @@
-2026-12-03: production build #252 failed runtime .env FTPS guard. Read HTTP status and public_html .htaccess metadata only; never read .env bytes.
+2026-12-03: verify required runtime ENV_FILE key presence by names only; prior env 404 guard, FTP root and file present all verified, no secret content read.
