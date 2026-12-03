@@ -1,0 +1,36 @@
+name: PSE exact WordPress SEO host migration (NO ASTRO BUILD)
+on:
+  push:
+    branches: [main]
+    paths: [.pse-seo-domain-migration-request]
+permissions:
+  contents: read
+concurrency:
+  group: pse-wordpress-seo-domain-migration
+  cancel-in-progress: false
+jobs:
+  migrate:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate scoped SEO migration source
+        run: |
+          set -euo pipefail
+          node --check scripts/pse-seo-domain-migration.mjs
+          test -s config/pse-domain-transition.json
+          echo "PSE_SEO_DOMAIN_MIGRATION_SOURCE=PASS"
+      - name: Install Playwright for runner's existing Chrome
+        run: |
+          set -euo pipefail
+          command -v google-chrome
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Replace only obsolete canonical hostname in WordPress SEO Files via admin
+        run: node scripts/pse-seo-domain-migration.mjs
