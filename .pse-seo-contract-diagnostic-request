@@ -1,1 +1,1 @@
-2026-12-03: inspect stale SEO domain hosts after PSE production build #251 failed on canonical URL
+2026-12-03: verify actual homepage Yoast og_image and ACF site image vs production HTML; read-only
