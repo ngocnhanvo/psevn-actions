@@ -14,6 +14,41 @@ from urllib.parse import urlparse
 TARGET = "pse-staging-build.json"
 
 
+
+def previous_revision(metadata, source_branch, client_host, migration_from="", migration_to=""):
+    """Use only provenance for this destination; migrate one explicitly approved host pair.
+
+    The caller has already verified the signed PHP endpoint, exact domain-derived
+    FTP directory and current WordPress frontend origin. A legacy marker is not
+    proof that the new deployment is current, so never reuse its sitemap token.
+    """
+    if not isinstance(metadata, dict):
+        raise RuntimeError("PSE deployed marker is not an object")
+    if source_branch not in ("github", "master"):
+        raise RuntimeError("Unexpected PSE deploy branch")
+    permitted = ("github", "master") if source_branch == "master" else ("github",)
+    if metadata.get("branch") not in permitted:
+        raise RuntimeError("PSE deployed marker source mismatch")
+    previous = metadata.get("sitemap_revision") or "missing"
+    if previous not in ("missing", "legacy") and \
+            re.fullmatch(r"[a-f0-9-]{36}", str(previous)) is None:
+        raise RuntimeError("Invalid existing sitemap token")
+
+    if metadata.get("target") == client_host:
+        return previous
+
+    # A domain change can copy the old deployment marker to the new webroot.
+    # This exception is scoped to the exact owner-authorized old/new host pair
+    # configured in the production workflow; arbitrary foreign markers still fail.
+    if not (migration_from and migration_to and migration_from != migration_to
+            and metadata.get("target") == migration_from
+            and client_host == migration_to
+            and re.fullmatch(r"[a-f0-9]{40}", str(metadata.get("commit", "")))):
+        raise RuntimeError("PSE deployed marker host mismatch")
+    print("PSE_DOMAIN_MIGRATION_MARKER=LEGACY_ACCEPTED; sitemap revision will be refreshed")
+    return "missing"
+
+
 def main():
     for key in ("FTP_SERVER", "FTP_USERNAME", "FTP_PASSWORD"):
         if not os.environ.get(key):
@@ -48,19 +83,13 @@ def main():
             if buffer.tell() > 4096:
                 raise RuntimeError("Unexpectedly large public deployment metadata")
             metadata = json.loads(buffer.getvalue())
-            source_branch = os.environ.get("PSE_DEPLOY_SOURCE_BRANCH", "github")
-            if source_branch not in ("github", "master"):
-                raise RuntimeError("Unexpected PSE deploy branch")
-            # First production deployment may follow a verified development
-            # release, while subsequent production deployments use master.
-            permitted = ("github", "master") if source_branch == "master" else ("github",)
-            if metadata.get("branch") not in permitted or \
-                    metadata.get("target") != client_host:
-                raise RuntimeError("PSE deployed marker source/host mismatch")
-            previous = metadata.get("sitemap_revision") or "missing"
-            if previous != "missing" and previous != "legacy" and \
-                    re.fullmatch(r"[a-f0-9-]{36}", str(previous)) is None:
-                raise RuntimeError("Invalid existing sitemap token")
+            previous = previous_revision(
+                metadata,
+                os.environ.get("PSE_DEPLOY_SOURCE_BRANCH", "github"),
+                client_host,
+                os.environ.get("PSE_DOMAIN_MIGRATION_FROM", ""),
+                os.environ.get("PSE_DOMAIN_MIGRATION_TO", ""),
+            )
         # UUID contains no credentials; never export file contents or XML.
         with open(os.environ["GITHUB_ENV"], "a", encoding="utf8") as output:
             output.write("PSE_PUBLISHED_SITEMAP_REVISION=" + str(previous) + "\n")
