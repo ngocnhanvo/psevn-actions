@@ -30,7 +30,7 @@ if not all((SOURCE / n).is_file() and (SOURCE / n).stat().st_size for n in FILES
     raise SystemExit('Incomplete reviewed Build Website plugin files')
 php = (SOURCE / FILES[0]).read_text(encoding='utf-8')
 js = (SOURCE / FILES[1]).read_text(encoding='utf-8')
-if not all(s in php for s in ('class VCS_Build_Trigger', "'duration_seconds'", "'1.2.7'")):
+if not all(s in php for s in ('class VCS_Build_Trigger', "'duration_seconds'", "'1.2.9'")):
     raise SystemExit('Pinned PHP source lacks reviewed status behavior')
 if not all(s in js for s in ('formatDuration(exactDuration)', 'completedOnThisPage', 'Đang xác minh trạng thái')):
     raise SystemExit('Pinned JS source lacks reviewed status behavior')
@@ -43,7 +43,7 @@ for line in os.environ.get('ENV_FILE', '').splitlines():
 if len(origins) != 1:
     raise SystemExit('Missing or ambiguous PSE WordPress origin')
 wp = urlsplit(origins[0])
-if not (wp.scheme == 'https' and wp.hostname == 'admin-pse.webnvn.com'
+if not (wp.scheme == 'https' and wp.hostname == 'admin.pse.vn'
         and wp.port in (None, 443) and wp.path in ('', '/') and not wp.username
         and not wp.password and not wp.query and not wp.fragment):
     raise SystemExit('Wrong PSE WordPress host')
