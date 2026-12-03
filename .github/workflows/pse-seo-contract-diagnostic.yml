@@ -267,3 +267,46 @@ jobs:
               print('ROOT_RAW_INFO id='+str(i.get('id'))+' image_set='+str(bool(x)))
           print('ROOT_DIAG_READ_ONLY=PASS')
           PY
+
+      - name: Identify actual configured SEO logo versus ACF logo (READ ONLY)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request
+          from urllib.parse import urlsplit,urlencode
+          env={}
+          for raw in os.environ.get('ENV_FILE','').splitlines():
+              if '=' in raw and not raw.lstrip().startswith('#'):
+                  k,v=raw.strip().split('=',1)
+                  env[k.strip()]=v.strip().strip('"').strip("'")
+          wp=env['WC_URL'].rstrip('/')
+          def read(path):
+              with urllib.request.urlopen(urllib.request.Request(wp+path,headers={'User-Agent':'PSE-SEO-fallback-source-audit','Cache-Control':'no-cache'}),timeout=25) as r:return json.load(r)
+          def show(u):
+              if not isinstance(u,str) or not u:return '(empty)'
+              p=urlsplit(u);return ('absolute' if p.scheme else 'relative')+' host='+str(p.hostname)+' path='+p.path
+          pages=read('/wp-json/wp/v2/pages?'+urlencode({'slug':'trang-chu','_fields':'id,slug,yoast_head_json'}))
+          for p in pages:
+              y=p.get('yoast_head_json') or {}
+              schema=y.get('schema') or {}
+              graph=schema.get('@graph') or []
+              print('SEO_LOGO_PAGE id='+str(p.get('id'))+' graph_count='+str(len(graph)))
+              for node in graph:
+                  typ=node.get('@type')
+                  if isinstance(typ,list): typ=','.join(typ)
+                  if not any(x in str(typ) for x in ('Organization','WebSite','ImageObject')):continue
+                  img=node.get('logo') or node.get('image')
+                  if isinstance(img,dict):url=img.get('url') or img.get('contentUrl') or ''
+                  elif isinstance(img,str):url=img
+                  else:url=''
+                  print('SEO_GRAPH type='+str(typ)+' logo='+show(url)+' has_logo='+str(bool(url)))
+              print('SEO_YOAST_OG_IMAGE='+show((y.get('og_image') or [{}])[0].get('url')))
+          infos=read('/wp-json/wp/v2/thong-tin-chung?'+urlencode({'per_page':50,'_fields':'id,acf'}))
+          for p in infos:
+              a=p.get('acf') or {}
+              for field in ('logo','image','favicon'):
+                  i=a.get(field)
+                  url=(i.get('url') or '') if isinstance(i,dict) else i if isinstance(i,str) else ''
+                  print('SEO_ACF id='+str(p.get('id'))+' field='+field+' url='+show(url))
+          print('SEO_FALLBACK_SOURCE_AUDIT=PASS')
+          PY
