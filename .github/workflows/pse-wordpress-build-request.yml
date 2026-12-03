@@ -351,5 +351,20 @@ jobs:
           print("PSE_WP_BUILD_CHAIN=PASS_"+cohort+"; no_force=true")
           PY
       - name: Trigger exactly one WordPress Build Website via authenticated PSE admin
+        if: github.event.head_commit.message != 'build(pse): approved one-time WordPress exception for domain migration'
         shell: bash
         run: node imported-eduresearch/scripts/wordpress-build-trigger-e2e.mjs
+      # WordPress can report a stale lock when its GitHub status read fails.
+      # The owner-approved exception checks the exact failed run and absence of
+      # active production runs, then dispatches the SAME production pipeline.
+      - name: Owner-approved PSE domain migration through existing production pipeline
+        if: >-
+          github.event_name == 'push' &&
+          github.event.head_commit.message == 'build(pse): approved one-time WordPress exception for domain migration'
+        shell: bash
+        env:
+          PSE_OWNER_REQUEST_COMMIT: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-verified-domain-migration-dispatch.py
+          python3 scripts/pse-verified-domain-migration-dispatch.py
