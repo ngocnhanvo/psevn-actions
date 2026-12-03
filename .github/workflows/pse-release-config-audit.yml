@@ -31,6 +31,12 @@ jobs:
           node --check scripts/pse-wordpress-domain-readonly.mjs
           node --check scripts/pse-fix-copied-domain.mjs
           echo 'PSE_DOMAIN_TOOLS_SYNTAX=PASS'
+      - name: Regression-test PSE verified domain migration marker (NO DEPLOY)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-published-sitemap-revision.py
+          python3 -m unittest discover -s tests -p 'test_pse_published_sitemap_revision.py' -v
       - name: Report missing PSE runtime settings by name only
         shell: bash
         run: |
