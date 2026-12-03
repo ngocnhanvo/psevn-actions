@@ -1,1 +1,1 @@
-2026-12-03: diagnose exactly how original Yoast OG image is lost within production build #256 processed cache; no fallback, read-only
+2026-12-03: distinguish Yoast organization SEO logo from ACF generic logo and image; read only
