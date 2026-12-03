@@ -1,7 +1,5 @@
-PSE one-time production domain migration, retry after confirmed stale WordPress lock (2026-12-03).
-Owner explicitly requested restoring the build into the new frontend domain.
-Previous production run #250 / 47092218100: completed/failure at signed sitemap marker preflight.
-WordPress status API reports loading for this concluded run; earlier direct WP attempt #47094476999 aborted with no dispatch.
-Use the existing signed PHP preflight and direct repository_dispatch to the SAME PSE production workflow.
-Approved hosts and provenance refresh are read from config/pse-domain-transition.json.
-Abort if prior run changed, any production job is active, site origin differs, or GitHub rejects the dispatch.
+PSE owner-approved one-time domain migration production build retry, 2026-12-03.
+Previous production #251 (47095084007) concluded failure after passing signed provenance migration, at WordPress manual sitemap containing retired URLs.
+Exact PHP patch release #47096208608 verified FTPS and preserved sitemap backup.
+WordPress SEO admin migration #47096386534 PASS; sitemap, robots and llms all saved/read back on pse.vn.
+Continue ONLY the existing production pipeline via verified direct GitHub repository_dispatch, blocking duplicates and checking current WC_URL_CLIENT.
