@@ -1,6 +1,5 @@
-Owner-approved PSE domain migration production retry on 2026-12-03.
-Build #252 (47096799531) compiled Astro, validated WordPress sitemap, verified package and uploaded staging ZIP, but runtime protected .env upload returned safe-fail.
-Read-only diagnostic #47097153705: new hostname /.env HTTP 404, no redirect, exact FTPS root, protected env already exists.
-ENV_FILE required key inventory #47097286268 PASS.
-Retry only the SAME production pipeline after adding bounded sanitized runtime error reasons.
-Abort on unexpected prior run identity, in-progress build, invalid target or frontend domain.
+Owner-approved PSE frontend domain migration runtime release guard retry on 2026-12-03.
+Previous production run #47097547845 failed only at runtime env post-activation HTTP deny check; Astro build, sitemap, signed FTPS ZIP already passed.
+Pre-release HTTP diagnosis on pse.vn/.env: HTTP 404 (no redirect), FTP target present, all runtime env keys present.
+PSE Actions runtime uploader now records HTTP status and retries only temporary 5xx/timeout with strict fail-closed for 200/redirect, retaining immediate rollback.
+Trigger the SAME existing signed PSE production workflow only. Check exact previous failure, no overlapping run, frontend origin and signed target.
