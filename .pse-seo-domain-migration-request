@@ -1,0 +1,1 @@
+2026-12-03 owner-authorized PSE domain migration: rewrite only esc_seo_files_v1 approved URLs from pse.webnvn.com to pse.vn; readback after each WordPress admin Save. No Astro build.
