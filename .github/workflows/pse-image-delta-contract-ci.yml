@@ -73,7 +73,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          grep -Fq 'types: [wp_trigger_build]' .github/workflows/pse-production-deploy.yml
+          grep -Fq "inputs.confirm_legacy_rollback == 'ROLLBACK_PSE'" .github/workflows/pse-production-deploy.yml
+          ! grep -q '^  repository_dispatch:' .github/workflows/pse-production-deploy.yml
           grep -Fq 'pse-remote-unzip.py unpack' .github/workflows/pse-production-deploy.yml
           grep -Fq 'set ssl:verify-certificate yes' scripts/pse-resumable-ftp.sh
           echo 'PSE_DELTA_UNIT_CONTRACT=PASS; NO_ASTRO_BUILD; NO_FTP; NO_DEPLOY'
@@ -133,3 +134,4 @@ jobs:
           print("PSE_REDIRECT_PREFETCH_ORDER_AND_FAILURE=PASS")
           PY
           echo "PSE_ASTRO_REDIRECT_REGISTRY=PASS; NO_ASTRO_BUILD; NO_DEPLOY"
+

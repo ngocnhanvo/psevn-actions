@@ -12,7 +12,7 @@ ftp=(root/"scripts/pse-ftps-upload.py").read_text()
 revision=(root/"scripts/pse-published-sitemap-revision.py").read_text()
 
 expected_workflow=[
-    "repository_dispatch:", "types: [wp_trigger_build]",
+    "workflow_dispatch:", "confirm_legacy_rollback:", "ROLLBACK_PSE",
     "github.repository == 'ngocnhanvo/psevn-actions'",
     "repository: ngocnhanvo/psevn-astro",
     "ref: master", "source/.cache", "cache: pnpm",
@@ -26,9 +26,17 @@ expected_workflow=[
 ]
 for item in expected_workflow:
     assert item in workflow, "Missing inherited pipeline/tenant boundary: "+item
-assert "\n  workflow_dispatch:" not in workflow, "Build may only be initiated through WordPress"
+# Normal requests now use the authenticated outbound VPS worker. The old
+# GitHub-hosted writer must be manual rollback only, never a second dispatcher.
+assert "\n  repository_dispatch:" not in workflow, "Legacy normal writer must remain disabled"
+assert "inputs.confirm_legacy_rollback == 'ROLLBACK_PSE'" in workflow
+bridge=(root/"source-php/wp-content/mu-plugins/pse-buildhub-direct.php").read_text()
+trigger=(root/"source-php/wp-content/plugins/github-trigger/vcs-build-trigger.php").read_text()
+for token in ("sodium_crypto_sign_verify_detached", "pse_direct_claim_", "pse_direct_expire_request"):
+    assert token in bridge, "Missing signed VPS queue guard: "+token
+assert "pse_direct_is_ready()" in trigger and "pse_direct_build_finished" in trigger
 assert "\n  issues:" not in workflow, "Issue-based deploy is forbidden"
-assert workflow.count("repository_dispatch:")==1, "Unexpected alternate dispatch route"
+assert workflow.count("workflow_dispatch:")==1, "Unexpected alternate manual route"
 assert "ngocnhanvo/nghiencuukhoahoc-" not in workflow, "Wrong project repository"
 for forbidden in ("PSE_ASTRO_UNZIP_SIGNING_KEY", "PSE_ASTRO_FTP_TARGET", "PSE_BUILD_ENABLED",
                   "PSE_ASTRO_DEPLOY_READY", "PSE_ASTRO_DEPLOY_TARGET"):
@@ -70,5 +78,6 @@ assert ".template-sitemap-deploy-state.json" in seo, "Shared Astro SEO revision 
 assert "process.env.WC_URL_CLIENT" in seo, "SEO frontend must be from site config"
 assert "webnvn.com" not in seo, "Hardcoded website hostname remains in Astro SEO"
 print("PSE_PRODUCTION_PIPELINE_STATIC=PASS")
-print("PSE_RELEASE_GUARD=WORDPRESS_TRIGGER_PLUS_TENANT_PREFLIGHT")
+print("PSE_RELEASE_GUARD=VPS_DIRECT_PLUS_EXPLICIT_LEGACY_ROLLBACK")
 print("NO_BUILD_NO_FTP_NO_DISPATCH=PASS")
+
