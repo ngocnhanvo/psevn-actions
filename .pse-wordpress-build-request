@@ -1,5 +1,6 @@
-PSE owner-approved one-time domain migration production build retry, 2026-12-03.
-Previous production #251 (47095084007) concluded failure after passing signed provenance migration, at WordPress manual sitemap containing retired URLs.
-Exact PHP patch release #47096208608 verified FTPS and preserved sitemap backup.
-WordPress SEO admin migration #47096386534 PASS; sitemap, robots and llms all saved/read back on pse.vn.
-Continue ONLY the existing production pipeline via verified direct GitHub repository_dispatch, blocking duplicates and checking current WC_URL_CLIENT.
+Owner-approved PSE domain migration production retry on 2026-12-03.
+Build #252 (47096799531) compiled Astro, validated WordPress sitemap, verified package and uploaded staging ZIP, but runtime protected .env upload returned safe-fail.
+Read-only diagnostic #47097153705: new hostname /.env HTTP 404, no redirect, exact FTPS root, protected env already exists.
+ENV_FILE required key inventory #47097286268 PASS.
+Retry only the SAME production pipeline after adding bounded sanitized runtime error reasons.
+Abort on unexpected prior run identity, in-progress build, invalid target or frontend domain.
