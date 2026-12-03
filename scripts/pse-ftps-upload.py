@@ -133,7 +133,7 @@ def transfer(values: dict[str, str], archive: Path, remote_temp: str, size: int)
             if remote_size(ftp, final_name) != size:
                 raise UploadError("Final remote archive size mismatch")
             print(f"FTPS_PHASE attempt={attempt} phase=rename_verify elapsed_ms={round((time.monotonic() - phase_start) * 1000)}", flush=True)
-            print(f"FTPS_UPLOAD=PASS bytes={size} sha_prefix={remote_temp.split(".")[2][:12]}", flush=True)
+            print(f"FTPS_UPLOAD=PASS bytes={size} sha_prefix={remote_temp.split('.')[2][:12]}", flush=True)
             return
         except (OSError, EOFError, UploadError, *ftplib.all_errors) as exc:
             last_error = exc
@@ -168,3 +168,4 @@ if __name__ == "__main__":
     except (UploadError, OSError, EOFError, *ftplib.all_errors) as exc:
         print(f"::error::Python FTPS upload failed ({type(exc).__name__})", file=sys.stderr)
         sys.exit(1)
+
