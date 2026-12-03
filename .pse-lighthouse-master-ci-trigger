@@ -30,3 +30,4 @@
 2026-11-30: Retry full Astro master source CI after correcting fallback request-count assertion. SHA f42349862e31ce5d5bace443337108d27c6fdc16; no deploy.
 
 2026-11-30: combined WordPress Redirect logs and registry one-request regression, Astro master 91bcba670c44a1cc0d9daf840e46251a8b200ee5. Read-only full source CI; NO BUILD/DEPLOY.
+2026-12-03: validate immutable WordPress Yoast homepage image queue on psevn-astro master e1e74ee3f6cd9393e1ae9f260fc4ef5f30810f6f; NO BUILD, NO DEPLOY.
