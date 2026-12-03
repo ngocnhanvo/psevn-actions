@@ -233,3 +233,37 @@ jobs:
               except Exception as e:print('OG_CACHE_READ_ERROR='+path+' type='+type(e).__name__)
           print('OG_COMPARE_READ_ONLY=PASS')
           PY
+
+      - name: Diagnose exactly where WordPress OG image becomes empty in production cache (READ ONLY)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json,os,collections
+          cache='source/.cache/'
+          raw=json.load(open(cache+'pages.json',encoding='utf8'))
+          info=json.load(open(cache+'info.json',encoding='utf8'))
+          processed=json.load(open(cache+'data.json',encoding='utf8'))
+          target='logo_PVFCCo_PSE_transparent_HD.png'
+          for p in raw:
+              og=(p.get('yoast_head_json') or {}).get('og_image') or []
+              u=og[0].get('url') if og and isinstance(og[0],dict) else ''
+              if target in str(u):
+                  print('ROOT_RAW_MATCH id='+str(p.get('id'))+' key='+str((p.get('acf') or {}).get('key'))+' slug='+str(p.get('slug'))+' url='+str(u))
+          for p in processed.get('pages',[]):
+              im=p.get('image') or {}
+              img=(im.get('vi') or {}).get('src') if isinstance(im,dict) else ''
+              og=p.get('ogImage') or ''
+              if target in str(og) or target in str(img):
+                  print('ROOT_PROCESSED_MATCH id='+str(p.get('id'))+' slug='+repr(p.get('slug'))+' ogImage='+str(og)+' image_src='+repr(img)+' keys='+','.join(sorted((im.get('vi') or {}).keys())) if isinstance(im,dict) else 'ROOT_IMAGE_INVALID')
+          matches=[]
+          for root,dirs,files in os.walk(cache+'images'):
+              for f in files:
+                  if target.rsplit('.',1)[0] in f:
+                      matches.append(os.path.join(root,f)+' ('+str(os.path.getsize(os.path.join(root,f)))+' bytes)')
+          print('ROOT_IMAGE_CACHE_VARIANTS='+str(len(matches)))
+          for x in matches[:15]:print('ROOT_VARIANT='+x)
+          for i in info:
+              x=(i.get('acf') or {}).get('image')
+              print('ROOT_RAW_INFO id='+str(i.get('id'))+' image_set='+str(bool(x)))
+          print('ROOT_DIAG_READ_ONLY=PASS')
+          PY
