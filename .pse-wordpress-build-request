@@ -1,9 +1,7 @@
-PSE approved one-time frontend domain migration build — 2026-12-03.
-Owner request: deploy Astro production master to the new PSE frontend domain.
-Previous frontend host: pse.webnvn.com.
-Approved frontend host: pse.vn.
-Preflight repair: strict host-pair provenance migration; old sitemap token must refresh.
-Safety: signed PHP host/path verification, SSR, FTPS rollback and all existing deployment checks remain enabled.
-Regression: release configuration readiness #8 PASS (11/11 marker tests).
-Production architecture verification #48 PASS.
-Use the existing authenticated WordPress Build Website button and production repository_dispatch workflow.
+PSE one-time production domain migration, retry after confirmed stale WordPress lock (2026-12-03).
+Owner explicitly requested restoring the build into the new frontend domain.
+Previous production run #250 / 47092218100: completed/failure at signed sitemap marker preflight.
+WordPress status API reports loading for this concluded run; earlier direct WP attempt #47094476999 aborted with no dispatch.
+Use the existing signed PHP preflight and direct repository_dispatch to the SAME PSE production workflow.
+Approved hosts and provenance refresh are read from config/pse-domain-transition.json.
+Abort if prior run changed, any production job is active, site origin differs, or GitHub rejects the dispatch.
