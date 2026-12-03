@@ -206,6 +206,7 @@ try {
   if (!state) throw new Error('WordPress status read returned no verified result');
   console.log('PSE_WP_TRIGGER_TIMING phase=status_check elapsed_ms=' + (Date.now() - statusStarted));
   console.log('PSE_WP_BUILD_STATUS_CHECK=' + state.state);
+  console.log('PSE_WP_BUILD_SHARED_ACTIVE=' + (state.active ? 'true' : 'false'));
   if (state.active || ['loading', 'queued', 'in_progress'].includes(state.state)) {
     throw new Error('WordPress still reports an active build; do not dispatch another one');
   }
