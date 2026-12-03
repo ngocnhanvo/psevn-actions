@@ -15,8 +15,9 @@ import re
 import secrets
 import ssl
 import sys
+import time
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.error import HTTPError, URLError
 
 NAME = ".env"
@@ -59,15 +60,40 @@ def file_present(ftp: ftplib.FTP_TLS, name: str) -> bool:
         raise
 
 
-def http_denies_env(frontend: str) -> bool:
-    # Never inspect/log the HTTP response body. Redirects and HTTP 200 fail closed.
-    url = "https://" + frontend + "/.env?__pse_guard=" + secrets.token_hex(8)
-    request = Request(url, headers={"Cache-Control": "no-store"}, method="GET")
-    try:
-        with urlopen(request, timeout=20) as response:
-            return response.status in (403, 404)
-    except HTTPError as exc:
-        return exc.code in (403, 404)
+def http_denies_env(frontend: str, *, post_activation: bool = False) -> bool:
+    """Require a direct 403/404. Retry only short-lived hosting 5xx after activation.
+
+    Never read response bytes, follow redirects, or accept HTTP 200. The new
+    runtime .env is rolled back by main() if the guard remains unavailable.
+    """
+    class NoRedirect(HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            return None
+
+    opener = build_opener(NoRedirect())
+    attempts = 6 if post_activation else 1
+    for attempt in range(1, attempts + 1):
+        url = "https://" + frontend + "/.env?__pse_guard=" + secrets.token_hex(8)
+        request = Request(url, headers={"Cache-Control": "no-store"}, method="GET")
+        try:
+            with opener.open(request, timeout=20) as response:
+                status = response.status
+        except HTTPError as exc:
+            status = exc.code
+        except (URLError, OSError):
+            status = 0
+        print("PSE_RUNTIME_ENV_HTTP_GUARD attempt=" + str(attempt) +
+              " phase=" + ("post_activation" if post_activation else "preflight") +
+              " status=" + str(status))
+        if status in (403, 404):
+            return True
+        # Redirects and HTTP 200 immediately fail closed. Only temporary
+        # upstream errors are eligible for a bounded health retry.
+        if not post_activation or status not in (0, 429, 500, 502, 503, 504):
+            return False
+        if attempt < attempts:
+            time.sleep(2 * attempt)
+    return False
 
 
 def ensure_http_guard(ftp: ftplib.FTP_TLS, frontend: str) -> bool:
@@ -171,7 +197,7 @@ def main() -> int:
         ftp.sendcmd("SITE CHMOD 600 " + web_env)
         if ftp_digest(ftp, web_env) != expected:
             raise ValueError("Env activation verification failed")
-        if not http_denies_env(frontend):
+        if not http_denies_env(frontend, post_activation=True):
             raise ValueError("Webroot env no longer HTTP-denied after activation")
         print("PSE_RUNTIME_ENV_FTPS=PASS state=updated webroot=guarded rollback_kept=" + str(original_moved).lower())
         return 0
