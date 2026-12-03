@@ -47,6 +47,8 @@ def http_metadata(url):
 
 def main():
     vals = env_values(os.environ["ENV_FILE"])
+    for name in ("WC_URL", "WC_URL_CLIENT", "WOO_KEY", "WOO_SECRET"):
+        print("PSE_ENV_REQUIRED_NAME_" + name + "=" + str(bool(vals.get(name))))
     frontend = urlsplit(vals["WC_URL_CLIENT"])
     backend = urlsplit(vals["WC_URL"])
     if (frontend.scheme != "https" or not frontend.hostname or frontend.hostname == backend.hostname
