@@ -45,6 +45,9 @@ try:
             if not str(error).startswith('550'):
                 raise
             existed = False
+        if existed and hashlib.sha256(old.getvalue()).hexdigest() == expected:
+            print('PSE_PHP_FTPS=UNCHANGED path=' + rel)
+            continue
         temp = rel + '.pse-upload-tmp'
         try:
             ftp.storbinary('STOR ' + temp, io.BytesIO(raw))

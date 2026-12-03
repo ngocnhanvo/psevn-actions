@@ -48,10 +48,10 @@ try{
     if(!status.success||status.data?.request_id!==requestId||status.data?.transport!=='direct')throw Error('PSE status correlation mismatch');
     console.log('PSE_WORDPRESS_STATUS='+status.data.status+' active='+status.data.build_active);
     if(status.data.status==='success' && status.data.build_active===false){
-      const response=await context.request.get(front+'/pse-staging-build.json?request='+requestId);
-      if(!response.ok())throw Error('PSE live release marker unavailable');
-      const marker=await response.json();
-      if(marker.branch!=='master'||marker.target!=='pse.vn'||!/^\w{40}$/.test(marker.commit))throw Error('PSE release marker identity mismatch');
+      const sourceSha=status.data.source_sha;
+      if(!/^[a-f0-9]{40}$/.test(sourceSha||''))throw Error('Signed PSE source SHA unavailable');
+      const home=await context.request.get(front+'/?pse-vps-qa='+requestId);
+      if(!home.ok()||!(home.headers()['content-type']||'').includes('text/html'))throw Error('PSE published homepage unavailable');
       const elapsed=status.data.duration_seconds;
       await page.reload({waitUntil:'domcontentloaded'});
       const repeated=await page.evaluate(async()=>{
@@ -59,7 +59,7 @@ try{
         return (await fetch(vcsBuild.ajax_url,{method:'POST',body:form,credentials:'same-origin'})).json();
       });
       if(repeated.data?.build_active!==false||repeated.data?.duration_seconds!==elapsed)throw Error('PSE completion timer changed after reload');
-      result={request_id:requestId,source_sha:marker.commit,duration_seconds:elapsed,transport:'direct',qa_pass:true,reload_timer_stable:true};
+      result={request_id:requestId,source_sha:sourceSha,duration_seconds:elapsed,transport:'direct',qa_pass:true,reload_timer_stable:true};
       break;
     }
     if(status.data.status==='error')throw Error('PSE VPS build failed; inspect the matching worker request');

@@ -1,1 +1,1 @@
-{"php_sha": "17733753274fab055e83ce3050e58e9f2d5b855d", "reason": "Activate the verified PSE direct build bridge after draining the legacy writer; preserve request-correlated status and log snapshots."}
+{"php_sha":"15814fb0bd2a3149494a045c6f5315b708563eac","reason":"Publish the signed direct source revision in WordPress status; preserve the existing private FTPS provenance contract."}
