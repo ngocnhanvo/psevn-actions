@@ -6,6 +6,9 @@ on:
     branches: [main]
     paths:
       - .github/workflows/pse-release-config-audit.yml
+      - scripts/pse-published-sitemap-revision.py
+      - tests/test_pse_published_sitemap_revision.py
+      - config/pse-domain-transition.json
 
 permissions:
   contents: read
