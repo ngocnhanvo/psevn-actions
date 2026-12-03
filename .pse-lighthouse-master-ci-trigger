@@ -31,3 +31,4 @@
 
 2026-11-30: combined WordPress Redirect logs and registry one-request regression, Astro master 91bcba670c44a1cc0d9daf840e46251a8b200ee5. Read-only full source CI; NO BUILD/DEPLOY.
 2026-12-03: validate immutable WordPress Yoast homepage image queue on psevn-astro master e1e74ee3f6cd9393e1ae9f260fc4ef5f30810f6f; NO BUILD, NO DEPLOY.
+2026-12-03: validate SEO image selection: Yoast Page first, ACF sitewide SEO image only if absent, no hiding errors; psevn-astro master 2ad0ab7123a7c6ea4381289810a8ad312d226830. CI only.
