@@ -48,6 +48,18 @@ jobs:
                   print('SEO_'+label+'_revision_valid='+str(x.get('revision')=='legacy' or (isinstance(x.get('revision'),str) and len(x['revision'])==36)))
                   print('SEO_'+label+'_arrays_ok='+str(isinstance(x.get('extra'),list) and isinstance(x.get('exclude'),list)))
                   print('SEO_'+label+'_extra_count='+str(len(x.get('extra',[]))))
+                  from urllib.parse import urlsplit
+                  for field in ('extra', 'exclude'):
+                      hosts={}
+                      for item in x.get(field, []):
+                          host=urlsplit(str(item)).hostname or '(relative)'
+                          hosts[host]=hosts.get(host,0)+1
+                      print('SEO_'+label+'_'+field+'_hosts='+json.dumps(hosts,sort_keys=True))
+                  xml=str(x.get('xml',''))
+                  print('SEO_'+label+'_manual_xml_retired_domain='+str('pse.webnvn.com' in xml))
+                  print('SEO_'+label+'_manual_xml_current_domain='+str(client.hostname in xml))
+                  print('SEO_'+label+'_robots_retired_domain='+str('pse.webnvn.com' in robots))
+                  print('SEO_'+label+'_llms_retired_domain='+str('pse.webnvn.com' in llms))
                   print('SEO_'+label+'_exclude_count='+str(len(x.get('exclude',[]))))
                   print('SEO_'+label+'_xml_empty='+str(x.get('xml')==''))
                   print('SEO_'+label+'_robots_user_agent='+str('User-agent:' in robots))
