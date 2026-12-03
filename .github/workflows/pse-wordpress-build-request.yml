@@ -351,7 +351,9 @@ jobs:
           print("PSE_WP_BUILD_CHAIN=PASS_"+cohort+"; no_force=true")
           PY
       - name: Trigger exactly one WordPress Build Website via authenticated PSE admin
-        if: github.event.head_commit.message != 'build(pse): approved one-time WordPress exception for domain migration'
+        if: >-
+          github.event.head_commit.message !=
+          'build(pse): approved one-time WordPress exception for domain migration'
         shell: bash
         run: node imported-eduresearch/scripts/wordpress-build-trigger-e2e.mjs
       # WordPress can report a stale lock when its GitHub status read fails.
