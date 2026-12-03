@@ -70,3 +70,84 @@ jobs:
                   raise
           print('SEO_AUDIT_NO_WRITES=PASS')
           PY
+
+      - name: Diagnose production home Open Graph sources (READ ONLY)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, json, re, urllib.request, urllib.error
+          from urllib.parse import urlsplit, urlencode
+          env={}
+          for raw in os.environ.get('ENV_FILE','').splitlines():
+              if '=' in raw and not raw.lstrip().startswith('#'):
+                  k,v=raw.strip().split('=',1)
+                  env[k.strip()]=v.strip().strip('"').strip("'")
+          wp=env['WC_URL'].rstrip('/')
+          public=env['WC_URL_CLIENT'].rstrip('/')
+          assert urlsplit(wp).scheme == 'https' and urlsplit(public).scheme == 'https'
+          def fetch(path,root=wp):
+              url=root+path
+              req=urllib.request.Request(url,headers={'Accept':'application/json','User-Agent':'PSE-OG-readonly-diagnostic/1.0','Cache-Control':'no-cache'})
+              try:
+                  with urllib.request.urlopen(req,timeout=25) as f:
+                      return f.status,f.read(),dict(f.headers)
+              except urllib.error.HTTPError as e:
+                  print('PROBE_HTTP_ERROR path='+path+' status='+str(e.code))
+                  return e.code,b'',{}
+              except Exception as e:
+                  print('PROBE_NETWORK_ERROR path='+path+' type='+type(e).__name__)
+                  return 0,b'',{}
+          def detail(u):
+              if not isinstance(u,str) or not u.strip():
+                  return '(empty)'
+              try:
+                  p=urlsplit(u)
+                  return 'host='+str(p.hostname)+' path='+p.path[:160]
+              except Exception:
+                  return '(invalid)'
+          def is_image(x):
+              return isinstance(x,dict) and isinstance(x.get('url'),str) and bool(x['url'])
+          paths=['/wp-json/wp/v2/pages?'+urlencode({'slug':'trang-chu','status':'publish','_fields':'id,slug,acf,yoast_head_json,featured_media'}),'/wp-json/wp/v2/pages?'+urlencode({'per_page':100,'page':1,'status':'publish','_fields':'id,slug,acf,yoast_head_json,featured_media'})]
+          pages={}
+          for path in paths:
+              status,raw,headers=fetch(path)
+              print('OG_WP_PAGES_HTTP='+str(status)+' endpoint='+('slug' if 'slug=' in path else 'registry'))
+              if status!=200:continue
+              try:
+                  items=json.loads(raw)
+                  print('OG_WP_PAGES_ROWS='+str(len(items)))
+                  for p in items:
+                      if p.get('slug')=='trang-chu' or (p.get('acf') or {}).get('key')=='home':
+                          pages[p.get('id')]=p
+              except Exception as e:print('OG_WP_PAGES_PARSE_ERROR='+type(e).__name__)
+          for id,p in pages.items():
+              yo=p.get('yoast_head_json') or {}
+              acf=p.get('acf') or {}
+              imgs=yo.get('og_image') or []
+              print('OG_PAGE id='+str(id)+' slug='+str(p.get('slug'))+' key='+str(acf.get('key'))+' language='+str(acf.get('product_lang'))+' featured_media='+str(p.get('featured_media')))
+              print('OG_PAGE_YOAST_FIELD_PRESENT='+str('yoast_head_json' in p)+' og_image_count='+str(len(imgs))+' first='+detail(imgs[0].get('url') if imgs and isinstance(imgs[0],dict) else ''))
+              print('OG_PAGE_TITLE_PRESENT='+str(bool(yo.get('title')))+' description_present='+str(bool(yo.get('description'))))
+          infoPath='/wp-json/wp/v2/thong-tin-chung?'+urlencode({'status':'publish','per_page':50,'_fields':'id,slug,acf'})
+          status,raw,headers=fetch(infoPath)
+          print('OG_WP_INFO_HTTP='+str(status))
+          if status==200:
+              try:
+                  infos=json.loads(raw)
+                  print('OG_WP_INFO_ROWS='+str(len(infos)))
+                  for info in infos:
+                      a=info.get('acf') or {}
+                      img=a.get('image')
+                      url=img.get('url') if isinstance(img,dict) else img if isinstance(img,str) else ''
+                      lang=a.get('product_lang')
+                      print('OG_INFO id='+str(info.get('id'))+' lang='+str(lang)+' image='+detail(url)+' image_type='+type(img).__name__)
+              except Exception as e:print('OG_INFO_PARSE_ERROR='+type(e).__name__)
+          for route in ('/trang-chu','/'):
+              status,raw,headers=fetch(route,root=public)
+              html=raw.decode('utf-8','replace') if raw else ''
+              print('OG_FRONT route='+route+' HTTP='+str(status)+' bytes='+str(len(raw)))
+              for tag in ['og:image','twitter:image','og:title','og:image:alt','og:url']:
+                  expressions=[r'<meta\\b[^>]*\\b(?:property|name)=[\\x22\\x27]'+re.escape(tag)+r'[\\x22\\x27][^>]*>',r'<meta\\b[^>]*\\bcontent=[\\x22\\x27][^\\x22\\x27]+[\\x22\\x27][^>]*\\b(?:property|name)=[\\x22\\x27]'+re.escape(tag)+r'[\\x22\\x27][^>]*>']
+                  found=any(re.search(p,html,re.I) for p in expressions)
+                  print('OG_FRONT_TAG route='+route+' tag='+tag+' present='+str(found))
+          print('OG_DIAG_READ_ONLY=PASS')
+          PY
