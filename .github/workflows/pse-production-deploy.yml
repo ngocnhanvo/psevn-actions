@@ -25,6 +25,9 @@ jobs:
       ZIP_PATH: source/upload/pse-astro.zip
       PSE_PRODUCTION_SOURCE: master
       PSE_DEPLOY_SOURCE_BRANCH: master
+      # Explicit one-time owner-approved provenance transition, not a wildcard.
+      PSE_DOMAIN_MIGRATION_FROM: pse.webnvn.com
+      PSE_DOMAIN_MIGRATION_TO: pse.vn
       PSE_DEPLOY_REQUEST_DOMAIN: ${{ github.event.client_payload.site_domain }}
     steps:
       - name: Checkout immutable PSE deploy scripts
