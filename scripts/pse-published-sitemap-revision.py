@@ -10,9 +10,28 @@ import json
 import os
 import re
 from urllib.parse import urlparse
+from pathlib import Path
 
 TARGET = "pse-staging-build.json"
 
+
+
+def read_approved_transition():
+    """Read the explicitly approved one-time host pair from project config."""
+    path = Path(__file__).resolve().parents[1] / "config" / "pse-domain-transition.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise RuntimeError("PSE domain migration requires approved configuration") from error
+    if not isinstance(data, dict) or set(data) != {"from", "to"}:
+        raise RuntimeError("Invalid PSE domain migration configuration")
+    old, new = data["from"], data["to"]
+    host = r"[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?"
+    if not (isinstance(old, str) and isinstance(new, str)
+            and re.fullmatch(host, old) and re.fullmatch(host, new)
+            and old != new and ".." not in old and ".." not in new):
+        raise RuntimeError("Invalid PSE domain migration host pair")
+    return old, new
 
 
 def previous_revision(metadata, source_branch, client_host, migration_from="", migration_to=""):
@@ -83,12 +102,15 @@ def main():
             if buffer.tell() > 4096:
                 raise RuntimeError("Unexpectedly large public deployment metadata")
             metadata = json.loads(buffer.getvalue())
+            migration_from, migration_to = ("", "")
+            if isinstance(metadata, dict) and metadata.get("target") != client_host:
+                migration_from, migration_to = read_approved_transition()
             previous = previous_revision(
                 metadata,
                 os.environ.get("PSE_DEPLOY_SOURCE_BRANCH", "github"),
                 client_host,
-                os.environ.get("PSE_DOMAIN_MIGRATION_FROM", ""),
-                os.environ.get("PSE_DOMAIN_MIGRATION_TO", ""),
+                migration_from,
+                migration_to,
             )
         # UUID contains no credentials; never export file contents or XML.
         with open(os.environ["GITHUB_ENV"], "a", encoding="utf8") as output:
