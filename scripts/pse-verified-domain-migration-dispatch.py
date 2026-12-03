@@ -13,7 +13,7 @@ from urllib.request import Request, urlopen
 
 REPO = "ngocnhanvo/psevn-actions"
 WORKFLOW = ".github/workflows/pse-production-deploy.yml"
-EXPECTED_FAILED_RUN = 47095084007
+EXPECTED_FAILED_RUN = 47096799531
 OWNER_MESSAGE = "build(pse): approved one-time WordPress exception for domain migration"
 
 
