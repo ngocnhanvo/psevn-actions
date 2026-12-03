@@ -10,7 +10,7 @@ jobs:
   validate:
     if: github.repository == 'ngocnhanvo/psevn-actions'
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 12
     env:
       ENV_FILE: ${{ secrets.ENV_FILE }}
     steps:
@@ -150,4 +150,86 @@ jobs:
                   found=any(re.search(p,html,re.I) for p in expressions)
                   print('OG_FRONT_TAG route='+route+' tag='+tag+' present='+str(found))
           print('OG_DIAG_READ_ONLY=PASS')
+          PY
+
+      - name: Restore latest production Astro data cache (READ ONLY)
+        uses: actions/cache/restore@v4
+        with:
+          path: source/.cache
+          key: pse-prod-dot-cache-v2-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            pse-prod-dot-cache-v2-${{ runner.os }}-
+      - name: Verify generated homepage OG against WordPress and cache (READ ONLY)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request,urllib.error
+          from html.parser import HTMLParser
+          from urllib.parse import urlsplit,urljoin
+          env={}
+          for raw in os.environ.get('ENV_FILE','').splitlines():
+              if '=' in raw and not raw.lstrip().startswith('#'):
+                  k,v=raw.strip().split('=',1)
+                  env[k.strip()]=v.strip().strip('"').strip("'")
+          wp=env['WC_URL'].rstrip('/')
+          site=env['WC_URL_CLIENT'].rstrip('/')
+          class MetaParser(HTMLParser):
+              def __init__(self):
+                  super().__init__();self.meta={}
+              def handle_starttag(self,tag,attrs):
+                  if tag!='meta':return
+                  d=dict(attrs);name=d.get('property') or d.get('name')
+                  if name:self.meta[name]=d.get('content','')
+          def url_info(url):
+              if not isinstance(url,str) or not url:return '(empty)'
+              try:
+                  p=urlsplit(url)
+                  return ('absolute' if p.scheme else 'relative')+' host='+str(p.hostname)+' path='+p.path[:180]
+              except Exception:return '(invalid)'
+          def request(url):
+              req=urllib.request.Request(url,headers={'User-Agent':'PSE-OG-source-check/1.0','Cache-Control':'no-cache'})
+              try:
+                  with urllib.request.urlopen(req,timeout=20) as r:return r.status,r.read(),r.headers.get('Content-Type','')
+              except urllib.error.HTTPError as e:return e.code,b'',e.headers.get('Content-Type','')
+              except Exception as e:
+                  print('OG_HTTP_ERROR_TYPE='+type(e).__name__)
+                  return 0,b'',''
+          for route in ('/trang-chu','/'):
+              status,body,ctype=request(site+route)
+              parser=MetaParser()
+              if status==200:parser.feed(body.decode('utf-8','replace'))
+              print('OG_PUBLIC_ROUTE='+route+' http='+str(status)+' type='+ctype+' og_image='+url_info(parser.meta.get('og:image'))+' twitter_image='+url_info(parser.meta.get('twitter:image'))+' og_title='+str(bool(parser.meta.get('og:title')))+' og_image_alt='+str(bool(parser.meta.get('og:image:alt'))))
+          for asset in ('/wp-content/uploads/2026/05/logo_PVFCCo_PSE_transparent_HD.png','/api/files/wp-content/uploads/2026/05/logo_PVFCCo_PSE_transparent_HD.png'):
+              origin=wp if asset.startswith('/wp-content/') else site
+              status,body,ctype=request(origin+asset)
+              print('OG_IMAGE_FETCH origin='+('wordpress' if origin==wp else 'frontend')+' status='+str(status)+' content_type='+ctype+' bytes='+str(len(body)))
+          paths=['source/.cache/data.json','source/.cache/pages.json','source/.cache/info.json']
+          for path in paths:
+              if not os.path.isfile(path):
+                  print('OG_CACHE_FILE='+path+' exists=false')
+                  continue
+              try:
+                  obj=json.load(open(path,encoding='utf-8'))
+                  print('OG_CACHE_FILE='+path+' exists=true')
+                  if path.endswith('data.json'):
+                      for p in obj.get('pages',[]):
+                          if p.get('slug') in ('','trang-chu') and p.get('key')=='home':
+                              img=p.get('image',{})
+                              img=img.get('vi') if isinstance(img,dict) else None
+                              print('OG_CACHE_HOME slug='+repr(p.get('slug'))+' id='+str(p.get('id'))+' page_image='+url_info((img or {}).get('src'))+' ogImage='+url_info(p.get('ogImage')))
+                      info=obj.get('data_info',{})
+                      img=info.get('image',{})
+                      print('OG_CACHE_INFO_IMAGE='+url_info((img.get('vi') or {}).get('src')) if isinstance(img,dict) else 'OG_CACHE_INFO_IMAGE_INVALID')
+                  elif path.endswith('pages.json'):
+                      for p in obj if isinstance(obj,list) else []:
+                          if p.get('slug')=='trang-chu' or (p.get('acf') or {}).get('key')=='home':
+                              ys=p.get('yoast_head_json') or {}
+                              imgs=ys.get('og_image') or []
+                              print('OG_CACHE_RAW_PAGE id='+str(p.get('id'))+' slug='+str(p.get('slug'))+' image='+url_info(imgs[0].get('url') if imgs and isinstance(imgs[0],dict) else ''))
+                  elif path.endswith('info.json'):
+                      for info in obj if isinstance(obj,list) else []:
+                          img=(info.get('acf') or {}).get('image') or ''
+                          print('OG_CACHE_RAW_INFO id='+str(info.get('id'))+' image='+url_info(img.get('url') if isinstance(img,dict) else img))
+              except Exception as e:print('OG_CACHE_READ_ERROR='+path+' type='+type(e).__name__)
+          print('OG_COMPARE_READ_ONLY=PASS')
           PY
