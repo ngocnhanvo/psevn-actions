@@ -64,7 +64,7 @@ def main():
         raise RuntimeError("Previous and new frontend hosts must differ")
     values = {}
     for line in os.environ.get("ENV_FILE", "").splitlines():
-        match = re.match(r"^\\s*(?:export\\s+)?([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*(.*?)\\s*$", line)
+        match = re.match(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$", line)
         if match:
             values[match.group(1)] = match.group(2).strip().strip("\\\"'")
     wp = urlsplit(values.get("WC_URL", ""))
