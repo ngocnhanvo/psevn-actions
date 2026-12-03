@@ -1,1 +1,1 @@
-2026-12-03: inspect exact latest production Astro cache and public OG tags; read-only
+2026-12-03: diagnose exactly how original Yoast OG image is lost within production build #256 processed cache; no fallback, read-only
