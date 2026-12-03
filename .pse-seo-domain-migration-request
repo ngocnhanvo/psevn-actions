@@ -1,1 +1,1 @@
-2026-12-03 owner-authorized PSE domain migration: rewrite only esc_seo_files_v1 approved URLs from pse.webnvn.com to pse.vn; readback after each WordPress admin Save. No Astro build.
+2026-12-03 retry approved WordPress SEO origin replacement after scoped PHP fix; PHP release run 47096208608 installed esc-seo-files.php with verified sha256. Preserve all original URLs/paths in backup; readback after each Save. No Astro build.
