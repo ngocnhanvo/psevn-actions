@@ -1,4 +1,5 @@
 name: PSE Astro build and deploy via WordPress GitHub Trigger
+run-name: "PSE WordPress Build ${{ github.event.client_payload.request_id || 'legacy' }}"
 on:
   repository_dispatch:
     types: [wp_trigger_build]
