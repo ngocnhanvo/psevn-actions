@@ -1,6 +1,9 @@
-PSE one-request Redirect logs + registry optimization (owner's 2-3s performance goal) — 2026-11-30.
-Astro production master SHA: 91bcba670c44a1cc0d9daf840e46251a8b200ee5
-WordPress PHP production master SHA: 4975825b49b03a9f342025e0b99d5ff279163a0e
-PHP FTPS PASS: https://github.com/ngocnhanvo/psevn-actions/actions/runs/46456085919
-Astro CI PASS: https://github.com/ngocnhanvo/psevn-actions/actions/runs/46456085969
-Request one authenticated WordPress Build Website via current production workflow; force once for unchanged logs. Verify source SHA, signed activation, and mode=combined request count, 870 rules, 0 changes, elapsed timings.
+PSE approved one-time frontend domain migration build — 2026-12-03.
+Owner request: deploy Astro production master to the new PSE frontend domain.
+Previous frontend host: pse.webnvn.com.
+Approved frontend host: pse.vn.
+Preflight repair: strict host-pair provenance migration; old sitemap token must refresh.
+Safety: signed PHP host/path verification, SSR, FTPS rollback and all existing deployment checks remain enabled.
+Regression: release configuration readiness #8 PASS (11/11 marker tests).
+Production architecture verification #48 PASS.
+Use the existing authenticated WordPress Build Website button and production repository_dispatch workflow.
