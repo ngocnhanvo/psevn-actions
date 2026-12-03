@@ -1,0 +1,1 @@
+2026-12-03: production build #252 failed runtime .env FTPS guard. Read HTTP status and public_html .htaccess metadata only; never read .env bytes.
