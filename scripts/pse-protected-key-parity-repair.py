@@ -46,7 +46,7 @@ def checked_settings():
         raise RuntimeError("Refusing unexpected WordPress deployment host")
     raw = os.environ["FTP_SERVER"].strip()
     ftp = urlsplit(raw if "://" in raw else "ftps://" + raw)
-    if not (ftp.scheme == "ftps" and ftp.hostname and ftp.port in (None, 21)
+    if not (ftp.scheme in ("ftp", "ftps") and ftp.hostname and ftp.port in (None, 21)
             and not ftp.username and not ftp.password and ftp.path in ("", "/")
             and not ftp.query and not ftp.fragment):
         raise RuntimeError("Untrusted FTP server configuration")
