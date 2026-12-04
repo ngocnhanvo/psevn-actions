@@ -1,3 +1,5 @@
-PSE read-only benchmark of featured-media REST embedding overhead on HDD, 2026-12-04.
-PSE_PERF_ONLY=WP full category posts,WP full category posts without embed
-PREVIOUS_PROJECTION_RUN=47299451582
+PSE post-VPS-release read-only regression and latency comparison, 2026-12-04.
+PSE_PERF_ONLY=WP full category posts,Astro category SSR
+ASTRO_SOURCE_SHA=ffa6eee2012264bcf7dcfc5f0cbcd47f36139936
+VPS_BUILD_STATUS=success (WordPress authenticated readback)
+BASELINE_RUN=47295537476 attempt 2
