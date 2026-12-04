@@ -1,0 +1,1 @@
+2026-12-04: investigate repeated signed unzip v2 HTTP403 after previously successful PSE builds, HMAC check action only; never unpack or modify production.
