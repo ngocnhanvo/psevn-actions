@@ -225,6 +225,8 @@ try {
         throw new Error('Protected Site Health clock screen is not authenticated');
       }
       const rows = await page.locator('#health-check-accordion-block-wp-server tr').allTextContents();
+      console.log('PSE_WP_SITE_HEALTH_ROWS=' + rows.length
+        + ' page_is_site_health=' + String(new URL(page.url()).pathname.endsWith('/wp-admin/site-health.php')));
       const isoTimes = rows
         .map(row => row.match(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})\b/))
         .filter(Boolean)
