@@ -1,0 +1,71 @@
+name: PSE protected wp-config HMAC key parity repair (GUARDED)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .pse-protected-key-parity-repair-request
+permissions:
+  contents: read
+concurrency:
+  group: pse-wp-php-release
+  cancel-in-progress: false
+jobs:
+  repair:
+    if: >-
+      github.repository == 'ngocnhanvo/psevn-actions' &&
+      github.event.head_commit.message == 'fix(pse): repair stale protected HMAC key'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      SOURCE_REPO_PAT: ${{ secrets.SOURCE_REPO_PAT }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Assert exact owner-approved one-shot config repair scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(tail -n 1 .pse-protected-key-parity-repair-request | tr -d '\r\n')" == "PSE_PROTECTED_HMAC_REPAIR=admin.pse.vn:first-stale:second-current" ]]
+          python3 -m py_compile scripts/pse-protected-key-parity-repair.py
+          echo "PSE_PROTECTED_HMAC_REPAIR_SCOPE=PASS admin.pse.vn only"
+      - name: Correct first stale HMAC definition using current protected source and rollback backup
+        shell: bash
+        run: python3 scripts/pse-protected-key-parity-repair.py
+      - name: Confirm read-only signed unzip check works with current Actions key
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,hmac,json,os,time,urllib.error,urllib.request
+          values=[x.split('=',1)[1].strip().strip('"').strip("'")
+                  for x in os.environ['ENV_FILE'].splitlines()
+                  if x.strip().startswith('WC_URL=')]
+          if values != ['https://admin.pse.vn']:
+              raise RuntimeError('Unexpected WordPress origin in postflight')
+          token=os.environ['SOURCE_REPO_PAT']
+          payload={'action':'check','allow_override':False,'host':'pse.vn','target':'/domains/pse.vn/public_html/'}
+          raw=json.dumps(payload,sort_keys=True,separators=(',',':')).encode()
+          stamp=str(int(time.time()))
+          signature=hmac.new(token.encode(),stamp.encode()+b'\n'+raw,hashlib.sha256).hexdigest()
+          request=urllib.request.Request('https://admin.pse.vn/pse-unzip.php',data=raw,method='POST',headers={
+              'Content-Type':'application/json',
+              'X-Esc-Deploy-Timestamp':stamp,
+              'X-Esc-Deploy-Signature':signature,
+          })
+          try:
+              with urllib.request.urlopen(request,timeout=30) as response:
+                  status=response.status
+                  body=response.read(4096)
+          except urllib.error.HTTPError as response:
+              status=response.code
+              body=response.read(4096)
+          print('PSE_PROTECTED_KEY_POSTFLIGHT_HTTP='+str(status))
+          if status != 200 or json.loads(body).get('ok') is not True:
+              raise RuntimeError('Signed check did not pass after protected key repair')
+          print('PSE_PROTECTED_KEY_SIGNED_CHECK=PASS read_only=true; no Astro build')
+          PY
