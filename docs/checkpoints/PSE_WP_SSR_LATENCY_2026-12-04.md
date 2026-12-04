@@ -34,3 +34,22 @@ Evidence links:
 - https://github.com/ngocnhanvo/psevn-actions/actions/runs/47296769731
 - https://github.com/ngocnhanvo/psevn-php/commit/a6204423f521956ecb5206d01bb889810e4d01f3
 - https://github.com/ngocnhanvo/psevn-php/commit/e6eaf49e80e29d49df930d31924e2fcb04e68e31
+
+## Update — hosting enabled Zend OPcache, production re-verification (2026-12-04 15:35 Asia/Ho_Chi_Minh)
+
+The previous finding "Zend OPcache absent" above is a **historical pre-hosting state**, now superseded by direct post-hosting verification. No PHP/Astro source changes or production deploy were made in this verification.
+
+- **PASS** read-only profiler [run 47296769731 attempt 2](https://github.com/ngocnhanvo/psevn-actions/actions/runs/47296769731/attempts/2), job 144922333892: 20/20 selected SEO category responses HTTP 200. Every WP sample from live `admin.pse.vn` reports `php_sapi=fpm-fcgi`, `php_opcache=enabled`, `php_opcache_extension=present`, `php_opcache_ini=on`. Before hosting: the same job attempt 1 had `unavailable/absent/unknown` for all 20 samples. Selected SEO p50 TTFB 4054ms before versus 2208ms after (-45.5%); WordPress bootstrap p50 2675ms before versus 881.49ms after (-67.1%). p95 TTFB 5778ms versus 3191ms.
+- **PASS** extended unchanged read-only four-endpoint profiler [run 47295537476 attempt 2](https://github.com/ngocnhanvo/psevn-actions/actions/runs/47295537476/attempts/2), job 144923091154: 80/80 HTTP 200. All 60 WordPress responses report `enabled/present/on`. The other 20 Astro responses are not PHP diagnostic responses.
+- Controlled sample-set comparison with this workflow's earlier successful attempt 1 (p50/p95 TTFB, milliseconds):
+
+| Endpoint | Before p50 | After p50 | Before p95 | After p95 |
+|---|---:|---:|---:|---:|
+| WP minimal posts | 3376 | 2050 | 3981 | 2822 |
+| WP full category posts (12 with featured media) | 3991 | 2385 | 6604 | 2927 |
+| WP selected category SEO | 3362 | 1630 | 4344 | 1968 |
+| Astro SSR /tin-tuc-su-kien/tin-tong-hop | 5511 | 3419 | 6852 | 4197 |
+
+- WordPress full posts PHP bootstrap p50 2356.26ms → 907.42ms, PHP p50 3016.81ms → 1432.10ms, callback p50 660.92ms → 564.81ms. Full Posts remains the highest-overhead WP call in the measured routes.
+- These are sequential GETs from a GitHub-hosted runner at different times, not randomized controlled A/B; network/hosting load varies. Measurements strongly support OPcache benefit, but not an exact causal performance multiplier. No functional SQL/per-post content parity was asserted solely from HTTP 200.
+- **Status:** Hosting OPcache installation and live presence ENABLED/PASS; SSR p50 performance improved substantially, though 3419ms remains nontrivial. Optional next phase if further optimization is requested: sample remaining latency outside `wp_php`, full-post callback/SQL timings and Astro route path, respecting SSR/SEO. The earlier unrelated ACF Playwright job failure remains separately unresolved.
