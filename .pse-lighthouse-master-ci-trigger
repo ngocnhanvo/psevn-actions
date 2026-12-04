@@ -1,1 +1,3 @@
-Validate the complete-image-transfer retry regression, body deadline and existing PSE contracts at Astro 5c292b51de442f4538bb969db56da4a1ebe86d08. No build or deploy in this CI request.
+Validate PSE Astro master post SSR no-products-read optimization with all existing Vitest, 2026-12-04.
+ASTRO_MASTER_SHA=867d23d1476bb6431b78eaaea72d58913eb55cb0
+NO_DEPLOY=1
