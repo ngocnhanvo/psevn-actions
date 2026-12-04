@@ -17,3 +17,6 @@ PSE_PRODUCT_LOG_RELEASE_SHA=aefee3b96aaf0d2e49f8f852e87faf4499fbbc04
 
 2026-12-04: replay scoped Product Logs PHP release with validated YAML; same approved PHP SHA. No Astro build.
 PSE_PRODUCT_LOG_RELEASE_SHA=aefee3b96aaf0d2e49f8f852e87faf4499fbbc04
+
+2026-12-04: optimize signed PSE direct bridge bootstrap; release only disable-plugins-for-api.php from verified PHP master.
+PSE_CATEGORY_REGISTRY_RELEASE_SHA=5b67453cc897289ec9c592514d0087b38de43455
