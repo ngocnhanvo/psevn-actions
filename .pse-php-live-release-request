@@ -20,3 +20,6 @@ PSE_PRODUCT_LOG_RELEASE_SHA=aefee3b96aaf0d2e49f8f852e87faf4499fbbc04
 
 2026-12-04: optimize signed PSE direct bridge bootstrap; release only disable-plugins-for-api.php from verified PHP master.
 PSE_CATEGORY_REGISTRY_RELEASE_SHA=5b67453cc897289ec9c592514d0087b38de43455
+
+2026-12-04: optimize PSE delta activation I/O with hardlink-first and copy fallback; SHA inventory/atomic rollback unchanged.
+PSE_DELTA_RELEASE_SHA=5b67453cc897289ec9c592514d0087b38de43455
