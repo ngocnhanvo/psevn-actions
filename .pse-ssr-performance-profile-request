@@ -1,4 +1,4 @@
-PSE read-only live verification of PHP-FPM OPcache flags after scoped profiler release, 2026-12-04.
-PSE_PERF_ONLY=WP selected category
-PHP_SOURCE_SHA=e6eaf49e80e29d49df930d31924e2fcb04e68e31
-REST_PERF_RELEASE_RUN=47296533512
+PSE read-only side-by-side REST field projection validation, 2026-12-04.
+PSE_PERF_ONLY=WP full category posts,WP full category posts projected
+COMPARE_PREVIOUS_RUN=47295537476
+CHANGESET=e104db9cdd585933c3e6e8643e698c63fbb086a1
