@@ -71,6 +71,8 @@ jobs:
       PSE_FORCE_BUILD_ONCE: 'false'
       PSE_CHROME_CHANNEL: chrome
       PSE_WP_CHECK_SERVER_TIME: 'true'
+      PSE_WP_SIGNED_DIAG: 'true'
+      SOURCE_REPO_PAT: ${{ secrets.SOURCE_REPO_PAT }}
     steps:
       - name: Checkout PSE auth helper
         uses: actions/checkout@v4
