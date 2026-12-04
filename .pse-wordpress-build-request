@@ -1,4 +1,5 @@
-Owner requested PSE WordPress direct VPS production rebuild after SEO metadata timeout fix.
-ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@52195ef0ab787bf626b1b36867a29f2175d75c48
-VPS_BUILD_ONLY_QA=https://github.com/webnvnesc/vps-buildweb/actions/runs/47310660590
-Use existing authenticated Build Website trigger; force once because WordPress has 0 pending changes; verify signed worker and production QA before PASS.
+Owner requested retry after confirmed WordPress public SEO REST latency and bounded 30s signed revision timeout adjustment.
+ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@2bb042518832627d6f4ac19908dc904fea71c4b2
+PRIOR_FAILED_WORKER_SOURCE=52195ef0ab787bf626b1b36867a29f2175d75c48
+DIAGNOSTIC=https://github.com/ngocnhanvo/psevn-actions/actions/runs/47311970133
+Use the official WordPress Build Website button once, force only for 0 pending changes. Verify worker signed receipt and production QA.
