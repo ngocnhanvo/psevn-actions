@@ -227,6 +227,10 @@ try {
       const rows = await page.locator('#health-check-accordion-block-wp-server tr').allTextContents();
       console.log('PSE_WP_SITE_HEALTH_ROWS=' + rows.length
         + ' page_is_site_health=' + String(new URL(page.url()).pathname.endsWith('/wp-admin/site-health.php')));
+      // WordPress core stores only the three clock fields at the end of the
+      // wp-server table. Never print other Site Health metadata or credentials.
+      console.log('PSE_WP_SITE_HEALTH_CLOCK_ROWS=' + rows.slice(-3).map(value =>
+        value.replace(/\s+/g, ' ').trim().slice(0, 140)).join(' | '));
       const isoTimes = rows
         .map(row => row.match(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})\b/))
         .filter(Boolean)
