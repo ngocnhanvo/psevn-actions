@@ -23,3 +23,6 @@ PSE_CATEGORY_REGISTRY_RELEASE_SHA=5b67453cc897289ec9c592514d0087b38de43455
 
 2026-12-04: optimize PSE delta activation I/O with hardlink-first and copy fallback; SHA inventory/atomic rollback unchanged.
 PSE_DELTA_RELEASE_SHA=5b67453cc897289ec9c592514d0087b38de43455
+
+2026-12-04: release build-status UI lock fix. Scope includes direct MU bridge + GitHub Trigger PHP/JS only; no Astro build.
+PSE_BUILD_STATUS_RELEASE_SHA=80f06092c359b8473449c4e0ea0d6e226907cdb1
