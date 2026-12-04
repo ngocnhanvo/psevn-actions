@@ -1,6 +1,5 @@
-2026-12-04: owner-approved retry for Page/Redirect warm-build performance optimization after Astro config-runner fix.
+2026-12-04: owner-approved same-source warm verification for Page/Redirect optimization.
 ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@7c1f9cea74ab87dba3a8e8b1d1644a3f406bdaa9
 PHP_SOURCE=ngocnhanvo/psevn-php/master@290ca87918ad47ed8b919c05f5ddb7f37b141acc
-PHP_PAGE_SNAPSHOT=DEPLOYED_SCOPED_FTPS
-FIX=astro.config no longer imports application TypeScript into Vite config module graph.
-PLAN=build-1 creates pages-processed.json; build-2 verifies same-source warm processed-cache hit.
+PREVIOUS_BUILD=PASS; wp_pages=0.193s; wp_redirects=0.623s; production QA PASS.
+PURPOSE=verify pages-processed.json warm hit on identical Astro/PHP source and capture second-run timing.
