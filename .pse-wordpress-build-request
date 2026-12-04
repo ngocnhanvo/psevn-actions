@@ -15,3 +15,7 @@ Expected: first build cold once for cache schema v2; later unrelated commits pre
 2026-12-04 warm-cache verification after unrelated Astro commit.
 Astro master=494d94e09c9c205a7a1ab03e7cdb0086c37547d9
 Expected: Tailwind cache hit=2 miss=0 because src/config/cache implementation are unchanged.
+
+2026-12-04: owner requested one production build to verify Build Website UI lock release after direct result fix.
+PHP build-status fix=ngocnhanvo/psevn-php/master@7f4a901532ec767e8269ee88cc7478c3d7a01957
+Expected after worker result: shared_active=false without manual reload; no stale vcs_build_lock.
