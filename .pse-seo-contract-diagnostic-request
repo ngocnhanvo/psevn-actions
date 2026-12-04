@@ -1,1 +1,1 @@
-2026-12-03: distinguish Yoast organization SEO logo from ACF generic logo and image; read only
+2026-12-04: verify public PSE WordPress SEO metadata REST reliability after direct VPS timeout at source 52195ef. Read-only, no WordPress writes or deploy.
