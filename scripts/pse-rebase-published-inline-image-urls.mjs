@@ -9,9 +9,7 @@ if(wc.length!==1)throw Error('Unique WC_URL missing');
 const origin=new URL(wc[0].slice(7).replace(/^['"]|['"]$/g,''));
 if(origin.protocol!=='https:'||!['admin-pse.webnvn.com','admin.pse.vn'].includes(origin.hostname)||origin.port||origin.username||origin.password||origin.search||origin.hash||!['','/'].includes(origin.pathname))throw Error('Unapproved PSE WordPress origin');
 const old='https://admin-pse.webnvn.com/';
-const upload=old+'wp-content/uploads/';
-const dest='/wp-content/uploads/';
-const report={schema:'pse-published-inline-uploads-rebase-v1',origin:origin.hostname,startedAt:new Date().toISOString(),status:'STARTED',changed:[],skipped:0,matchedReferences:0,backupCount:0,verified:0,failed:null};
+const report={schema:'pse-published-post-content-old-origin-rebase-v2',origin:origin.hostname,startedAt:new Date().toISOString(),status:'STARTED',changed:[],skipped:0,matchedReferences:0,backupCount:0,verified:0,failed:null};
 const browser=await chromium.launch({headless:true});
 const page=await browser.newPage({viewport:{width:1366,height:900}});
 let nonce='';
@@ -22,13 +20,12 @@ async function api(route,method='GET',body){
  },{route,method,body,nonce});
 }
 function rewrite(html){
- let count=0;
- // Restrict replacement to image-related HTML: img/source attributes and CSS url() only.
- const out=html.replace(/<(?:img|source)\b[^>]*>/gi,tag=>tag.replace(/(?:src|srcset|data-src|data-srcset|data-lazy-src|data-lazy-srcset|data-original)\s*=\s*(["'])(.*?)\1/gi,attr=>attr.replaceAll(upload,dest).replace(old+'wp-content/uploads/',dest)))
- .replace(/url\(\s*(?:["']?)(https:\/\/admin-pse\.webnvn\.com\/wp-content\/uploads\/[^)'"]+)(?:["']?)\s*\)/gi,m=>m.replaceAll(upload,dest));
- // Count actual image URL occurrences changed (also srcset).
- count=(html.split(upload).length-1)-(out.split(upload).length-1);
- if(out.replaceAll(dest,upload)===html){/* Same base paths may already exist; compare exact edits below. */}
+ // WordPress raw post body: replace the exact old HTTPS origin anywhere,
+ // including href, src, srcset, image lazy attributes and inline CSS.
+ // Other hosts and schemes are left untouched.
+ const count=html.split(old).length-1;
+ const out=html.replaceAll(old,'/');
+ if(out.includes(old))throw Error('Unexpected unchanged URL rewrite');
  return {out,count};
 }
 async function read(id){return api('/wp-json/wp/v2/posts/'+id+'?context=edit&_fields=id,type,status,slug,content,modified');}
@@ -74,7 +71,7 @@ try{
  report.backupCount=plan.length;
  await mkdir('artifacts/pse-image-url-rebase',{recursive:true});
  // Durable rollback artifact is generated BEFORE the first CMS write.
- await writeFile('artifacts/pse-image-url-rebase/backup.json',JSON.stringify({schema:'pse-image-rebase-backup-v1',source:origin.origin,records:plan.map(({id,slug,modified,original})=>({id,slug,modified,content:original}))},null,2)+'\n');
+ await writeFile('artifacts/pse-image-url-rebase/backup.json',JSON.stringify({schema:'pse-content-origin-rebase-backup-v2',source:origin.origin,records:plan.map(({id,slug,modified,original})=>({id,slug,modified,content:original}))},null,2)+'\n');
  await writeFile('artifacts/pse-image-url-rebase/plan.json',JSON.stringify({posts:plan.map(p=>({id:p.id,slug:p.slug,count:p.count,shaBefore:hash(p.original),shaAfter:hash(p.next)})),total,matchedReferences:report.matchedReferences},null,2)+'\n');
  console.log('PSE_REBASE_PREFLIGHT='+JSON.stringify({total,postsToChange:plan.length,matches:report.matchedReferences,backupCreated:true}));
  report.status='APPLYING';
