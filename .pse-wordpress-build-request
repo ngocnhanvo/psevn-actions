@@ -1,4 +1,4 @@
-Verify PSE WordPress -> authenticated direct VPS worker build after bounded 503 env-guard retry.
-SOURCE_CONTROLLER=b207dfb75adc03e408919cc642ab0b4832d4e770
-VPS_REFRESH_RUN=https://github.com/webnvnesc/vps-buildweb/actions/runs/47308279649
-Use the existing WordPress Build Website button; do not run legacy rollback or any second release pipeline.
+Owner requested PSE WordPress direct VPS production rebuild after SEO metadata timeout fix.
+ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@52195ef0ab787bf626b1b36867a29f2175d75c48
+VPS_BUILD_ONLY_QA=https://github.com/webnvnesc/vps-buildweb/actions/runs/47310660590
+Use existing authenticated Build Website trigger; force once because WordPress has 0 pending changes; verify signed worker and production QA before PASS.
