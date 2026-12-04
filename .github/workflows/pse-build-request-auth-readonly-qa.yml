@@ -1,3 +1,4 @@
+# 2026-12-04: post-release read-only verification for direct build lock/UI status.
 name: PSE WordPress Build Website auth-only QA (NO DEPLOY)
 on:
   push:
