@@ -1,5 +1,6 @@
-2026-12-04: owner-requested PSE WordPress VPS build recovery and performance verification.
-Fix verified: wp-config.php first VCS_GH_ACTIONS_TOKEN replaced from existing second current key. Signed unzip check HTTP200: https://github.com/ngocnhanvo/psevn-actions/actions/runs/47315822816
-SEO public route bootstrap optimization deployed: https://github.com/ngocnhanvo/psevn-actions/actions/runs/47314052534
-ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@2bb042518832627d6f4ac19908dc904fea71c4b2
-Request exactly one WordPress Build Website using existing protected pipeline with owner-approved 0-pending performance exception. Measure worker stages and activation/QA, no alternate build pipeline.
+2026-12-04: owner-requested production release for PSE VPS build optimization inherited from ESC.
+ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@c7e1d3d5410ebf213617a9b14e30e7d07c899fae
+VPS_CONTROLLER=webnvnesc/vps-buildweb/main@bd4eeea74224598fce49801fe81c67675a1f82f5
+VALIDATED_AB=47324597159,47324969311 (both PASS), latest warm Astro build=17s versus baseline=25s; CSS_SHA_PARITY=PASS.
+Controller refresh verified PSE_CONTROLLER_SHA=bd4eeea74224598fce49801fe81c67675a1f82f5 in run 47325240298.
+Request exactly one authorized WordPress Build Website through current PSE direct worker, verify exact source SHA, signed staging, deployment readiness and live QA. No alternative build/deploy pipeline.
