@@ -1,0 +1,2 @@
+2026-12-04: owner requested fixing PSE VPS build HMAC 403. Masked FTPS audit verified two literal VCS_GH_ACTIONS_TOKEN definitions: first stale, second matches SOURCE_REPO_PAT. Scope is exactly the first literal in protected admin.pse.vn wp-config.php with private backup and checksum verification; no Astro build.
+PSE_PROTECTED_HMAC_REPAIR=admin.pse.vn:first-stale:second-current
