@@ -1,5 +1,4 @@
-PSE read-only profiler: isolate post REST and SEO bootstrap after category fast path, 2026-12-04.
-PSE_PERF_ONLY=WP minimal posts,WP full category posts,WP selected category,Astro category SSR
-PHP_SOURCE_SHA=7458aa5812cbe1332ca0ffc697f80717ba888bff
-COMPARE_BASELINE_RUN=47288422055
-COMPARE_POST_RELEASE_RUN=47291595436
+PSE read-only live verification of PHP-FPM OPcache flags after scoped profiler release, 2026-12-04.
+PSE_PERF_ONLY=WP selected category
+PHP_SOURCE_SHA=e6eaf49e80e29d49df930d31924e2fcb04e68e31
+REST_PERF_RELEASE_RUN=47296533512
