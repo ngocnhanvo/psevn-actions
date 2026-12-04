@@ -1,5 +1,5 @@
-PSE post-VPS-release read-only regression and latency comparison, 2026-12-04.
-PSE_PERF_ONLY=WP full category posts,Astro category SSR
-ASTRO_SOURCE_SHA=ffa6eee2012264bcf7dcfc5f0cbcd47f36139936
-VPS_BUILD_STATUS=success (WordPress authenticated readback)
-BASELINE_RUN=47295537476 attempt 2
+PSE production read-only QA after HDD no-product-snapshot file read optimization on three SSR routes.
+PSE_PERF_ONLY=Astro category SSR,Astro search SSR,WP full category posts
+ASTRO_SHA=ed472ee8c5533b18baf2de4c3a54524a96ac9326
+WORDPRESS_VPS_BUILD_REQUEST=790b2b09-15e3-4ea2-8e3e-888fa0a22bd4
+BASELINE_PRE_FIRST_DEPLOY=47295537476 attempt 2
