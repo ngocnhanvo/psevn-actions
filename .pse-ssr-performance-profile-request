@@ -1,3 +1,4 @@
-PSE production SSR latency root-cause diagnosis, READ ONLY. Focus the selected category and dependency endpoints.
-PSE_PERF_ONLY=WP minimal posts,WP full category posts,WP category registry,WP selected category,Astro category SSR
-request=2026-12-04T14:00:00+07:00
+PSE WordPress category bootstrap optimization live QA after verified PHP FTPS release, read-only.
+Compared to 2026-12-04 baseline Actions run 47288422055.
+PSE_PERF_ONLY=WP category registry,WP selected category,Astro category SSR
+PHP_SOURCE_SHA=7458aa5812cbe1332ca0ffc697f80717ba888bff
