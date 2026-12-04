@@ -1,0 +1,73 @@
+name: PSE deploy key source parity audit (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .pse-signed-config-readonly-request
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      SOURCE_REPO_PAT: ${{ secrets.SOURCE_REPO_PAT }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - name: Read protected WP config via FTPS; report only key comparison booleans
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import ftplib,io,os,re,ssl,urllib.parse
+          cfg={}
+          for line in os.environ['ENV_FILE'].splitlines():
+              x=line.strip()
+              if x.startswith('WC_URL='):cfg['wp']=x.split('=',1)[1].strip().strip('"').strip("'")
+          wp=urllib.parse.urlsplit(cfg['wp'])
+          ftp_raw=os.environ['FTP_SERVER'].strip()
+          ftp_server=urllib.parse.urlsplit(ftp_raw if '://' in ftp_raw else 'ftps://'+ftp_raw)
+          assert wp.scheme=='https' and wp.hostname and wp.port in (None,443)
+          assert wp.path in ('','/') and not wp.query and not wp.fragment and not wp.username and not wp.password
+          assert ftp_server.scheme in ('ftp','ftps') and ftp_server.hostname and ftp_server.port in (None,21)
+          assert not ftp_server.username and not ftp_server.password and not ftp_server.path.strip('/')
+          assert not ftp_server.query and not ftp_server.fragment
+          api_key=os.environ['SOURCE_REPO_PAT']
+          assert len(api_key)>20
+          ftp=ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=25)
+          try:
+              ftp.connect(ftp_server.hostname,ftp_server.port or 21)
+              ftp.auth()
+              ftp.login(os.environ['FTP_USERNAME'],os.environ['FTP_PASSWORD'])
+              ftp.prot_p()
+              root='/domains/'+wp.hostname+'/public_html'
+              ftp.cwd(root)
+              assert ftp.pwd().rstrip('/')==root
+              def read_file(rel):
+                  data=io.BytesIO()
+                  try:
+                      ftp.retrbinary('RETR '+rel,data.write)
+                  except ftplib.error_perm as e:
+                      if str(e).startswith('550'):return None
+                      raise
+                  if data.tell()>262144:raise RuntimeError('Protected configuration file unexpectedly large')
+                  return data.getvalue().decode('utf-8','replace')
+              php_files=['wp-config.php','wp-content/esc-github-trigger-token.php','wp-content/esc-runtime-config.php']
+              for name in php_files:
+                  source=read_file(name)
+                  print('PSE_PROTECTED_FILE='+name+' present='+str(source is not None))
+                  if source is None:continue
+                  for var in ('VCS_GH_ACTIONS_TOKEN','VCS_GH_TOKEN'):
+                      literal=re.findall(r'define\s*\(\s*["\x27]'+var+r'["\x27]\s*,\s*(["\x27])([^\r\n]*?)\1\s*\)',source,re.I)
+                      matches=any(v==api_key for _,v in literal)
+                      referenced=bool(re.search(r'\b'+var+r'\b',source))
+                      print('PSE_KEY_SOURCE file='+name+' name='+var+' referenced='+str(referenced)+' literal='+str(bool(literal))+' equals_source_repo_pat='+str(matches))
+              print('PSE_PROTECTED_CONFIG_PARITY_AUDIT=PASS read_only=true')
+          finally:
+              try:ftp.quit()
+              except Exception:ftp.close()
+          PY
