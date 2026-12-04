@@ -1,5 +1,4 @@
-Second scoped PSE HDD SSR optimization release, 2026-12-04.
-ASTRO_MASTER_SHA=ed472ee8c5533b18baf2de4c3a54524a96ac9326
-CI_SUCCESS=https://github.com/ngocnhanvo/psevn-actions/actions/runs/47301780312
-ROUTES=news archive, post detail, search
-Trigger existing WordPress Build Website to VPS worker, do not use legacy rollback.
+Verify PSE WordPress -> authenticated direct VPS worker build after bounded 503 env-guard retry.
+SOURCE_CONTROLLER=b207dfb75adc03e408919cc642ab0b4832d4e770
+VPS_REFRESH_RUN=https://github.com/webnvnesc/vps-buildweb/actions/runs/47308279649
+Use the existing WordPress Build Website button; do not run legacy rollback or any second release pipeline.
