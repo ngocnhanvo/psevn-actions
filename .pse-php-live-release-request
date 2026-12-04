@@ -5,3 +5,6 @@ PSE_REST_PERF_RELEASE_SHA=e6eaf49e80e29d49df930d31924e2fcb04e68e31
 
 2026-12-04: release only mu-plugin disable-plugins-for-api.php after SEO build GET fast-path and regression test update.
 PSE_CATEGORY_REGISTRY_RELEASE_SHA=23f17ec5a61ddc31143879b06a88763dee022a4e
+
+2026-12-04: deploy only signed-unzip auth stage hint guarded by authenticated WordPress manage_options; anonymous failure body/status unchanged. No Astro build.
+PSE_DELTA_RELEASE_SHA=97ddb01af6c0afc1fd63b50d6343ee4765b8a9a6
