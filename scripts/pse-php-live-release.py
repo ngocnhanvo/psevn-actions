@@ -21,7 +21,7 @@ SOURCE = Path("source-php")
 # signed Delta ZIP PHP contracts or the redirect log endpoint; all other
 # authorized releases stay unchanged.
 RELEASE_SCOPE = os.environ.get("PSE_PHP_RELEASE_SCOPE", "full")
-if RELEASE_SCOPE not in ("full", "delta", "redirect", "page-shortcut", "joomla-source-title", "multilingual-admin", "rest-perf", "build-status", "seo", "category-registry", "product-category-logs"):
+if RELEASE_SCOPE not in ("full", "delta", "redirect", "page-shortcut", "joomla-source-title", "multilingual-admin", "rest-perf", "build-status", "seo", "category-registry", "product-category-logs", "product-logs"):
     raise ValueError("Unsupported PSE PHP release scope")
 ALL_FILES = (
     "esc-tool/image.php",
@@ -63,6 +63,10 @@ PRODUCT_CATEGORY_LOG_FILES = (
     "wp-content/mu-plugins/disable-plugins-for-api.php",
     "wp-content/plugins/github-trigger/product-categories/endpoint.php",
 )
+PRODUCT_LOG_FILES = (
+    "wp-content/mu-plugins/disable-plugins-for-api.php",
+    "wp-content/plugins/github-trigger/products/endpoint.php",
+)
 BUILD_STATUS_FILES = (
     "wp-content/plugins/github-trigger/vcs-build-trigger.php",
     "wp-content/plugins/github-trigger/vcs-build-trigger.js",
@@ -76,6 +80,7 @@ FILES = (DELTA_FILES if RELEASE_SCOPE == "delta" else
          REST_PERF_FILES if RELEASE_SCOPE == "rest-perf" else
          CATEGORY_REGISTRY_FILES if RELEASE_SCOPE == "category-registry" else
          PRODUCT_CATEGORY_LOG_FILES if RELEASE_SCOPE == "product-category-logs" else
+         PRODUCT_LOG_FILES if RELEASE_SCOPE == "product-logs" else
          BUILD_STATUS_FILES if RELEASE_SCOPE == "build-status" else
          SEO_FILES if RELEASE_SCOPE == "seo" else ALL_FILES)
 raw = os.environ.get("FTP_SERVER", "").strip()
@@ -96,7 +101,7 @@ for line in env.splitlines():
 base=urlsplit(vals.get("WC_URL",""))
 assert base.scheme=="https" and base.hostname and base.port in (None,443) and base.path in ("","/")
 assert not base.query and not base.fragment and not base.username and not base.password
-if RELEASE_SCOPE in ("category-registry", "product-category-logs") and base.hostname != "admin.pse.vn":
+if RELEASE_SCOPE in ("category-registry", "product-category-logs", "product-logs") and base.hostname != "admin.pse.vn":
     raise ValueError("PSE WordPress production origin does not match admin.pse.vn")
 root=f"/domains/{base.hostname}/public_html"
 for name in FILES:
