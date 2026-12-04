@@ -1,5 +1,5 @@
-Owner requested retry after confirmed WordPress public SEO REST latency and bounded 30s signed revision timeout adjustment.
+2026-12-04: owner-requested PSE WordPress VPS build recovery and performance verification.
+Fix verified: wp-config.php first VCS_GH_ACTIONS_TOKEN replaced from existing second current key. Signed unzip check HTTP200: https://github.com/ngocnhanvo/psevn-actions/actions/runs/47315822816
+SEO public route bootstrap optimization deployed: https://github.com/ngocnhanvo/psevn-actions/actions/runs/47314052534
 ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@2bb042518832627d6f4ac19908dc904fea71c4b2
-PRIOR_FAILED_WORKER_SOURCE=52195ef0ab787bf626b1b36867a29f2175d75c48
-DIAGNOSTIC=https://github.com/ngocnhanvo/psevn-actions/actions/runs/47311970133
-Use the official WordPress Build Website button once, force only for 0 pending changes. Verify worker signed receipt and production QA.
+Request exactly one WordPress Build Website using existing protected pipeline with owner-approved 0-pending performance exception. Measure worker stages and activation/QA, no alternate build pipeline.
