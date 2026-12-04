@@ -1,5 +1,5 @@
-PSE owner-approved single production build for HDD SSR news I/O optimization, 2026-12-04.
-Astro master source: ffa6eee2012264bcf7dcfc5f0cbcd47f36139936
-Passed offline CI: https://github.com/ngocnhanvo/psevn-actions/actions/runs/47300486866/attempts/2
-Goal: stop parsing unused cms-products.json on WordPress Posts SSR route.
-Keep current authenticated WordPress Build Website -> production VPS worker pipeline; no legacy rollback.
+Second scoped PSE HDD SSR optimization release, 2026-12-04.
+ASTRO_MASTER_SHA=ed472ee8c5533b18baf2de4c3a54524a96ac9326
+CI_SUCCESS=https://github.com/ngocnhanvo/psevn-actions/actions/runs/47301780312
+ROUTES=news archive, post detail, search
+Trigger existing WordPress Build Website to VPS worker, do not use legacy rollback.
