@@ -65,6 +65,9 @@ jobs:
           php -l source-php/wp-content/mu-plugins/disable-plugins-for-api.php
           php source-php/tests/pse-content-rest-pending-build-regression.php
           php source-php/wp-content/mu-plugins/tests/api-production-plugin-slimming.php
+          php -l source-php/wp-content/plugins/github-trigger/product-categories/endpoint.php
+          php -l source-php/wp-content/mu-plugins/tests/product-category-log-lightweight.php
+          php source-php/wp-content/mu-plugins/tests/product-category-log-lightweight.php
           php -l source-php/wp-content/mu-plugins/pse-public-contact-form-id.php
           php -l source-php/wp-content/mu-plugins/esc-native-page-cssmore-editor.php
           php -l source-php/wp-content/mu-plugins/esc-visual-builder-page-shortcut.php
@@ -85,6 +88,17 @@ jobs:
           php source-php/wp-content/plugins/github-trigger/tests/build-status-regression.php
           test "$(cat source-php/pse-unzip-v2.ready)" = 'PSE_ASTRO_UNZIP_PROTOCOL=2'
           python3 -m py_compile scripts/pse-php-live-release.py
+      - name: Measure category log API before scoped FTP release
+        shell: bash
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_EVENT_NAME}" != "push" ]] || ! tail -n 1 .pse-php-live-release-request | grep -Eq '^PSE_PRODUCT_CATEGORY_LOG_RELEASE_SHA=[0-9a-f]{40}$'; then
+            echo "PSE_CAT_LOG_PROBE=SKIP_NON_CATEGORY_RELEASE"
+            exit 0
+          fi
+          python3 scripts/pse-category-log-probe.py before
       - name: Release only PSE WordPress PHP files with protected FTPS
         shell: bash
         env:
@@ -152,6 +166,15 @@ jobs:
               fi
               export PSE_PHP_RELEASE_SCOPE=rest-perf
               echo "PSE_PHP_RELEASE_SCOPE=rest-perf source_verified=true files=1"
+            elif [[ "$request" =~ ^PSE_PRODUCT_CATEGORY_LOG_RELEASE_SHA=([0-9a-f]{40})$ ]]; then
+              expected_sha="${BASH_REMATCH[1]}"
+              actual_sha="$(git -C source-php rev-parse HEAD)"
+              if [[ "$expected_sha" != "$actual_sha" ]]; then
+                echo "::error::Product category log PHP release source SHA mismatch"
+                exit 1
+              fi
+              export PSE_PHP_RELEASE_SCOPE=product-category-logs
+              echo "PSE_PHP_RELEASE_SCOPE=product-category-logs source_verified=true files=2"
             elif [[ "$request" =~ ^PSE_CATEGORY_REGISTRY_RELEASE_SHA=([0-9a-f]{40})$ ]]; then
               expected_sha="${BASH_REMATCH[1]}"
               actual_sha="$(git -C source-php rev-parse HEAD)"
@@ -182,6 +205,17 @@ jobs:
             fi
           fi
           python3 scripts/pse-php-live-release.py
+      - name: Measure category log API after scoped FTP release
+        shell: bash
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_EVENT_NAME}" != "push" ]] || ! tail -n 1 .pse-php-live-release-request | grep -Eq '^PSE_PRODUCT_CATEGORY_LOG_RELEASE_SHA=[0-9a-f]{40}$'; then
+            echo "PSE_CAT_LOG_PROBE=SKIP_NON_CATEGORY_RELEASE"
+            exit 0
+          fi
+          python3 scripts/pse-category-log-probe.py after
       - name: Check PHP image API response contract without exposing backend origin
         shell: bash
         env:

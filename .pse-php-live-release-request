@@ -8,3 +8,6 @@ PSE_CATEGORY_REGISTRY_RELEASE_SHA=23f17ec5a61ddc31143879b06a88763dee022a4e
 
 2026-12-04: deploy only signed-unzip auth stage hint guarded by authenticated WordPress manage_options; anonymous failure body/status unchanged. No Astro build.
 PSE_DELTA_RELEASE_SHA=97ddb01af6c0afc1fd63b50d6343ee4765b8a9a6
+
+2026-12-04: scope 2 PHP files for product category logs, validate change/no-change, no Astro build.
+PSE_PRODUCT_CATEGORY_LOG_RELEASE_SHA=5537593c8e7e8ac1a06faf902ef9336aa92e63ae
