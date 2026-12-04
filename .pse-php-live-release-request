@@ -3,4 +3,4 @@ Scope: only wp-content/mu-plugins/disable-plugins-for-api.php
 Production CMS origin: https://admin.pse.vn
 Require PHP syntax and category/SEO/write regression tests before release.
 Deploy verified FTPS with rollback, without Astro build.
-PSE_CATEGORY_REGISTRY_RELEASE_SHA=874ab6c430b91229fc3c93e191d762efadd4e714
+PSE_CATEGORY_REGISTRY_RELEASE_SHA=7458aa5812cbe1332ca0ffc697f80717ba888bff
