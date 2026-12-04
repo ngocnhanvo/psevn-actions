@@ -1,3 +1,3 @@
-Validate PSE Astro master post SSR no-products-read optimization with all existing Vitest, 2026-12-04.
-ASTRO_MASTER_SHA=867d23d1476bb6431b78eaaea72d58913eb55cb0
-NO_DEPLOY=1
+PSE HDD SSR no-product-read QA for archive, post detail, search routes.
+ASTRO_MASTER_SHA=ed472ee8c5533b18baf2de4c3a54524a96ac9326
+NO_BUILD=1
