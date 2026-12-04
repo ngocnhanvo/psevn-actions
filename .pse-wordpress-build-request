@@ -1,21 +1,6 @@
-2026-12-04: explicitly owner-approved PSE ESC-aligned build performance verification (exact workflow force-once).
-ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@c7e1d3d5410ebf213617a9b14e30e7d07c899fae
-VPS_CONTROLLER=webnvnesc/vps-buildweb/main@5e66abc7b73487714d0a019c10f24632fe476245
-PSE_RELEASE_CONTROLLER_CACHE=HIT expected on warm pinned commit. QA=47331747209 PASS 12/12. REFRESH=47331881222 PASS.
-Previous run 47332037555 terminated NO_PENDING_CHANGES, NO production deploy. This specific authorized run uses original WordPress Build Website force-once with all existing lock, nonce, signed release, rollback and QA safeguards. Read back source SHA and timing.
-
-2026-12-04 performance verification after direct bootstrap + image hardlink + activation hardlink.
-Astro master=680f837b72cd17018144b952fea401f92c73ffea
-PHP master=5b67453cc897289ec9c592514d0087b38de43455
-
-2026-12-04 stable Tailwind cache-key verification.
-Astro master=e68adad6f749d0737ca15bb7355dc7c1bd93de30
-Expected: first build cold once for cache schema v2; later unrelated commits preserve cache identity.
-
-2026-12-04 warm-cache verification after unrelated Astro commit.
-Astro master=494d94e09c9c205a7a1ab03e7cdb0086c37547d9
-Expected: Tailwind cache hit=2 miss=0 because src/config/cache implementation are unchanged.
-
-2026-12-04: owner requested one production build to verify Build Website UI lock release after direct result fix.
-PHP build-status fix=ngocnhanvo/psevn-php/master@7f4a901532ec767e8269ee88cc7478c3d7a01957
-Expected after worker result: shared_active=false without manual reload; no stale vcs_build_lock.
+2026-12-04: owner-approved Page/Redirect warm-build performance optimization verification.
+ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@2c5ce614cdb4efb79977eca9a58cad8d445ad276
+PHP_SOURCE=ngocnhanvo/psevn-php/master@290ca87918ad47ed8b919c05f5ddb7f37b141acc
+PHP_PAGE_SNAPSHOT=DEPLOYED_SCOPED_FTPS
+PLAN=build-1 creates pages-processed.json; build-2 verifies same-source warm processed-cache hit.
+EXPECTED=Page snapshot consumes compile prefetch; Page registry+SSR audit use one WP bootstrap; unchanged Redirect snapshot owner-only plugin bootstrap.
