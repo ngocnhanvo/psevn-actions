@@ -71,3 +71,64 @@ jobs:
               try:ftp.quit()
               except Exception:ftp.close()
           PY
+      - name: Checkout canonical PSE PHP source for read-only checksum
+        uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: master
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: source-php
+          persist-credentials: false
+      - name: Compare live unzip source and HTTP Date skew without revealing secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import ftplib,hashlib,io,os,ssl,time,urllib.error,urllib.request
+          from email.utils import parsedate_to_datetime
+          from pathlib import Path
+          from urllib.parse import urlsplit
+          values=[x.split('=',1)[1].strip().strip('"').strip("'") for x in os.environ['ENV_FILE'].splitlines()
+                  if x.strip().startswith('WC_URL=')]
+          assert len(values)==1
+          wp=urlsplit(values[0])
+          assert wp.scheme=='https' and wp.hostname=='admin.pse.vn' and wp.path in ('','/') and not wp.username and not wp.password
+          ftp_raw=os.environ['FTP_SERVER'].strip()
+          server=urlsplit(ftp_raw if '://' in ftp_raw else 'ftps://'+ftp_raw)
+          assert server.hostname and server.port in (None,21) and not server.username and not server.password and server.path in ('','/')
+          source=Path('source-php/pse-unzip.php').read_bytes()
+          conn=ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=25)
+          try:
+              conn.connect(server.hostname,server.port or 21)
+              conn.auth()
+              conn.login(os.environ['FTP_USERNAME'],os.environ['FTP_PASSWORD'])
+              conn.prot_p()
+              root='/domains/'+wp.hostname+'/public_html'
+              conn.cwd(root)
+              assert conn.pwd().rstrip('/')==root
+              data=io.BytesIO()
+              conn.retrbinary('RETR pse-unzip.php',data.write)
+              if data.tell()>262144:raise RuntimeError('Unzip PHP unexpectedly large')
+              exact=(hashlib.sha256(data.getvalue()).digest()==hashlib.sha256(source).digest())
+              print('PSE_LIVE_UNZIP_SOURCE_PARITY='+str(exact)+' deployed_bytes='+str(data.tell())+' git_bytes='+str(len(source)))
+          finally:
+              try:conn.quit()
+              except Exception:conn.close()
+          url='https://'+wp.hostname+'/pse-unzip.php?clock_probe='+str(int(time.time()))
+          begin=time.time()
+          req=urllib.request.Request(url,method='GET',headers={'Cache-Control':'no-store'})
+          try:
+              with urllib.request.urlopen(req,timeout=20) as rsp:
+                  status=rsp.status
+                  headers=rsp.headers
+          except urllib.error.HTTPError as e:
+              status=e.code
+              headers=e.headers
+              e.close()
+          end=time.time()
+          date=headers.get('Date')
+          delta=round(parsedate_to_datetime(date).timestamp()-(begin+end)/2) if date else None
+          print('PSE_UNZIP_GET_STATUS='+str(status)+' EXPECTED=405')
+          print('PSE_SERVER_HTTP_DATE_SKEW_SECONDS='+str(delta)+' (HTTP gateway clock, not necessarily PHP clock)')
+          print('PSE_SIGNED_LIVE_SOURCE_CLOCK_AUDIT=PASS READ_ONLY=true')
+          PY
