@@ -74,7 +74,13 @@ try {
     for (const name of expectedNames) await page.locator('[name="'+name+'"]').fill(target);
     const save=page.locator('#wpcf7-save, input[name="wpcf7-save"], button[name="wpcf7-save"]').first();
     if (!await save.count()) throw Error('Contact Form 7 save button not found');
-    await save.click({timeout:30000});
+    const visibleSave=page.locator('input[name="wpcf7-save"]:visible, button[name="wpcf7-save"]:visible, #wpcf7-save:visible').first();
+    if (await visibleSave.count()) await visibleSave.click({timeout:30000});
+    else await page.evaluate(()=>{
+      const input=document.querySelector('input[name="wpcf7-save"]');
+      if (!input?.form) throw Error('Contact Form save submitter has no form');
+      input.form.requestSubmit(input);
+    });
     await page.waitForTimeout(1800);
   }
   await visit(editPath);
