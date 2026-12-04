@@ -62,6 +62,9 @@ try {
   if (expectedNames.every(name=>observed[name]===target)) {
     console.log('PSE_CF7_SENDER_ALREADY_CORRECT form=49442 both=wordpress@pse.vn');
   } else {
+    const mailTab=page.locator('a[href="#mail-panel"]');
+    if (await mailTab.count() !== 1) throw Error('Mail tab not found');
+    await mailTab.click();
     for (const name of expectedNames) await page.locator('[name="'+name+'"]').fill(target);
     const save=page.locator('#wpcf7-save, input[name="wpcf7-save"], button[name="wpcf7-save"]').first();
     if (!await save.count()) throw Error('Contact Form 7 save button not found');
