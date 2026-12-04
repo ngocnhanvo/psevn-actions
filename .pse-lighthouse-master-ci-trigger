@@ -1,5 +1,4 @@
-PSE Astro SEO metadata timeout regression on production master.
-ASTRO_MASTER_SHA=52195ef0ab787bf626b1b36867a29f2175d75c48
-VPS_BUILD_ONLY_QA=PASS run:47310660590
+PSE Astro SEO metadata timeout 30-second overlap & fallback regression.
+ASTRO_MASTER_SHA=2bb042518832627d6f4ac19908dc904fea71c4b2
 NO_BUILD=1
 NO_DEPLOY=1
