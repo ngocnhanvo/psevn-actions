@@ -1,4 +1,3 @@
-Verify opt-in OPcache/SAPI state after exact single-file diagnostic upload. Timing values in this run are not a replacement for the isolated final 80-request benchmark.
-PSE_PERF_ONLY=WP minimal posts
-php_sha=51c8fbcc7794dae5ec551b06acefc83fcddcb437
-request=2026-11-29T07:57:28.235Z
+PSE production SSR latency root-cause diagnosis, READ ONLY. Focus the selected category and dependency endpoints.
+PSE_PERF_ONLY=WP minimal posts,WP full category posts,WP category registry,WP selected category,Astro category SSR
+request=2026-12-04T14:00:00+07:00
