@@ -1,6 +1,6 @@
-2026-12-04: owner-requested production release for PSE VPS build optimization inherited from ESC.
+2026-12-04: owner-directed PSE builds to match the proven ESC VPS direct workflow.
 ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@c7e1d3d5410ebf213617a9b14e30e7d07c899fae
-VPS_CONTROLLER=webnvnesc/vps-buildweb/main@bd4eeea74224598fce49801fe81c67675a1f82f5
-VALIDATED_AB=47324597159,47324969311 (both PASS), latest warm Astro build=17s versus baseline=25s; CSS_SHA_PARITY=PASS.
-Controller refresh verified PSE_CONTROLLER_SHA=bd4eeea74224598fce49801fe81c67675a1f82f5 in run 47325240298.
-Request exactly one authorized WordPress Build Website through current PSE direct worker, verify exact source SHA, signed staging, deployment readiness and live QA. No alternative build/deploy pipeline.
+VPS_CONTROLLER=webnvnesc/vps-buildweb/main@5e66abc7b73487714d0a019c10f24632fe476245
+QA_PSE_EXECUTOR=47331747209 PASS 12/12; CONTROLLER_REFRESH=47331881222 PASS.
+Request exactly one existing WordPress Build Website through signed PSE direct worker, approved force-once for performance verification (0 pending allowed). Verify full release chain, immutable SHA, signed staging/activation/rollback and QA. No alternate build or deployment pipeline.
+Measure PSE_RELEASE_CONTROLLER_CACHE=HIT and end-to-end latency against previous WordPress 59s and ESC 42-45s. No repeated retries without inspection.
