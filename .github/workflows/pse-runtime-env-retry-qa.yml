@@ -1,0 +1,27 @@
+name: PSE runtime env preflight regression (NO DEPLOY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-runtime-env-retry-qa.yml
+      - scripts/pse-runtime-env-ftps.py
+      - tests/test_pse_runtime_env_ftps.py
+permissions:
+  contents: read
+concurrency:
+  group: pse-runtime-env-preflight-qa
+  cancel-in-progress: false
+jobs:
+  offline-regression:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate syntax and guarded HTTP retry
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-runtime-env-ftps.py tests/test_pse_runtime_env_ftps.py
+          python3 -m unittest discover -s tests -p test_pse_runtime_env_ftps.py -v
