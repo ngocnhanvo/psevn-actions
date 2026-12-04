@@ -1,49 +1,61 @@
-# PSE.vn — đối chiếu thời gian chuẩn bị source với ESC
+# PSE.vn — đồng bộ cơ chế VPS Direct Build theo ESC, checkpoint 04/12/2026
+
 Date: 2026-12-04 Asia/Ho_Chi_Minh
 Project: pse.vn
 Repository: ngocnhanvo/psevn-actions
 Branch: main
-Status: SAVED — source comparison only, no deployment
+Source Astro: c7e1d3d5410ebf213617a9b14e30e7d07c899fae
+Hub controller: ad96c7ba647fa81b36ff9230bf840a4cf1812b20
+Status: PARTIAL — reused SHA-pinned controller PASS, complete pipeline parity not yet validated
 
 ## Phản hồi gửi người dùng
 
-Tui đã đối chiếu source của cả ESC và PSE. **PSE có thêm bước chuẩn bị mà ESC không có**, nhưng bảng so sánh trước của tui cũng chưa dùng hai mốc đo tương đương.
+## Đã xác định phần cần đồng bộ với ESC
 
-## Vì sao PSE mất khoảng 7,9 giây?
+PSE và ESC đã dùng chung VPS Build Hub, cache Node/pnpm và các tối ưu biên dịch Astro. Tuy nhiên, **đường build production chưa giống nhau hoàn toàn**.
 
-| Công việc | ESC.vn | PSE.vn |
-|---|---|---|
-| WordPress tiếp nhận, VPS nhận lệnh | Có | Có |
-| Lấy source Astro từ GitHub | Có | Có |
-| Tải và xác minh repository Actions điều khiển phát hành | Không thực hiện riêng mỗi build | **Có, mỗi build** |
-| Gọi script chuẩn bị source | Trong một luồng build | **Một lượt riêng trước preflight** |
-| Gọi script để biên dịch Astro | Có | Có |
-| Chờ khóa khi có build khác | Có | Có, thêm khóa dùng chung |
+Khác biệt rõ nhất là ESC sử dụng controller đã chuẩn bị sẵn trên VPS, còn PSE vẫn `git fetch` repository `psevn-actions` theo commit cố định ở mỗi lượt build.
 
-Điểm khác biệt quan trọng nằm trong `pse-production.py`:
+Tui đã chuyển PSE sang cơ chế **tái sử dụng controller đã xác minh**, chỉ tải lại khi commit được phê duyệt thay đổi hoặc bản lưu không hợp lệ. Vẫn giữ kiểm tra SHA, khóa build và các bước phát hành an toàn.
 
-1. PSE chạy `checkout_actions()` để `git fetch`, `reset` repository `psevn-actions` về commit đã duyệt.
-2. Sau đó gọi `site-build.sh` với `PREPARE_SOURCE_ONLY=true` để chuẩn bị và xác minh source Astro.
-3. Chạy preflight rồi mới gọi `site-build.sh` lần nữa để biên dịch.
+## Đã sửa và kiểm thử phần chuẩn bị source
 
-ESC không có lượt checkout repository Actions riêng trong đường build trực tiếp. **PSE không build Astro hai lần**, nhưng phải khởi tạo script và xác minh môi trường thêm một lượt.
+Tui đã cập nhật `webnvnesc/vps-buildweb/main` để PSE tái sử dụng controller đã pin SHA, tương tự cách ESC sử dụng controller có sẵn.
 
-## So lại thời gian cho đúng
+Bộ **12 kiểm thử PSE PASS**, bao gồm bốn trường hợp mới: cache hợp lệ, thay đổi commit, source bị chỉnh sửa và workflow không khớp mã kiểm tra.
 
-| Mốc đo | Thời gian |
+[Kiểm thử trên VPS — PASS](https://github.com/webnvnesc/vps-buildweb/actions/runs/47331747209)
+
+Đây là cải tiến ở phần chuẩn bị trước build; chưa có số đo production mới để kết luận tổng thời gian đã ngang ESC.
+
+## Kết quả nghiệm thu production
+
+Tui đã đưa bản tối ưu controller vào VPS và chạy lại PSE qua nút Build Website của WordPress.
+
+**Build, deploy và QA production đều PASS.**
+
+| Chỉ số lượt mới | Kết quả |
 |---|---:|
-| ESC — riêng Git và gắn cache | 2,6–3,2 giây |
-| ESC — từ khi bắt đầu script build đến lúc biên dịch Vite | 6,4–7,7 giây |
-| PSE — từ WordPress nhận yêu cầu đến khi báo chuẩn bị xong source | ~7,9 giây |
+| Controller đã lưu đúng SHA | HIT |
+| Cài đặt lại dependencies | 0 giây |
+| Biên dịch Astro | 23 giây |
+| Từ lúc source chuẩn bị xong đến khi worker ghi kết quả | 46,7 giây |
+| API ký số WordPress ↔ VPS, một lượt probe | 1,09 giây |
 
-Như vậy, không thể lấy 7,9 trừ 3,2 rồi kết luận PSE đang lãng phí 4,7 giây. Các mốc này đo những phần khác nhau.
+[Build WordPress](https://github.com/ngocnhanvo/psevn-actions/actions/runs/47332165194) · [Nghiệm thu VPS](https://github.com/webnvnesc/vps-buildweb/actions/runs/47332513342)
 
-**Kết luận từ source:** PSE đang có overhead bổ sung do checkout controller và tách bước chuẩn bị source. Đây là phần đáng tối ưu, nhưng chưa có số đo riêng từng thao tác để xác định nó thực sự tốn bao nhiêu giây.
+**Điểm quan trọng:** việc bỏ fetch controller khi không đổi commit đã hoạt động, nhưng **chưa chứng minh được tổng thời gian PSE giảm xuống ngang ESC**. Thời gian khởi động/nhận lệnh vẫn biến động, và PSE còn nhiều bước phát hành riêng.
 
-**Hướng xử lý:** Đo riêng thời gian nhận lệnh, lấy controller, chuẩn bị source và chờ khóa. Nếu checkout controller chiếm nhiều thời gian, có thể xem xét tái sử dụng bản đã pin SHA và kiểm chứng hash trước khi dùng, thay vì fetch lại không cần thiết. Không được bỏ xác minh SHA hay chữ ký phát hành chỉ để tiết kiệm vài giây. Lượt kiểm tra này **chưa chỉnh source hoặc chạy build mới**.
+## Những điểm chưa thể coi là giống ESC hoàn toàn
 
-Nguồn: [Source PSE trực tiếp](https://github.com/webnvnesc/vps-buildweb/blob/main/scripts/pse-production.py), [source ESC trực tiếp](https://github.com/webnvnesc/vps-buildweb/blob/main/scripts/esc-direct-worker.py) và [log ESC](https://github.com/webnvnesc/vps-buildweb/actions/runs/46839917638).
+Lượt mới nhất cho thấy từ lúc WordPress báo đã tiếp nhận build đến khi source sẵn sàng mất khoảng **17 giây**. Riêng từ lúc xác minh controller cache HIT đến lúc source sẵn sàng là **3,28 giây**. Vì vậy không thể quy toàn bộ thời gian đầu cho Git hay controller; phần còn lại gồm nhận lệnh, worker và chuẩn bị trước mốc cache, chưa được tách chi tiết.
+
+Phần cần xử lý tiếp để đồng bộ sâu hơn là **preflight/luồng chuẩn bị source, đóng gói staging và kích hoạt nội dung trên hosting**. ESC dùng staging hardlink để tiết kiệm sao chép trên VPS; PSE còn phải giữ quy tắc sitemap/ảnh theo WordPress, signed delta, rollback và QA riêng. PSE cũng khôi phục hàng trăm ảnh đã tái sử dụng mỗi lượt, nên không thể lấy thời gian ESC làm cam kết cho PSE.
+
+Tui **chưa chuyển nguyên xi phần đóng gói/khôi phục ảnh** hoặc thay đổi PHP activator khi chưa có phép kiểm thử A/B và kiểm tra an toàn rollback. Đó là phần còn dở, nên chưa báo PSE đã giống ESC hoàn toàn.
+
+Mã đã cập nhật: [Controller cache](https://github.com/webnvnesc/vps-buildweb/commit/d0b71ded0259da43e65f254fbaaeee1ea31e3d38) · [Kiểm thử hồi quy](https://github.com/webnvnesc/vps-buildweb/commit/b3fdf8c5a4d8b75300a3fb50ab2dc8a223367db6).
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
-Trạng thái: DONE — hoàn tất
+Trạng thái: PARTIAL — chưa hoàn tất
