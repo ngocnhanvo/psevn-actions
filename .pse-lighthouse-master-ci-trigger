@@ -1,3 +1,5 @@
-PSE HDD SSR no-product-read QA for archive, post detail, search routes.
-ASTRO_MASTER_SHA=ed472ee8c5533b18baf2de4c3a54524a96ac9326
+PSE Astro SEO metadata timeout regression on production master.
+ASTRO_MASTER_SHA=52195ef0ab787bf626b1b36867a29f2175d75c48
+VPS_BUILD_ONLY_QA=PASS run:47310660590
 NO_BUILD=1
+NO_DEPLOY=1
