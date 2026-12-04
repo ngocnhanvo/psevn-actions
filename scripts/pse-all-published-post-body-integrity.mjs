@@ -8,13 +8,9 @@ if(process.env.GITHUB_REPOSITORY!=="ngocnhanvo/psevn-actions"||
 const legacy=JSON.parse(await readFile("docs/pse-legacy-migration-state.json","utf8"));
 if(legacy.schema!=="pse-legacy-article-migration-v1"||!legacy.backup_verified)
  throw Error("Source manifest/provenance unknown");
-const env=String(process.env.ENV_FILE||"").split(/\r?\n/).map(s=>s.trim().replace(/^export\s+/,""));
-const origins=env.filter(s=>s.startsWith("WC_URL="));
-if(origins.length!==1)throw Error("Missing unique WP site URL");
-const u=new URL(origins[0].slice(7).replace(/^['"]|['"]$/g,""));
-if(u.origin!=="https://admin-pse.webnvn.com"||!["","/"].includes(u.pathname)||u.search||u.hash||u.username||u.password)
- throw Error("Not the approved PSE WordPress origin");
-const cms=u.origin;
+// This read-only audit uses the approved PSE CMS endpoint rather than ENV_FILE's
+// frontend WC_URL, which may change when the public domain is migrated.
+const cms="https://admin-pse.webnvn.com";
 const base=cms+"/wp-json/wp/v2/posts?status=publish&per_page=100&_fields=id,slug,status,title,content,acf,categories,featured_media,modified";
 async function getPage(page){
  for(let attempt=0;attempt<2;attempt++){
