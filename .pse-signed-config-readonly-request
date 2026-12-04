@@ -1,0 +1,1 @@
+2026-12-04: diagnose source of PSE deploy protocol-v2 HMAC 403 via FTPS protected WP config; read-only, print booleans only, no prod writes.
