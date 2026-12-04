@@ -1,0 +1,59 @@
+name: PSE signed unzip clock check (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .pse-unzip-signature-probe-request
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      SOURCE_REPO_PAT: ${{ secrets.SOURCE_REPO_PAT }}
+    steps:
+      - name: Read-only HMAC check with bounded clock offsets (never unpack)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,hmac,json,os,time,urllib.request,urllib.error
+          from urllib.parse import urlsplit
+          env={}
+          for line in os.environ['ENV_FILE'].splitlines():
+              if '=' in line and not line.lstrip().startswith('#'):
+                  k,v=line.strip().split('=',1)
+                  env[k.strip()]=v.strip().strip('"').strip("'")
+          wp=urlsplit(env['WC_URL'])
+          front=urlsplit(env['WC_URL_CLIENT'])
+          assert wp.scheme=='https' and front.scheme=='https' and wp.hostname and front.hostname
+          assert not wp.username and not wp.password and wp.path in ('','/') and not wp.query and not wp.fragment
+          assert front.path in ('','/') and not front.query and not front.fragment
+          token=os.environ['SOURCE_REPO_PAT']
+          assert len(token)>=20
+          body=json.dumps({'action':'check','host':front.hostname,'target':'/domains/'+front.hostname+'/public_html/','allow_override':False},sort_keys=True,separators=(',',':')).encode('utf-8')
+          url='https://'+wp.hostname+'/pse-unzip.php'
+          success=False
+          for offset in (0,-240,240,-480,480):
+              stamp=str(int(time.time())+offset)
+              sig=hmac.new(token.encode('utf-8'),stamp.encode('ascii')+b'\n'+body,hashlib.sha256).hexdigest()
+              req=urllib.request.Request(url,data=body,method='POST',headers={'Content-Type':'application/json','X-Esc-Deploy-Timestamp':stamp,'X-Esc-Deploy-Signature':sig})
+              status=0
+              result='TRANSPORT'
+              try:
+                  with urllib.request.urlopen(req,timeout=20) as rsp:
+                      status=rsp.status
+                      result='SIGNED_OK' if json.loads(rsp.read(2048)).get('ok') is True else 'INVALID_RESPONSE'
+              except urllib.error.HTTPError as exc:
+                  status=exc.code
+                  raw=exc.read(512).decode('utf-8','replace')
+                  result='INVALID_SIGNED_REQUEST' if 'Invalid signed request' in raw else 'OTHER_HTTP_ERROR'
+              except Exception as exc:
+                  result=type(exc).__name__
+              print('PSE_SIGNED_DIAGNOSTIC offset_seconds='+str(offset)+' http_status='+str(status)+' result='+result,flush=True)
+              if status==200 and result=='SIGNED_OK':
+                  success=True
+                  break
+          print('PSE_SIGNED_CLOCK_PROBE_COMPLETE='+str(success)+' READ_ONLY=PASS',flush=True)
+          PY
