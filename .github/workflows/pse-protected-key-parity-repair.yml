@@ -45,7 +45,7 @@ jobs:
           values=[x.split('=',1)[1].strip().strip('"').strip("'")
                   for x in os.environ['ENV_FILE'].splitlines()
                   if x.strip().startswith('WC_URL=')]
-          if values != ['https://admin.pse.vn']:
+          if len(values)!=1 or values[0].rstrip('/')!='https://admin.pse.vn':
               raise RuntimeError('Unexpected WordPress origin in postflight')
           token=os.environ['SOURCE_REPO_PAT']
           payload={'action':'check','allow_override':False,'host':'pse.vn','target':'/domains/pse.vn/public_html/'}
