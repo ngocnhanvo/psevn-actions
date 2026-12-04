@@ -1,0 +1,38 @@
+name: PSE normalize published inline upload image URLs (NO BUILD)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-rebase-published-inline-image-urls.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-published-inline-image-url-rebase
+  cancel-in-progress: false
+jobs:
+  apply:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - run: node --check scripts/pse-rebase-published-inline-image-urls.mjs
+      - run: node scripts/pse-rebase-published-inline-image-urls.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pse-image-url-rebase-backup-and-results
+          path: artifacts/pse-image-url-rebase/
+          retention-days: 14
+          if-no-files-found: warn
