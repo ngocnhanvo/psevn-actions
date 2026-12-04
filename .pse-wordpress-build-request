@@ -1,5 +1,5 @@
-2026-12-04: owner-approved same-source warm verification for Page/Redirect optimization.
-ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@7c1f9cea74ab87dba3a8e8b1d1644a3f406bdaa9
+2026-12-04: owner-approved continuation of PSE build performance optimization.
+ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@7dd0d8ebbe86274800b6999b0e2ad579a2805e73
 PHP_SOURCE=ngocnhanvo/psevn-php/master@290ca87918ad47ed8b919c05f5ddb7f37b141acc
-PREVIOUS_BUILD=PASS; wp_pages=0.193s; wp_redirects=0.623s; production QA PASS.
-PURPOSE=verify pages-processed.json warm hit on identical Astro/PHP source and capture second-run timing.
+PREVIOUS_BUILD=PASS; warm wp_pages=0.019s; wp_redirects=0.671s; wp_menus_fetch=0.902s; production QA PASS.
+PURPOSE=verify compile-prefetch reuse for unchanged Redirect snapshot and Menu logs; preserve existing cache and fallback behavior.
