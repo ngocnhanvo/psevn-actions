@@ -1,4 +1,5 @@
 import { chromium } from 'playwright';
+import { createHmac } from 'node:crypto';
 
 const ADMIN_URL = process.env.WC_URL;
 const USERNAME = process.env.WP_ADMIN_USERNAME;
@@ -243,6 +244,40 @@ try {
       } else {
         console.log('PSE_WP_SITE_HEALTH_CLOCK=UNAVAILABLE; no public PHP diagnostics added');
       }
+    }
+    if (process.env.PSE_WP_SIGNED_DIAG === 'true') {
+      const token = process.env.SOURCE_REPO_PAT || '';
+      if (token.length < 20) throw new Error('Signed check needs existing SOURCE_REPO_PAT');
+      const clientLines = (process.env.ENV_FILE || '').split(/\r?\n/)
+        .filter(line => line.trim().startsWith('WC_URL_CLIENT='));
+      if (clientLines.length !== 1) throw new Error('Expected one frontend origin');
+      const frontend = clientLines[0].trim().split('=', 2)[1].trim().replace(/^['"]|['"]$/g, '');
+      const frontendUrl = new URL(frontend);
+      if (frontendUrl.protocol !== 'https:' || frontendUrl.hostname !== 'pse.vn'
+          || !['', '/'].includes(frontendUrl.pathname) || frontendUrl.search) {
+        throw new Error('Unexpected PSE frontend in signed probe');
+      }
+      const payload = JSON.stringify({
+        action: 'check', allow_override: false, host: frontendUrl.hostname,
+        target: '/domains/' + frontendUrl.hostname + '/public_html/',
+      });
+      const stamp = String(Math.floor(Date.now() / 1000));
+      const signature = createHmac('sha256', token).update(stamp + '\n' + payload).digest('hex');
+      // BrowserContext.request reuses only the already authenticated WP cookies.
+      // This is the signed read-only "check" action; never send "unpack".
+      const response = await context.request.post(origin + '/pse-unzip.php', {
+        data: payload,
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Esc-Deploy-Timestamp': stamp,
+          'X-Esc-Deploy-Signature': signature,
+        },
+        timeout: 30000,
+      });
+      const h = response.headers();
+      console.log('PSE_ADMIN_SIGNED_UNZIP_CHECK_HTTP=' + response.status()
+        + ' stage=' + String(h['x-pse-unzip-auth-hint'] || 'unavailable'));
+      console.log('PSE_ADMIN_SIGNED_UNZIP_CHECK_READ_ONLY=true; no activation performed');
     }
     console.log('PSE_WP_BUILD_AUTH_READONLY=PASS; no build requested');
   } else {
