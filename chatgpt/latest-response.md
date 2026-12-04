@@ -1,33 +1,36 @@
-# PSE.vn — so sánh thời gian các bước PSE với ESC.vn
+# PSE.vn — HDD và công đoạn giải nén production
 
 Date: 2026-12-04 Asia/Ho_Chi_Minh
 Project: pse.vn
 Repository: ngocnhanvo/psevn-actions
 Branch: main
-Status: SAVED — verified historical ESC direct production diagnostics and current ESC WordPress latency
+Status: SAVED — đối chiếu vị trí giải nén từ workflow production, không thay đổi source/deploy
 
 ## Phản hồi gửi người dùng
 
-Tui đã tìm được số đo production thực tế của **ESC.vn** trong log VPS ngày 02/12/2026, đồng thời đối chiếu với báo cáo WordPress ngày 04/12/2026.
+Đúng là **HDD có thể làm chậm việc giải nén và xử lý hàng trăm file nhỏ**, nhưng có một điểm cần phân biệt ở PSE.
 
-## So sánh ESC.vn và PSE.vn
+Quy trình hiện tại là:
 
-| Công đoạn | ESC.vn | PSE.vn |
-|---|---:|---:|
-| Tiếp nhận, xếp hàng và chuẩn bị source | Git/cache **2,6–3,2 giây**; chưa tách riêng thời gian chờ hàng đợi | ~7,9 giây, gồm cả hàng đợi |
-| Preflight và chuẩn bị chạy Astro | **4–5 giây** trước khi gọi Astro CLI | 5,9 giây |
-| Kích hoạt trên hosting | **3–4 giây** | **10,8 giây** |
-| Xác minh production và QA | **~1 giây** cho live smoke | 4,5 giây, gồm cả bước xác minh phát hành |
+VPS Build Hub — build Astro, tạo ZIP
+→ FTPS — chuyển ZIP đến hosting PSE
+→ Hosting PSE.vn — PHP giải nén, khôi phục ảnh và kích hoạt
 
-Các bước không hoàn toàn đồng nhất: ESC dùng pipeline phát hành riêng, còn PSE có thêm các bước xác minh. Bảng này cho biết thời gian quan sát được, không coi mọi chênh lệch là phần có thể loại bỏ.
+Vì vậy, ổ HDD chứa source trên VPS Build Hub **không nhất thiết là ổ đĩa thực hiện giải nén**. Nếu hai môi trường dùng chung máy hoặc chung ổ đĩa thì HDD mới tác động trực tiếp đến cả hai.
 
-Nguồn: [ESC — nhật ký production 35 giây](https://github.com/webnvnesc/vps-buildweb/actions/runs/46830894820) và [ESC — nhật ký production 40 giây](https://github.com/webnvnesc/vps-buildweb/actions/runs/46839917638).
+### Log thực tế của PSE
 
-**Điểm chênh lệch lớn nhất có số liệu trực tiếp là kích hoạt trên hosting:** PSE mất 10,8 giây, ESC chỉ 3–4 giây, tức PSE chậm hơn khoảng 7 giây ở riêng bước này.
+| Thao tác khi kích hoạt | Thời gian |
+|---|---:|
+| Giải nén ZIP | 2,53 giây |
+| Khôi phục ảnh | **4,72 giây** |
+| Khôi phục static files | 0,62 giây |
+| Dọn dẹp | 1,35 giây |
+| **Tổng kích hoạt, gồm các bước khác** | **10,68 giây** |
 
-**Theo số liệu WordPress ESC ngày 04/12**, 17 lượt build thường hợp lệ có trung vị **41,99 giây** và lượt thường mới nhất **44,64 giây**. PSE ở ảnh là **59 giây**, chậm hơn lượt ESC này **14,36 giây**. [ESC WordPress build timing audit](https://github.com/ngocnhanvo/escvn-actions/actions/runs/47257209428).
+Như vậy, **khôi phục ảnh đang tốn thời gian hơn giải nén ZIP**. Đây là nơi đáng kiểm tra đầu tiên, đặc biệt khi hosting dùng HDD.
 
-Như vậy ưu tiên tiếp theo ở PSE nên là **khâu kích hoạt trên hosting** (khôi phục ảnh, giải nén ZIP) và đo chính xác độ trễ queue/QA. Tui chưa thay đổi code hoặc chạy build mới để lấy số liệu này; đây là đối chiếu log đã có.
+Tui chưa có số liệu `iowait` hoặc thông tin ổ đĩa thực tế của hosting đích, nên chưa thể kết luận HDD là nguyên nhân chính. Muốn giảm thời gian mà không ảnh hưởng an toàn deploy, cần xác minh hai môi trường có dùng chung ổ đĩa không và đo I/O trong lúc kích hoạt.
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
