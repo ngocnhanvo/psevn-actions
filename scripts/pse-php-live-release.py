@@ -21,7 +21,7 @@ SOURCE = Path("source-php")
 # signed Delta ZIP PHP contracts or the redirect log endpoint; all other
 # authorized releases stay unchanged.
 RELEASE_SCOPE = os.environ.get("PSE_PHP_RELEASE_SCOPE", "full")
-if RELEASE_SCOPE not in ("full", "delta", "redirect", "page-shortcut", "joomla-source-title", "multilingual-admin", "rest-perf", "build-status", "seo", "category-registry", "product-category-logs", "product-logs"):
+if RELEASE_SCOPE not in ("full", "delta", "redirect", "page-snapshot", "page-shortcut", "joomla-source-title", "multilingual-admin", "rest-perf", "build-status", "seo", "category-registry", "product-category-logs", "product-logs"):
     raise ValueError("Unsupported PSE PHP release scope")
 ALL_FILES = (
     "esc-tool/image.php",
@@ -55,6 +55,10 @@ ALL_FILES = (
 )
 DELTA_FILES = ("pse-image-delta.php", "pse-unzip.php")
 REDIRECT_FILES = ("wp-content/plugins/github-trigger/redirects/endpoint.php",)
+PAGE_SNAPSHOT_FILES = (
+    "wp-content/mu-plugins/disable-plugins-for-api.php",
+    "wp-content/plugins/github-trigger/pages/endpoint.php",
+)
 PAGE_SHORTCUT_FILES = ("wp-content/mu-plugins/esc-visual-builder-page-shortcut.php",)
 JOOMLA_SOURCE_TITLE_FILES = ("wp-content/mu-plugins/pse-legacy-article-seo-rest.php",)
 MULTILINGUAL_ADMIN_FILES = ("wp-content/mu-plugins/esc-multilingual-admin.php",)
@@ -76,6 +80,7 @@ BUILD_STATUS_FILES = (
 SEO_FILES = ("wp-content/mu-plugins/esc-seo-files.php",)
 FILES = (DELTA_FILES if RELEASE_SCOPE == "delta" else
          REDIRECT_FILES if RELEASE_SCOPE == "redirect" else
+         PAGE_SNAPSHOT_FILES if RELEASE_SCOPE == "page-snapshot" else
          PAGE_SHORTCUT_FILES if RELEASE_SCOPE == "page-shortcut" else
          JOOMLA_SOURCE_TITLE_FILES if RELEASE_SCOPE == "joomla-source-title" else
          MULTILINGUAL_ADMIN_FILES if RELEASE_SCOPE == "multilingual-admin" else
@@ -103,7 +108,7 @@ for line in env.splitlines():
 base=urlsplit(vals.get("WC_URL",""))
 assert base.scheme=="https" and base.hostname and base.port in (None,443) and base.path in ("","/")
 assert not base.query and not base.fragment and not base.username and not base.password
-if RELEASE_SCOPE in ("category-registry", "product-category-logs", "product-logs") and base.hostname != "admin.pse.vn":
+if RELEASE_SCOPE in ("category-registry", "product-category-logs", "product-logs", "page-snapshot") and base.hostname != "admin.pse.vn":
     raise ValueError("PSE WordPress production origin does not match admin.pse.vn")
 root=f"/domains/{base.hostname}/public_html"
 for name in FILES:
