@@ -62,6 +62,9 @@ jobs:
           php -l source-php/wp-content/mu-plugins/pse-post-routing-defaults.php
           php -l source-php/wp-content/mu-plugins/pse-published-post-search.php
           php source-php/wp-content/mu-plugins/tests/pse-rest-perf-timing.php
+          php -l source-php/wp-content/mu-plugins/disable-plugins-for-api.php
+          php source-php/tests/pse-content-rest-pending-build-regression.php
+          php source-php/wp-content/mu-plugins/tests/api-production-plugin-slimming.php
           php -l source-php/wp-content/mu-plugins/pse-public-contact-form-id.php
           php -l source-php/wp-content/mu-plugins/esc-native-page-cssmore-editor.php
           php -l source-php/wp-content/mu-plugins/esc-visual-builder-page-shortcut.php
@@ -149,6 +152,15 @@ jobs:
               fi
               export PSE_PHP_RELEASE_SCOPE=rest-perf
               echo "PSE_PHP_RELEASE_SCOPE=rest-perf source_verified=true files=1"
+            elif [[ "$request" =~ ^PSE_CATEGORY_REGISTRY_RELEASE_SHA=([0-9a-f]{40})$ ]]; then
+              expected_sha="${BASH_REMATCH[1]}"
+              actual_sha="$(git -C source-php rev-parse HEAD)"
+              if [[ "$expected_sha" != "$actual_sha" ]]; then
+                echo "::error::Category registry PHP release source SHA mismatch"
+                exit 1
+              fi
+              export PSE_PHP_RELEASE_SCOPE=category-registry
+              echo "PSE_PHP_RELEASE_SCOPE=category-registry source_verified=true files=1"
             elif [[ "$request" =~ ^PSE_SEO_RELEASE_SHA=([0-9a-f]{40})$ ]]; then
               expected_sha="${BASH_REMATCH[1]}"
               actual_sha="$(git -C source-php rev-parse HEAD)"
