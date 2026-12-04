@@ -216,6 +216,28 @@ try {
   }
   console.log('PSE_WP_PENDING_CHANGE_COUNT=' + state.pending);
   if (process.env.PSE_WP_STATUS_ONLY === 'true') {
+    // Read Site Health's core PHP server clock from an existing authenticated
+    // WordPress screen. This performs no state changes, exposes no credentials
+    // and avoids deploying a temporary public clock/debug endpoint.
+    if (process.env.PSE_WP_CHECK_SERVER_TIME === 'true') {
+      await gotoAdminWithRetry(`${origin}/wp-admin/site-health.php?tab=debug`, 'site-health-clock');
+      if (!(await visible(page.locator('#adminmenu')))) {
+        throw new Error('Protected Site Health clock screen is not authenticated');
+      }
+      const rows = await page.locator('#health-check-accordion-block-wp-server tr').allTextContents();
+      const isoTimes = rows
+        .map(row => row.match(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})\b/))
+        .filter(Boolean)
+        .map(match => Date.parse(match[0]));
+      if (isoTimes.length >= 2 && isoTimes.every(Number.isFinite)) {
+        const skew = isoTimes.map(stamp => Math.round((stamp - Date.now()) / 1000));
+        console.log('PSE_WP_PHP_CURRENT_SKEW_SECONDS=' + skew[0]);
+        console.log('PSE_WP_PHP_REQUEST_SKEW_SECONDS=' + skew[skew.length - 1]);
+        console.log('PSE_WP_SITE_HEALTH_CLOCK=PASS; read_only=true');
+      } else {
+        console.log('PSE_WP_SITE_HEALTH_CLOCK=UNAVAILABLE; no public PHP diagnostics added');
+      }
+    }
     console.log('PSE_WP_BUILD_AUTH_READONLY=PASS; no build requested');
   } else {
   // Explicit one-shot owner approval flows only through this WordPress/PHP
