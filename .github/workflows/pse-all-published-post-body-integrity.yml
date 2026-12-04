@@ -27,6 +27,8 @@ jobs:
         if: always()
         with:
           name: pse-published-native-content-integrity
-          path: artifacts/pse-native-body-integrity/report.json
+          path: |
+            artifacts/pse-native-body-integrity/report.json
+            artifacts/pse-image-url-formats/report.json
           retention-days: 30
           if-no-files-found: warn
