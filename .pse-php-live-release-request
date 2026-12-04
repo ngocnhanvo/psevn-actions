@@ -14,3 +14,6 @@ PSE_PRODUCT_CATEGORY_LOG_RELEASE_SHA=5537593c8e7e8ac1a06faf902ef9336aa92e63ae
 
 2026-12-04: scoped product log fast path release; preserve WooCommerce on changes and paged API contract; no Astro build.
 PSE_PRODUCT_LOG_RELEASE_SHA=aefee3b96aaf0d2e49f8f852e87faf4499fbbc04
+
+2026-12-04: replay scoped Product Logs PHP release with validated YAML; same approved PHP SHA. No Astro build.
+PSE_PRODUCT_LOG_RELEASE_SHA=aefee3b96aaf0d2e49f8f852e87faf4499fbbc04
