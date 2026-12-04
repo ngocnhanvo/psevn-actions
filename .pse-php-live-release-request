@@ -1,4 +1,6 @@
-PSE owner-approved SEO domain migration PHP-only release, 2026-12-03.
-Fix the backup baseline in WordPress SEO Files so the editor can save a sitemap moved from the previous frontend host to the new canonical frontend host with all paths preserved.
-Release exactly wp-content/mu-plugins/esc-seo-files.php and verify FTPS SHA; no Astro build.
-PSE_SEO_RELEASE_SHA=b56cde19f7bec4d0554ec5b85426bb7ef8864733
+PSE WordPress public category-registry bootstrap optimization, 2026-12-04.
+Scope: only wp-content/mu-plugins/disable-plugins-for-api.php
+Production CMS origin: https://admin.pse.vn
+Require PHP syntax and category/SEO/write regression tests before release.
+Deploy verified FTPS with rollback, without Astro build.
+PSE_CATEGORY_REGISTRY_RELEASE_SHA=874ab6c430b91229fc3c93e191d762efadd4e714
