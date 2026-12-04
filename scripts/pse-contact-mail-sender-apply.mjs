@@ -48,7 +48,7 @@ try {
   const expectedNames=Object.keys(old);
   const observed={};
   for (const name of expectedNames) {
-    const field=page.locator('textarea[name="'+name+'"]');
+    const field=page.locator('[name="'+name+'"]');
     if (await field.count()!==1) throw Error('CF7 sender field missing/ambiguous: '+name);
     observed[name]=await field.inputValue();
     if (observed[name]!==old[name] && observed[name]!==target) throw Error('Unexpected preexisting sender at '+name);
@@ -62,7 +62,7 @@ try {
   if (expectedNames.every(name=>observed[name]===target)) {
     console.log('PSE_CF7_SENDER_ALREADY_CORRECT form=49442 both=wordpress@pse.vn');
   } else {
-    for (const name of expectedNames) await page.locator('textarea[name="'+name+'"]').fill(target);
+    for (const name of expectedNames) await page.locator('[name="'+name+'"]').fill(target);
     const save=page.locator('#wpcf7-save, input[name="wpcf7-save"], button[name="wpcf7-save"]').first();
     if (!await save.count()) throw Error('Contact Form 7 save button not found');
     await save.click({timeout:30000});
@@ -70,7 +70,7 @@ try {
   }
   await visit(editPath);
   for (const name of expectedNames) {
-    const value=await page.locator('textarea[name="'+name+'"]').inputValue();
+    const value=await page.locator('[name="'+name+'"]').inputValue();
     if (value !== target) throw Error('Persisted sender mismatch for '+name);
   }
   const after=await page.locator('input[name="wpcf7-mail[recipient]"]').count()
