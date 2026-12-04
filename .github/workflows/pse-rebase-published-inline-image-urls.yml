@@ -1,4 +1,4 @@
-name: PSE normalize published inline upload image URLs (NO BUILD)
+name: PSE normalize published article links and image URLs (NO BUILD)
 on:
   push:
     branches: [main]
