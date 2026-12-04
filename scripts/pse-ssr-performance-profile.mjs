@@ -26,6 +26,8 @@ const endpoints=[
   // Keep content for existing body-image/PDF fallback, _links for REST embedding,
   // and _embedded for featured media. This is a read-only comparison, not a release.
   ['WP full category posts projected',mk(wp,'/wp-json/wp/v2/posts?status=publish&orderby=date&order=desc&per_page=12&page=1&_embed=wp%3Afeaturedmedia&pse_category_slug=tin-tong-hop&pse_perf=1&_fields=id,slug,date,date_gmt,title,content,acf,yoast_head_json,categories_detail,pse_joomla_source_title,_links,_embedded'),true],
+  // Measure the cost of native REST embedding separately; do not change public cards.
+  ['WP full category posts without embed',mk(wp,'/wp-json/wp/v2/posts?status=publish&orderby=date&order=desc&per_page=12&page=1&pse_category_slug=tin-tong-hop&pse_perf=1'),true],
   ['WP category registry',mk(wp,'/wp-json/wp/v2/categories?per_page=100&page=1&hide_empty=false&_fields=id,name,slug,parent&pse_perf=1'),true],
   ['WP selected category',mk(wp,'/wp-json/wp/v2/categories?slug=tin-tong-hop&_fields=id,name,slug,parent,description,yoast_head_json&pse_perf=1'),true],
   ['WP post search',mk(wp,'/wp-json/pse/v1/post-search?q=phu%20my&page=1&per_page=12&pse_perf=1'),true],
