@@ -1,60 +1,37 @@
-# PSE.vn — đồng bộ cơ chế VPS Direct Build theo ESC, checkpoint 04/12/2026
+# PSE.vn — điều tra Product Categories
 
-Date: 2026-12-04 Asia/Ho_Chi_Minh
+Ngày: 2026-12-04 (Asia/Ho_Chi_Minh)
 Project: pse.vn
 Repository: ngocnhanvo/psevn-actions
 Branch: main
-Source Astro: c7e1d3d5410ebf213617a9b14e30e7d07c899fae
-Hub controller: ad96c7ba647fa81b36ff9230bf840a4cf1812b20
-Status: PARTIAL — reused SHA-pinned controller PASS, complete pipeline parity not yet validated
+Status: PARTIAL — Đã định vị độ trễ WordPress nhưng chưa đo riêng PHP bootstrap giai đoạn nào
 
 ## Phản hồi gửi người dùng
 
-## Đã xác định phần cần đồng bộ với ESC
+## Kết quả điều tra Product Categories — PSE.vn
 
-PSE và ESC đã dùng chung VPS Build Hub, cache Node/pnpm và các tối ưu biên dịch Astro. Tuy nhiên, **đường build production chưa giống nhau hoàn toàn**.
+Tui đã kiểm tra trực tiếp source Astro/PHP, cache trên VPS, log ba lượt build và đo các API WordPress ngay từ VPS.
 
-Khác biệt rõ nhất là ESC sử dụng controller đã chuẩn bị sẵn trên VPS, còn PSE vẫn `git fetch` repository `psevn-actions` theo commit cố định ở mỗi lượt build.
-
-Tui đã chuyển PSE sang cơ chế **tái sử dụng controller đã xác minh**, chỉ tải lại khi commit được phê duyệt thay đổi hoặc bản lưu không hợp lệ. Vẫn giữ kiểm tra SHA, khóa build và các bước phát hành an toàn.
-
-## Đã sửa và kiểm thử phần chuẩn bị source
-
-Tui đã cập nhật `webnvnesc/vps-buildweb/main` để PSE tái sử dụng controller đã pin SHA, tương tự cách ESC sử dụng controller có sẵn.
-
-Bộ **12 kiểm thử PSE PASS**, bao gồm bốn trường hợp mới: cache hợp lệ, thay đổi commit, source bị chỉnh sửa và workflow không khớp mã kiểm tra.
-
-[Kiểm thử trên VPS — PASS](https://github.com/webnvnesc/vps-buildweb/actions/runs/47331747209)
-
-Đây là cải tiến ở phần chuẩn bị trước build; chưa có số đo production mới để kết luận tổng thời gian đã ngang ESC.
-
-## Kết quả nghiệm thu production
-
-Tui đã đưa bản tối ưu controller vào VPS và chạy lại PSE qua nút Build Website của WordPress.
-
-**Build, deploy và QA production đều PASS.**
-
-| Chỉ số lượt mới | Kết quả |
+| Kiểm tra | Kết quả |
 |---|---:|
-| Controller đã lưu đúng SHA | HIT |
-| Cài đặt lại dependencies | 0 giây |
-| Biên dịch Astro | 23 giây |
-| Từ lúc source chuẩn bị xong đến khi worker ghi kết quả | 46,7 giây |
-| API ký số WordPress ↔ VPS, một lượt probe | 1,09 giây |
+| Astro Product Categories — ba lượt build | 1,243s / 1,901s / **5,576s** |
+| Số danh mục thực tế | 10 |
+| Danh mục có thay đổi | 0 |
+| Cơ chế cập nhật | **logs + persistent cache**, không tải toàn bộ |
+| API category logs, lần 1 | **2,408s** — HTTP 200, dữ liệu `[]` (2 byte) |
+| API category logs, lần 2 | **2,472s** — HTTP 200, dữ liệu `[]` (2 byte) |
+| API page logs | 2,041s — `[]` |
+| API đầy đủ 10 danh mục | 2,102s — 18,578 byte |
 
-[Build WordPress](https://github.com/ngocnhanvo/psevn-actions/actions/runs/47332165194) · [Nghiệm thu VPS](https://github.com/webnvnesc/vps-buildweb/actions/runs/47332513342)
+**Kết luận:** Nút thắt chính ở **WordPress/PHP xử lý request**, không phải Astro tạo cây danh mục. Ngay cả endpoint không có thay đổi cũng mất khoảng 2,4 giây. Endpoint Product Categories vẫn tải nhóm plugin phục vụ WooCommerce và GitHub Trigger. Mốc 5,576 giây còn chứa phần biến động khi build gọi nhiều API song song; chưa có profiler đủ chi tiết để khẳng định riêng CPU, PHP-FPM hay HDD gây ra phần tăng thêm.
 
-**Điểm quan trọng:** việc bỏ fetch controller khi không đổi commit đã hoạt động, nhưng **chưa chứng minh được tổng thời gian PSE giảm xuống ngang ESC**. Thời gian khởi động/nhận lệnh vẫn biến động, và PSE còn nhiều bước phát hành riêng.
+Cache hiện tại **hợp lệ**, có 10 danh mục và đúng phiên bản; không có lỗi bắt buộc full refresh. Không nên tắt API log hoặc dùng cache vĩnh viễn vì sẽ bỏ sót thay đổi danh mục.
 
-## Những điểm chưa thể coi là giống ESC hoàn toàn
+Tui đã gỡ phép thử HTTP tạm khỏi mã quản lý VPS sau khi đo, giữ chức năng đọc thống kê từ journal. **Không sửa dữ liệu WordPress, không kích hoạt build mới.**
 
-Lượt mới nhất cho thấy từ lúc WordPress báo đã tiếp nhận build đến khi source sẵn sàng mất khoảng **17 giây**. Riêng từ lúc xác minh controller cache HIT đến lúc source sẵn sàng là **3,28 giây**. Vì vậy không thể quy toàn bộ thời gian đầu cho Git hay controller; phần còn lại gồm nhận lệnh, worker và chuẩn bị trước mốc cache, chưa được tách chi tiết.
+Bằng chứng: [Đọc log #47338056185](https://github.com/webnvnesc/vps-buildweb/actions/runs/47338056185) · [Đo trực tiếp #47338234240](https://github.com/webnvnesc/vps-buildweb/actions/runs/47338234240) · [Checkpoint](https://github.com/webnvnesc/vps-buildweb/commit/24a4268046d0c8887c442994781e47a53beb8ac9).
 
-Phần cần xử lý tiếp để đồng bộ sâu hơn là **preflight/luồng chuẩn bị source, đóng gói staging và kích hoạt nội dung trên hosting**. ESC dùng staging hardlink để tiết kiệm sao chép trên VPS; PSE còn phải giữ quy tắc sitemap/ảnh theo WordPress, signed delta, rollback và QA riêng. PSE cũng khôi phục hàng trăm ảnh đã tái sử dụng mỗi lượt, nên không thể lấy thời gian ESC làm cam kết cho PSE.
-
-Tui **chưa chuyển nguyên xi phần đóng gói/khôi phục ảnh** hoặc thay đổi PHP activator khi chưa có phép kiểm thử A/B và kiểm tra an toàn rollback. Đó là phần còn dở, nên chưa báo PSE đã giống ESC hoàn toàn.
-
-Mã đã cập nhật: [Controller cache](https://github.com/webnvnesc/vps-buildweb/commit/d0b71ded0259da43e65f254fbaaeee1ea31e3d38) · [Kiểm thử hồi quy](https://github.com/webnvnesc/vps-buildweb/commit/b3fdf8c5a4d8b75300a3fb50ab2dc8a223367db6).
+Hướng xử lý tiếp là đo chi tiết bootstrap WordPress cho route `get-product-category-logs`, rồi tối ưu đường trả `[]` mà vẫn bảo toàn các trường hợp thay đổi/xóa danh mục và dữ liệu SEO.
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
