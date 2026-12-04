@@ -1,6 +1,5 @@
-2026-12-04: owner-approved one-time WordPress exception for PSE Redirect/Menu prefetch verification.
+2026-12-04: owner-approved same-source warm verification for PSE Redirect/Menu prefetch.
 ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@7dd0d8ebbe86274800b6999b0e2ad579a2805e73
 PHP_SOURCE=ngocnhanvo/psevn-php/master@290ca87918ad47ed8b919c05f5ddb7f37b141acc
-PREVIOUS_BUILD=PASS; warm wp_pages=0.019s; wp_redirects=0.671s; wp_menus_fetch=0.902s; production QA PASS.
-PURPOSE=verify compile-prefetch reuse for unchanged Redirect snapshot and Menu logs; preserve existing cache and fallback behavior.
-RETRY=previous request stopped before build with NO_PENDING_CHANGES because the owner-approved exception marker was not recognized.
+PREVIOUS_BUILD=PASS; first build consumed 6 prefetches; wp_pages=0.017s; wp_redirects=0.022s; wp_menus_fetch=0.003s; production QA PASS.
+PURPOSE=measure identical-source warm Tailwind/cache timing after the one-time source-change miss.
