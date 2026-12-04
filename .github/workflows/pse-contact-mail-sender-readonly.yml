@@ -1,4 +1,4 @@
-name: PSE contact email sender settings audit (READ ONLY)
+name: PSE contact sender and SMTP diagnostic (READ ONLY)
 on:
   push:
     branches: [main]
