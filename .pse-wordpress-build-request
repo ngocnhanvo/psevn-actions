@@ -7,3 +7,7 @@ Previous run 47332037555 terminated NO_PENDING_CHANGES, NO production deploy. Th
 2026-12-04 performance verification after direct bootstrap + image hardlink + activation hardlink.
 Astro master=680f837b72cd17018144b952fea401f92c73ffea
 PHP master=5b67453cc897289ec9c592514d0087b38de43455
+
+2026-12-04 stable Tailwind cache-key verification.
+Astro master=e68adad6f749d0737ca15bb7355dc7c1bd93de30
+Expected: first build cold once for cache schema v2; later unrelated commits preserve cache identity.
