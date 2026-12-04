@@ -61,7 +61,7 @@ def file_present(ftp: ftplib.FTP_TLS, name: str) -> bool:
 
 
 def http_denies_env(frontend: str, *, post_activation: bool = False) -> bool:
-    """Require a direct 403/404. Retry only short-lived hosting 5xx after activation.
+    """Require a direct 403/404. Retry transient upstream faults in both phases.
 
     Never read response bytes, follow redirects, or accept HTTP 200. The new
     runtime .env is rolled back by main() if the guard remains unavailable.
@@ -71,7 +71,7 @@ def http_denies_env(frontend: str, *, post_activation: bool = False) -> bool:
             return None
 
     opener = build_opener(NoRedirect())
-    attempts = 6 if post_activation else 1
+    attempts = 6 if post_activation else 4
     for attempt in range(1, attempts + 1):
         url = "https://" + frontend + "/.env?__pse_guard=" + secrets.token_hex(8)
         request = Request(url, headers={"Cache-Control": "no-store"}, method="GET")
@@ -89,7 +89,7 @@ def http_denies_env(frontend: str, *, post_activation: bool = False) -> bool:
             return True
         # Redirects and HTTP 200 immediately fail closed. Only temporary
         # upstream errors are eligible for a bounded health retry.
-        if not post_activation or status not in (0, 429, 500, 502, 503, 504):
+        if status not in (0, 429, 500, 502, 503, 504):
             return False
         if attempt < attempts:
             time.sleep(2 * attempt)
