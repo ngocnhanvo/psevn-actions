@@ -89,6 +89,9 @@ jobs:
           ! grep -Eqi 'nghiencuukhoahoc|EduResearch Hub' source-php/wp-content/mu-plugins/esc-seo-files.php
           php -l source-php/wp-content/plugins/github-trigger/tests/build-status-regression.php
           php source-php/wp-content/plugins/github-trigger/tests/build-status-regression.php
+          php -l source-php/wp-content/mu-plugins/pse-buildhub-direct.php
+          php -l source-php/tests/pse-direct-bridge.test.php
+          php source-php/tests/pse-direct-bridge.test.php
           test "$(cat source-php/pse-unzip-v2.ready)" = 'PSE_ASTRO_UNZIP_PROTOCOL=2'
           python3 -m py_compile scripts/pse-php-live-release.py
           python3 -m py_compile scripts/pse-product-log-probe.py
@@ -225,7 +228,7 @@ jobs:
                 exit 1
               fi
               export PSE_PHP_RELEASE_SCOPE=build-status
-              echo "PSE_PHP_RELEASE_SCOPE=build-status source_verified=true files=2"
+              echo "PSE_PHP_RELEASE_SCOPE=build-status source_verified=true files=3"
             fi
           fi
           python3 scripts/pse-php-live-release.py
