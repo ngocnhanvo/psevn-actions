@@ -1,2 +1,3 @@
 2026-12-04: diagnose source of PSE deploy protocol-v2 HMAC 403 via FTPS protected WP config; read-only, print booleans only, no prod writes.
 2026-12-04: follow-up check live pse-unzip.php checksum parity and HTTP Date skew after 403 despite matching signing secret; read-only.
+2026-12-04: inspect masked count and order of WordPress VCS_GH_ACTIONS_TOKEN literal definitions after authenticated hmac-mismatch; never disclose credential.
