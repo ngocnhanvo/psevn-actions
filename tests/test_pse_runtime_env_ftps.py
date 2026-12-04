@@ -159,5 +159,69 @@ class GuardedEnvTest(unittest.TestCase):
         self.assertEqual(ftp.files[self.root + "/.env"], self.expected_bytes)
 
 
+    def test_preflight_retries_transient_http_only_and_never_accepts_503(self):
+        from urllib.error import HTTPError, URLError
+
+        class SafeResponse:
+            status = 200
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self, *args): raise AssertionError("HTTP body must never be read")
+
+        class FakeOpener:
+            def __init__(self, statuses):
+                self.statuses = list(statuses)
+                self.calls = 0
+            def open(self, request, timeout):
+                self.calls += 1
+                self.assert_request(request)
+                status = self.statuses.pop(0)
+                if status == 0:
+                    raise URLError("temporary networking issue")
+                if status >= 300:
+                    raise HTTPError(request.full_url, status, "synthetic", {}, None)
+                return SafeResponse()
+            @staticmethod
+            def assert_request(req):
+                assert req.get_method() == "GET"
+                assert req.full_url.startswith("https://pse.vn/.env?__pse_guard=")
+
+        cases = [
+            ([503, 404], True, 2, [2]),
+            ([503, 503, 503, 503], False, 4, [2, 4, 6]),
+            ([0, 403], True, 2, [2]),
+            ([500, 200], False, 2, [2]),
+            ([302], False, 1, []),
+            ([200], False, 1, []),
+            ([404], True, 1, []),
+        ]
+        for statuses, expected, attempts, waits in cases:
+            with self.subTest(statuses=statuses):
+                opener = FakeOpener(statuses)
+                with patch.object(runtime, "build_opener", return_value=opener), \
+                     patch.object(runtime.time, "sleep") as sleep:
+                    self.assertEqual(runtime.http_denies_env("pse.vn"), expected)
+                self.assertEqual(opener.calls, attempts)
+                self.assertEqual([call.args[0] for call in sleep.call_args_list], waits)
+
+    def test_post_activation_keeps_six_bounded_probes(self):
+        from urllib.error import HTTPError
+
+        class FakeOpener:
+            calls = 0
+            def open(self, request, timeout):
+                self.calls += 1
+                code = 404 if self.calls == 6 else 503
+                raise HTTPError(request.full_url, code, "synthetic", {}, None)
+
+        opener = FakeOpener()
+        with patch.object(runtime, "build_opener", return_value=opener), \
+             patch.object(runtime.time, "sleep") as sleep:
+            self.assertTrue(runtime.http_denies_env("pse.vn", post_activation=True))
+        self.assertEqual(opener.calls, 6)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [2, 4, 6, 8, 10])
+
+
+
 if __name__ == "__main__":
     unittest.main()
