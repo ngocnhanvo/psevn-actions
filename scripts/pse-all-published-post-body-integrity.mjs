@@ -8,9 +8,17 @@ if(process.env.GITHUB_REPOSITORY!=="ngocnhanvo/psevn-actions"||
 const legacy=JSON.parse(await readFile("docs/pse-legacy-migration-state.json","utf8"));
 if(legacy.schema!=="pse-legacy-article-migration-v1"||!legacy.backup_verified)
  throw Error("Source manifest/provenance unknown");
-// This read-only audit uses the approved PSE CMS endpoint rather than ENV_FILE's
-// frontend WC_URL, which may change when the public domain is migrated.
-const cms="https://admin-pse.webnvn.com";
+// Read the current PSE CMS endpoint, not the migrated public frontend hostname.
+// This audit is GET-only and validates the PSE Post inventory before claiming coverage.
+const env=String(process.env.ENV_FILE||"").split(/\r?\n/).map(s=>s.trim().replace(/^export\s+/,""));
+const origins=env.filter(s=>s.startsWith("WC_URL="));
+if(origins.length!==1)throw Error("Missing unique PSE WordPress WC_URL");
+const wpUrl=new URL(origins[0].slice(7).replace(/^['"]|['"]$/g,""));
+if(wpUrl.protocol!=="https:"||wpUrl.username||wpUrl.password||wpUrl.port||
+   !["","/"].includes(wpUrl.pathname)||wpUrl.search||wpUrl.hash)
+  throw Error("Unsafe configured PSE WordPress origin");
+const cms=wpUrl.origin;
+console.log("PSE_IMAGE_AUDIT_CMS_HOST="+wpUrl.hostname);
 const base=cms+"/wp-json/wp/v2/posts?status=publish&per_page=100&_fields=id,slug,status,title,content,acf,categories,featured_media,modified";
 async function getPage(page){
  for(let attempt=0;attempt<2;attempt++){
