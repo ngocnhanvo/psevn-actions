@@ -44,7 +44,11 @@ try{
    const mailFields=list.filter(x=>/(?:wpcf7-mail|wpcf7-mail-2|mail.*(?:subject|sender|recipient|additional_headers))/i.test(x.name+' '+x.id));
    return mailFields.map(x=>({field:x.name||x.id,content:x.value.slice(0,1500)}));
   });
-  console.log('PSE_CONTACT_CF7_MAIL='+JSON.stringify({http,formId:id,mailFields:forms}));
+  const cf7Status=await page.evaluate(()=>({
+  mail2Checked:[...document.querySelectorAll('input[type="checkbox"]')].filter(e=>/mail.?2|active/i.test((e.name||'')+' '+(e.id||''))).map(e=>({field:e.name||e.id,checked:e.checked,value:e.value})),
+  heading:document.title
+ }));
+ console.log('PSE_CONTACT_CF7_MAIL='+JSON.stringify({http,formId:id,mailFields:forms.map(f=>({field:f.field,content:/(recipient|sender|additional_headers|subject)/.test(f.field)?f.content:'[omitted]'})),cf7Status}));
  }
  const settingsHttp=await visit('/wp-admin/admin.php?page=wp-mail-smtp&tab=general');
  const smtp=await page.evaluate(()=>{
@@ -55,6 +59,16 @@ try{
    return /from.email|from.name|smtp.*user|smtp.*host|smtp.*port|mailer|smtp.*auth|smtp.*encryption|force.from/i.test(n);
   }).map(el=>({field:el.name||el.id,value:el.type==='checkbox'||el.type==='radio'?(el.checked?String(el.value):''):String(el.value||'').slice(0,220)})).filter(x=>x.value);
  });
- console.log('PSE_CONTACT_SMTP_SETTINGS='+JSON.stringify({http:settingsHttp,fields:smtp}));
+ const diagnostics=await page.evaluate(()=>({
+  title:document.title,
+  headings:[...document.querySelectorAll('h1,h2,h3')].map(e=>e.textContent.trim()).filter(Boolean).slice(0,15),
+  url:location.pathname+location.search,
+  inputNames:[...document.querySelectorAll('input,select')].map(e=>e.name||e.id).filter(Boolean).filter(n=>!/pass|secret|token|key|oauth|client_id/i.test(n)).slice(0,100),
+  notices:[...document.querySelectorAll('.notice,.error')].map(e=>e.textContent.trim().slice(0,180)).slice(0,5)
+ }));
+ console.log('PSE_CONTACT_SMTP_SETTINGS='+JSON.stringify({http:settingsHttp,fields:smtp,diagnostics}));
+ const generalHttp=await visit('/wp-admin/options-general.php');
+ const adminEmail=await page.evaluate(()=>document.querySelector('#new_admin_email')?.value||document.querySelector('#admin_email')?.value||null);
+ console.log('PSE_CONTACT_SITE_ADMIN='+JSON.stringify({http:generalHttp,adminEmail}));
  console.log('PSE_CONTACT_READONLY=PASS no_email_sent=true no_cms_writes=true');
 }finally{await browser.close();}
