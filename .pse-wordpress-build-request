@@ -1,5 +1,5 @@
-Owner-approved PSE frontend domain migration runtime release guard retry on 2026-12-03.
-Previous production run #47097547845 failed only at runtime env post-activation HTTP deny check; Astro build, sitemap, signed FTPS ZIP already passed.
-Pre-release HTTP diagnosis on pse.vn/.env: HTTP 404 (no redirect), FTP target present, all runtime env keys present.
-PSE Actions runtime uploader now records HTTP status and retries only temporary 5xx/timeout with strict fail-closed for 200/redirect, retaining immediate rollback.
-Trigger the SAME existing signed PSE production workflow only. Check exact previous failure, no overlapping run, frontend origin and signed target.
+PSE owner-approved single production build for HDD SSR news I/O optimization, 2026-12-04.
+Astro master source: ffa6eee2012264bcf7dcfc5f0cbcd47f36139936
+Passed offline CI: https://github.com/ngocnhanvo/psevn-actions/actions/runs/47300486866/attempts/2
+Goal: stop parsing unused cms-products.json on WordPress Posts SSR route.
+Keep current authenticated WordPress Build Website -> production VPS worker pipeline; no legacy rollback.
