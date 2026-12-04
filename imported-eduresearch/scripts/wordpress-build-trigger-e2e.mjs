@@ -217,6 +217,25 @@ try {
   }
   console.log('PSE_WP_PENDING_CHANGE_COUNT=' + state.pending);
   if (process.env.PSE_WP_STATUS_ONLY === 'true') {
+    // Validate the live Build Website UI without dispatching a build.
+    // A ready VPS must enable the website control even without GitHub credentials.
+    const configured = await page.evaluate(() => {
+      const value = globalThis.vcsBuild?.build_configured;
+      return value === true || value === '1' || value === 1;
+    });
+    console.log('PSE_WP_WEBSITE_BUILD_CONFIGURED=' + (configured ? 'true' : 'false'));
+    if (!configured) throw new Error('Live WordPress Build Website is not configured for any transport');
+    await gotoAdminWithRetry(BUILD_URL, 'build-website-ui-readonly');
+    if (!(await visible(page.locator('#vcs-force-build')))) {
+      throw new Error('Protected Build Website UI lacks the force-build checkbox');
+    }
+    const forceCheckbox = page.locator('#vcs-force-build');
+    const buildButton = page.locator('#vcs-build-btn-main');
+    if (!(await forceCheckbox.isEnabled())) throw new Error('Force-build control is locked without an active build');
+    await forceCheckbox.check();
+    if (!(await buildButton.isEnabled())) throw new Error('Build button stays locked after selecting force-build');
+    await forceCheckbox.uncheck();
+    console.log('PSE_WP_BUILD_UI_ENABLEMENT=PASS; read_only=true; no_dispatch=true');
     // Read Site Health's core PHP server clock from an existing authenticated
     // WordPress screen. This performs no state changes, exposes no credentials
     // and avoids deploying a temporary public clock/debug endpoint.
