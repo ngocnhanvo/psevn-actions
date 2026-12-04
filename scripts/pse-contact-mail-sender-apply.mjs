@@ -62,9 +62,15 @@ try {
   if (expectedNames.every(name=>observed[name]===target)) {
     console.log('PSE_CF7_SENDER_ALREADY_CORRECT form=49442 both=wordpress@pse.vn');
   } else {
-    const mailTab=page.locator('a[href="#mail-panel"]');
-    if (await mailTab.count() !== 1) throw Error('Mail tab not found');
-    await mailTab.click();
+    const tabs=await page.evaluate(()=>[...document.querySelectorAll('a,button,[role="tab"]')].filter(e=>/mail|thư|email|form/i.test((e.textContent||'').trim())||/mail/i.test(e.getAttribute('href')||'')).map(e=>({tag:e.tagName,text:(e.textContent||'').trim().slice(0,65),href:e.getAttribute('href')||'',id:e.id||''})).slice(0,25));
+    console.log('PSE_CF7_TAB_DISCOVERY='+JSON.stringify(tabs));
+    const mailTab=page.locator('#contact-form-editor-tabs a[href*="mail"], #contact-form-editor-tabs a').filter({hasText:/^(Mail|Thư|Email)$/i}).first();
+    if (await mailTab.count()) await mailTab.click();
+    else {
+      const candidate=page.locator('a[href*="mail-panel"], a[href*="#mail"], [role="tab"]').filter({hasText:/Mail|Thư|Email/i}).first();
+      if (await candidate.count()) await candidate.click();
+      else throw Error('Mail tab not found; see PSE_CF7_TAB_DISCOVERY');
+    }
     for (const name of expectedNames) await page.locator('[name="'+name+'"]').fill(target);
     const save=page.locator('#wpcf7-save, input[name="wpcf7-save"], button[name="wpcf7-save"]').first();
     if (!await save.count()) throw Error('Contact Form 7 save button not found');
