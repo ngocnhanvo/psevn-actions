@@ -64,8 +64,11 @@ jobs:
                   for var in ('VCS_GH_ACTIONS_TOKEN','VCS_GH_TOKEN'):
                       literal=re.findall(r'define\s*\(\s*["\x27]'+var+r'["\x27]\s*,\s*(["\x27])([^\r\n]*?)\1\s*\)',source,re.I)
                       matches=any(v==api_key for _,v in literal)
+                      first_matches=bool(literal) and literal[0][1]==api_key
+                      all_match=bool(literal) and all(v==api_key for _,v in literal)
                       referenced=bool(re.search(r'\b'+var+r'\b',source))
                       print('PSE_KEY_SOURCE file='+name+' name='+var+' referenced='+str(referenced)+' literal='+str(bool(literal))+' equals_source_repo_pat='+str(matches))
+                      print('PSE_KEY_DEFINITIONS file='+name+' name='+var+' literal_count='+str(len(literal))+' first_equals_source_pat='+str(first_matches)+' all_equal='+str(all_match))
               print('PSE_PROTECTED_CONFIG_PARITY_AUDIT=PASS read_only=true')
           finally:
               try:ftp.quit()
