@@ -80,6 +80,7 @@ def http_denies_env(frontend: str, *, post_activation: bool = False) -> bool:
                 status = response.status
         except HTTPError as exc:
             status = exc.code
+            exc.close()  # No response body is read, even for a failed probe.
         except (URLError, OSError):
             status = 0
         print("PSE_RUNTIME_ENV_HTTP_GUARD attempt=" + str(attempt) +
