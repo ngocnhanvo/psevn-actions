@@ -229,7 +229,19 @@ jobs:
           # the Astro Node runtime client tree. Keep one canonical copy.
           # Reproducible staging probes: 39211910217, 39212152303,
           # 39212358489 (CSS/JS/WebP passed), 39212524243 (restored OK).
-          cp -a dist/. deploy/
+          # ESC parity: staging is a disposable tree, so link immutable compiled
+          # files on the SAME filesystem instead of copying image/server bytes
+          # again on HDD. Delta scripts only unlink reused client files; they
+          # never rewrite linked compiled files in-place.
+          # A failed partial link copy must be discarded before safe fallback.
+          if cp -al dist/. deploy/; then
+            echo "PSE_STAGE_TRANSFER=hardlink"
+          else
+            rm -rf deploy
+            mkdir -p deploy
+            cp -a dist/. deploy/
+            echo "PSE_STAGE_TRANSFER=copy-fallback"
+          fi
           test -s deploy/client/index.html
           test -s deploy/server/entry.mjs
           test ! -e deploy/index.html
