@@ -70,6 +70,7 @@ jobs:
       PSE_WP_STATUS_ONLY: 'true'
       PSE_FORCE_BUILD_ONCE: 'false'
       PSE_CHROME_CHANNEL: chrome
+      PSE_WP_CHECK_SERVER_TIME: 'true'
     steps:
       - name: Checkout PSE auth helper
         uses: actions/checkout@v4
