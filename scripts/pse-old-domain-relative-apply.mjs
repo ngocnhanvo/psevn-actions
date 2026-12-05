@@ -172,6 +172,17 @@ try {
     }
     const converted = toRelative(before.content);
     if (converted.replacements !== oldCount || countHost(converted.output) !== 0) {
+      const lower = before.content.toLowerCase();
+      const contexts = [];
+      let from = 0;
+      while (true) {
+        const at = lower.indexOf(LEGACY_HOST, from);
+        if (at < 0) break;
+        contexts.push(before.content.slice(Math.max(0, at - 48), Math.min(before.content.length, at + LEGACY_HOST.length + 96))
+          .replace(/\s+/g, ' '));
+        from = at + LEGACY_HOST.length;
+      }
+      console.log('PSE_RELATIVE_UNCONVERTIBLE=' + JSON.stringify({ id: target.id, contexts }));
       throw new Error('Page has non-convertible legacy hostname form id=' + target.id +
         ' occurrences=' + oldCount + ' convertible=' + converted.replacements);
     }
