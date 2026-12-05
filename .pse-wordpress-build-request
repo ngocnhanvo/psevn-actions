@@ -1,5 +1,6 @@
-2026-12-05: owner-approved one-time WordPress exception for PSE Cart/Checkout SSR performance release.
-ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@a7730e9967fae8bbc7b8702e81d58cde1452444f
-PHP_SOURCE=ngocnhanvo/psevn-php/master@f9bd514c8f2f4271b283340dece720203ca57532
-PHP_RELEASE=PASS; scoped FTPS run 24; CoCart plugin profile regression PASS; readback SHA-256 PASS.
-PURPOSE=release reusable Aqua Cart/Checkout performance optimizations: remove CoCart from SSR critical path, hydrate cart after first render, avoid duplicate product/cache reads and duplicate CoCart GET, and use guarded lean WordPress bootstrap for cart read/mutation routes. Preserve PSE payment/business behavior.
+2026-12-05: owner-approved one-time WordPress exception for PSE Post-detail SSR performance release.
+ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@4544cabb93a0869cc32b70aab04cf7a3e4918174
+PHP_SOURCE=ngocnhanvo/psevn-php/master@a2dc89952be47c893b7f61572657004b732e1b94
+PHP_RELEASE=PASS; scoped FTPS run 25; Post detail projection/profile regressions PASS; both production files readback SHA-256 PASS.
+ASTRO_SOURCE_TESTS=PASS; master isolation run 64; 166 files / 771 tests PASS; Tailwind node:test PASS.
+PURPOSE=reduce article SSR TTFB while preserving current article HTML, SEO/schema, taxonomy and locale: remove related/prev/next from critical path, hydrate prev-next after first render, memory-cache immutable common/Page JSON raw text, and slim exact Post detail WordPress bootstrap. Do not client-render article core content.
