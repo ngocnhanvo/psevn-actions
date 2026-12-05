@@ -1,25 +1,20 @@
 # ChatGPT latest response — PSE
 
-- Thời điểm: 2026-12-05 20:37, Asia/Ho_Chi_Minh
+- Thời điểm: 2026-12-05, Asia/Ho_Chi_Minh
 - Project: pse.vn
-- Task: Tiếp tục công việc tối ưu production sau timeout giao diện ChatGPT
-- Astro production SHA: 3913b83a489c726e890d8c7464aaa0cb86ce658d
-- PHP production SHA: 5ca88c64bd3aea749103f5c56dafee39e611301a
-- Build Hub checkpoint: a87cd897df350cf7d6b56626929bd4ba67a42b5e
-- Clean production trigger: 47524696772
-- Post-completion observer: 47524924558
-- WordPress read-only status QA: 47514706682 attempt 7
-- WordPress displayed duration: 37s
-- Worker best: 31.818s
+- Task: Đánh giá dư địa tối ưu thêm sau mốc 37 giây
 - Status: DONE
 
 ## Nguyên văn phản hồi cuối dự định gửi
 
-Đã tiếp tục và xác minh đến điểm cuối. Lỗi trong ảnh là **timeout gửi phản hồi ChatGPT**, không phải production bị treo.
+Chưa hết đâu. **37 giây là mốc “an toàn + ít complexity”**, chưa phải trần kỹ thuật.
 
-Kết quả cuối vẫn sạch: WordPress readback attempt 7 = **37 giây**, pending = 0, build lock = false; worker best **31,818s**, Astro **16,270s**. Build/deploy/QA đều PASS; homepage 200 ở 4/4 mẫu và `/.env` 404 ở 4/4 mẫu.
+Tui ước còn khoảng **1–3 giây thực tế** có thể lấy thêm:
+- A/B mức nén ZIP thấp hơn: hiện ZIP chỉ ~2 MB nhưng package ~2,1s và extract ~1,9s; đây là ứng viên đáng thử nhất.
+- Chồng thêm một phần source validation/preflight: có thể tiết kiệm khoảng ~1s nhưng cần guard kỹ hơn.
+- Poll WordPress nhanh hơn chỉ làm số trên UI giảm, **không làm worker nhanh hơn**, nên tui không ưu tiên.
 
-HEAD hiện tại vẫn đúng Astro `3913b83…`, PHP `5ca88c64…`, Build Hub checkpoint `a87cd897…`, nên không có thay đổi mới phát sinh sau nghiệm thu. Tui không ép thêm thay đổi chỉ để lấy khoảng 1–2 giây vì phần còn lại sẽ tăng complexity/tải/rủi ro production. **37 giây là mốc acceptance an toàn cuối của scope này; không còn bước dở.**
+Với worker best **31,818s**, mục tiêu hợp lý tiếp theo là **35–36 giây trên WordPress**. Muốn xuống **<34s** thì phải đụng sâu hơn vào compile/I/O/activation, lúc đó lợi ích bắt đầu không tương xứng rủi ro.
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
