@@ -1,6 +1,6 @@
-2026-12-05: owner-approved one-time WordPress exception for PSE article responsive srcset release.
-ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@d848568634db598fc772ebf9c952d2f18a7a24df
+2026-12-05: owner-approved one-time WordPress exception for PSE article image skeleton release.
+ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@052aec55a3f658ff7cbd6f7918deded713007af9
 PHP_SOURCE=ngocnhanvo/psevn-php/master@a2dc89952be47c893b7f61572657004b732e1b94
 PHP_RELEASE=UNCHANGED; no WordPress/PHP source or CMS content write required.
-ASTRO_SOURCE_TESTS=PASS; master isolation run 65; full Vitest and node:test suite PASS.
-PURPOSE=complete responsive article images for migrated src-only WordPress uploads by adding bounded 300/480/640/768/1024/1536/2560 srcset candidates through the existing PSE /api/images resize endpoint; preserve genuine CMS srcset, sizes/loading policy, PDF icons, external images and current article SSR architecture.
+ASTRO_SOURCE_TESTS=PASS; master isolation run 66; full Vitest and node:test suite PASS.
+PURPOSE=add a lightweight reduced-motion-aware skeleton directly on article images while preserving WordPress markup, srcset/sizes/native lazy loading and existing width/height ratios; stop shimmer on cached/load/error states and support Astro client-side navigation.
