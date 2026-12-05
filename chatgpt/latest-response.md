@@ -2,26 +2,30 @@
 
 - Thời điểm: 2026-12-05, Asia/Ho_Chi_Minh
 - Project: pse.vn
-- Task: Đánh giá thêm lợi thế VPS có thể tận dụng
-- Worker best: 31.818s
+- Task: Tận dụng thêm lợi thế VPS trên HDD
+- Astro production SHA: 3913b83a489c726e890d8c7464aaa0cb86ce658d
+- Stable worker refresh: 47529697664
+- Second production trigger: 47529841187
+- Second production observe: 47530070214
+- WordPress read-only status: 47514706682 attempt 9
+- WordPress duration: 39s
+- Worker duration: 32.527s
+- Astro duration: 15.721s
 - Status: DONE
 
 ## Nguyên văn phản hồi cuối dự định gửi
 
-Có, vẫn còn tận dụng được lợi thế VPS. Theo số đo hiện tại, tui xếp như này:
+Đã tận dụng tiếp theo hướng **HDD**, bỏ hẳn giả định SSD.
 
-| Hướng | Lợi dự kiến | Rủi ro |
-|---|---:|---|
-| **Persistent Node compile cache** (`NODE_COMPILE_CACHE`) | ~0,5–2s | Thấp |
-| **tmpfs/RAM cho ZIP + file tạm**; giữ source/hardlink trên HDD | ~0,5–1,5s | Thấp–TB |
-| **Prewarm source/controller trước khi có request build** | ~1–2s | TB |
-| **Systemd CPU/IO weight + page-cache warming** | chủ yếu giảm dao động, có thể ~0,5–2s | TB |
-| **Tái sử dụng kết nối FTPS trong cùng lượt build** | ~0,3–1s | TB |
-| Chuyển build tree/cache sang **SSD/NVMe** nếu VPS có | có thể **3–8s+** | Hạ tầng |
+Giữ lại **persistent Node compile cache** trên VPS: cùng Astro SHA, build-only giảm từ **17s → 14–15s**. Production sạch gần nhất: Astro **15,721s**, worker **32,527s**, WordPress **39s**, deploy/QA PASS. Chưa phá best tổng **37s**, vì tổng còn dao động ở prepared-reuse/activation/trigger.
 
-Hiện worker best là **31,818s**. Nếu 3 hướng đầu A/B tốt, tui nghĩ **28–30s worker / khoảng 33–35s WordPress** vẫn khả thi mà chưa phải phá kiến trúc.
+Tui đã thử rồi bỏ:
+- `/dev/shm` cho Node cache: cold 16s, warm 14s — không hơn disk cache đủ rõ.
+- bỏ Git reset/clean source/controller: guard thực tế phát hiện lifecycle `.cache`/`__pycache__`, lợi nhỏ nên revert sạch.
 
-Cái đáng thử đầu tiên nhất là **Node compile cache**, vì đúng lợi thế persistent VPS, gần như không đụng deploy/security. Sau đó mới thử tmpfs.
+Worker stable đã refresh PASS ở run `47529697664`; QA Build Hub + PSE A/B đều PASS. Checkpoint mới đã ghi tại Build Hub commit `7146ce1a`.
+
+**Bước còn đáng làm tiếp** là overlap/persist `prepared_reuse` để giảm ~2–5s I/O remote, nhưng việc này đổi thứ tự signed release pipeline nên theo rule production cần ông duyệt riêng trước khi tui viết.
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
