@@ -1,6 +1,6 @@
-2026-12-05: owner-approved one-time WordPress exception for PSE article image skeleton release.
-ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@052aec55a3f658ff7cbd6f7918deded713007af9
+2026-12-05: owner-approved one-time WordPress exception for PSE article image skeleton hold-space release.
+ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@37e9686324bea4287d24900ef22527eaa58c4dbc
 PHP_SOURCE=ngocnhanvo/psevn-php/master@a2dc89952be47c893b7f61572657004b732e1b94
 PHP_RELEASE=UNCHANGED; no WordPress/PHP source or CMS content write required.
-ASTRO_SOURCE_TESTS=PASS; master isolation run 66; full Vitest and node:test suite PASS.
-PURPOSE=add a lightweight reduced-motion-aware skeleton directly on article images while preserving WordPress markup, srcset/sizes/native lazy loading and existing width/height ratios; stop shimmer on cached/load/error states and support Astro client-side navigation.
+ASTRO_SOURCE_TESTS=PASS; master isolation run 68; full Vitest and node:test suite PASS.
+PURPOSE=show a lightweight reduced-motion-aware loading skeleton on article images, reserve exact intrinsic ratio when width/height exist, and reserve a temporary 16:9 box only for migrated dimensionless images; preserve srcset/sizes/native lazy loading, WordPress markup, PDF icons, external images and real image ratio after load.
