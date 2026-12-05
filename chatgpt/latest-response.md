@@ -2,25 +2,30 @@
 
 - Thời điểm: 2026-12-05, Asia/Ho_Chi_Minh
 - Project: pse.vn
-- Task: Đối chiếu khả năng dùng chung tối ưu VPS với ESC
-- ESC recent production Astro build: 26s / 29s
+- Task: Giải thích khả năng dùng chung NODE_COMPILE_CACHE trên Build Hub
 - Status: DONE
 
 ## Nguyên văn phản hồi cuối dự định gửi
 
-Không hoàn toàn dùng chung đâu ông.
+Được ông. `NODE_COMPILE_CACHE` **không phải package phải cài riêng**; Node 24 đã có sẵn, Build Hub chỉ cần bật biến môi trường.
 
-Phần **đã dùng chung cho mọi site trên VPS** gồm: persistent source, `node_modules`, pnpm store, Astro `.cache`, Node/pnpm toolchain, SSD-class filesystem và Build Hub `site-build.sh`. ESC, Aqua, Marine Aqua, Template, PSE đều hưởng các lợi thế nền này.
+Cách đúng nếu dùng chung là:
 
-Nhưng các tối ưu mới nhất của PSE vẫn đang **scope riêng PSE**:
-- `NODE_COMPILE_CACHE`: code hiện chỉ bật khi `SITE_ID=pse` → ESC **chưa dùng**.
-- Astro `concurrency=3`: chỉ nhánh PSE trong Build Hub; ESC hiện vẫn hard-code **concurrency=2** trong `escvn-astro/astro.config.mjs`.
-- PSE package/FTPS overlap + prepared-reuse/activation: nằm trong executor riêng của PSE → ESC **không hưởng**.
-- ESC đã có tối ưu riêng: direct Astro CLI, Tailwind transform cache, global PostCSS cache và compile prefetch.
+```
+~/esc-build-hub/sites/esc/node-compile-cache
+~/esc-build-hub/sites/pse/node-compile-cache
+~/esc-build-hub/sites/aquathanhxuan/node-compile-cache
+...
+```
 
-Hai production run ESC gần nhất tui kiểm tra có Astro build **26s** và **29s**, trong khi PSE hiện khoảng **15,8s**. Vì cùng VPS 6 vCPU/SSD-class, **Node compile cache + A/B concurrency 3/4 rất đáng thử cho ESC**, nhưng phải benchmark riêng, không copy mù từ PSE.
+Tức là **cùng một cơ chế**, nhưng cache **tách theo từng site** để không trộn module graph giữa các dự án.
 
-Nếu muốn tui thực sự triển khai sang ESC, theo rule project ông chỉ cần xác nhận rõ: **“chuyển sang dự án ESC và triển khai tối ưu VPS”**.
+Hiện `site-build.sh` đã có hạ tầng gần đủ rồi, chỉ đang gate:
+`SITE_ID=pse && PSE_NODE_COMPILE_CACHE_ENABLED=true`.
+
+Có thể refactor thành tính năng chung kiểu `NODE_COMPILE_CACHE_ENABLED=true` cho mọi Astro site trên VPS. Cái này tui đánh giá **nên làm chung ở Build Hub**, vì không cần sửa từng project Astro.
+
+Riêng hiệu quả vẫn nên đo từng site: PSE đã chứng minh có lợi; ESC/Aqua có thể lời khác nhau tùy module graph. Nhưng về **kiến trúc và độ an toàn thì dùng chung được**.
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
