@@ -1,6 +1,6 @@
-2026-12-05: owner-approved one-time production acceptance after PSE Build Hub source-ref fast path and local package/FTPS-check overlap.
-ASTRO_SHA=ae9a3ab11ea69be044565e135a0d62370ddbd789
+2026-12-05: clean warm production acceptance after source-ref fast path and package/FTPS-check overlap; no observer during build.
+ASTRO_SHA=3913b83a489c726e890d8c7464aaa0cb86ce658d
 PHP_SHA=5ca88c64bd3aea749103f5c56dafee39e611301a
 CONTROLLER_SHA=f754b08fd39b4595672c783d1df46a53e2fb4b6f
-BUILDHUB_CONTROLLER_SHA=9f576a245b88789f2aadc4d881d2cdbbbba51831
-PURPOSE=approved one-time build performance optimization acceptance; all signed source, runtime-env, rollback, provenance and production QA guards remain mandatory.
+BUILDHUB_CONTROLLER_SHA=d7f60692d040592671be5ea571b561799fb083cf
+PURPOSE=owner-approved clean warm build performance acceptance after verified low-risk pipeline optimizations; all signed source, runtime-env, rollback, provenance and production QA guards remain mandatory.
