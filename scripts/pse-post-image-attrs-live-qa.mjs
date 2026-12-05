@@ -21,6 +21,10 @@ const cases=[
   {
     slug:'tang-10-dat-giai-nhat-pvfcco-se-voi-chien-dich-xanh-sach-dep-nam-2012',
     first:'lazy'
+  },
+  {
+    slug:'phu-my-dong-nam-bo-mot-ngay-thu-bay-day-y-nghia',
+    first:'any'
   }
 ];
 
@@ -32,6 +36,7 @@ try{
     if(response?.status()!==200) throw Error('Article HTTP '+response?.status()+' '+item.slug);
     const images=await page.locator('#article-content img').evaluateAll(nodes=>nodes.map(img=>({
       src:img.getAttribute('src')||'',
+      srcset:img.getAttribute('srcset')||'',
       sizes:img.getAttribute('sizes')||'',
       loading:img.getAttribute('loading')||'',
       width:img.getAttribute('width')||'',
@@ -41,12 +46,14 @@ try{
       !(Number.parseInt(x.width,10)>0&&Number.parseInt(x.width,10)<=96)));
     if(images.length<1) throw Error('No eligible article images '+item.slug);
     if(images.some(x=>!x.sizes)) throw Error('Missing sizes '+item.slug);
+    if(images.some(x=>!x.srcset)) throw Error('Missing srcset '+item.slug);
+    if(images.some(x=>!x.srcset.includes('/api/images/'))) throw Error('Unexpected srcset origin '+item.slug);
     if(item.first==='protected' && images[0].loading==='lazy') throw Error('Near-top first image was lazied '+item.slug);
     if(item.first==='lazy' && images[0].loading!=='lazy') throw Error('Below-fold first image is not lazy '+item.slug);
-    if(images.slice(1).some(x=>x.loading!=='lazy')) throw Error('Later article image is not lazy '+item.slug);
+    if(item.first!=='any' && images.slice(1).some(x=>x.loading!=='lazy')) throw Error('Later article image is not lazy '+item.slug);
     console.log('PSE_POST_IMAGE_POLICY_LIVE_PASS='+JSON.stringify({
       slug:item.slug,firstPolicy:item.first,firstLoading:images[0].loading||'',images:images.length,
-      firstSizes:images[0].sizes
+      firstSizes:images[0].sizes,firstSrcset:images[0].srcset
     }));
   }
   console.log('PSE_POST_IMAGE_POLICY_LIVE_QA=PASS');
