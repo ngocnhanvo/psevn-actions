@@ -1,5 +1,6 @@
-2026-12-05: final production acceptance after parallel live QA and exact signed-callback duration freeze.
+2026-12-05: retry production acceptance with bounded live-QA concurrency after transient HTTPError.
 ASTRO_SHA=ae9a3ab11ea69be044565e135a0d62370ddbd789
 PHP_SHA=fe3043bbc7b47b9fcd26810cef3a9f5f62cef430
 CONTROLLER_SHA=503ef2e77ba5538a9dbb4f2f8ff1aeb59ed29c3c
-PURPOSE=verify actual production build speed and WordPress exact duration without 5-second polling inflation.
+BUILDHUB_QA=1e896fdfa03e8d40dcb9cfd70c1964c062ca5c2d
+PURPOSE=verify production speed and exact WordPress duration with live concurrency capped at prior-safe request pressure.
