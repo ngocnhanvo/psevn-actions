@@ -1,46 +1,32 @@
 # ChatGPT latest response — PSE
 
-- Thời điểm: 2026-12-05, Asia/Ho_Chi_Minh
+- Thời điểm: 2026-12-05 19:30, Asia/Ho_Chi_Minh
 - Project: pse.vn
-- Task: Triển khai tối ưu tốc độ build theo đối chiếu Aqua Thanh Xuân
+- Task: Tiếp tục tối ưu lượt build production 46s đến khi hoàn tất
 - Astro production SHA: ae9a3ab11ea69be044565e135a0d62370ddbd789
-- PHP production SHA: 3a12206257f211ee9c361526782e19d460f35518
-- Release controller SHA: 4199f8c0009641bbefc0305becedd87611d7f266
-- Build Hub registry pin: 8edfb2901e1f784b5b047fb77ad9d8694e560f8c
+- PHP production SHA: 5ca88c64bd3aea749103f5c56dafee39e611301a
+- Release controller SHA: f754b08fd39b4595672c783d1df46a53e2fb4b6f
+- Build Hub registry pin: 9977465be22b133b26410fbdb6b6933479db2231
+- Acceptance builds: 34.200s, 32.313s
+- Production trigger runs: 47519551275, 47519716827
+- Read-only observe runs: 47519624350, 47519914207
 - Status: DONE
 
 ## Nguyên văn phản hồi cuối dự định gửi
 
-Đã triển khai xong lên production và nghiệm thu 3 lượt warm.
+Đã hoàn tất tối ưu và nghiệm thu production.
 
-Hai tối ưu đã vào chính thức:
-1. Product Categories tham gia compile-prefetch cùng các WordPress API khác.
-2. Activation dùng signed prepared reuse: chuẩn bị trước ảnh/static tái sử dụng, swap image directory, giữ một private rollback backup và dọn backup cũ ngoài activation critical path.
+Mốc **46,119s** đã giảm còn:
+- Warm #1: **34,200s**
+- Warm #2: **32,313s** — lượt mới nhất, giảm **29,9%**
 
-Kết quả production:
-- Product Categories: từ khoảng 0,329–0,381s xuống 0,009–0,010s.
-- image_restore: từ 1,789s xuống 8–15ms.
-- activation: từ 5,629s xuống 2,189–2,542s.
-- Lượt warm #2 và #3 đều xác nhận cleanup rollback cũ removed=1.
-- Lượt warm #3: Astro 16,405s; prepared reuse 3,190s; runtime env 1,093s; parallel pre-activation 3,401s; activation 2,542s; worker recorded 37,992s từ source preparation.
-- Một lượt runtime-env tăng 6,997s nhưng lượt kế tiếp về 1,093s trên cùng code/path; đây là biến động FTPS/network. Không tắt HTTP deny/hash guard của .env để lấy tốc độ.
-- Cả 3 lượt đều PSE_DIRECT_PRODUCTION_QA_PASS=PASS; /.env trả 404 và homepage trả 200.
+Lượt mới nhất: Astro **15,687s**, preflight **3,522s**, package **2,061s**, upload **3,388s**, activation **2,826s**, QA **0,940s**. Cả hai lượt đều `production_qa_pass=true`.
 
-Các revision:
-- Astro: ae9a3ab
-- PHP: 3a122062
-- Actions/controller: 4199f8c
-- Build Hub registry: 8edfb290
-- Checkpoint hiệu năng: webnvnesc/vps-buildweb@7b1acc98
+Đã đưa vào chính thức:
+- retry QA chỉ cho lỗi tạm thời, backoff 0,5s/1s thay vì ngủ cứng 4s;
+- hai signed preflight read-only chạy song song nhưng vẫn bắt buộc cả hai PASS.
 
-Bằng chứng chính:
-- Source CI: psevn-actions run 47511585882 PASS.
-- Scoped PHP release: 47511636560 PASS.
-- Controller refresh: vps-buildweb 47511738391 PASS.
-- Production triggers: 47511840334, 47512079813, 47512315404 PASS.
-- Read-only observes: 47512003188, 47512201355, 47512435294 PASS.
-
-Không áp dụng FTPS 4 chunks của Aqua vì PSE upload ZIP hiện chỉ khoảng 0,6–0,9s ở các lượt warm và phương án đó không có lợi cho PSE.
+Revision chính: controller `f754b08f`, Build Hub pin `9977465b`. Các phần còn lại chủ yếu là hash/integrity, rollback và I/O biến động; chưa còn quick-win an toàn rõ ràng từ log hiện tại.
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
