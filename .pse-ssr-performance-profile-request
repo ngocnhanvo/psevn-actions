@@ -1,5 +1,4 @@
-PSE read-only baseline before Post detail SSR critical-path optimization, 2026-12-05.
-PSE_PERF_ONLY=WP related article,WP article critical,Astro article SSR
-ASTRO_SOURCE_SHA=a7730e9967fae8bbc7b8702e81d58cde1452444f
-PHP_SOURCE_SHA=f9bd514c8f2f4271b283340dece720203ca57532
-PURPOSE=baseline full-related versus current-only WordPress cost and live Astro article TTFB before optimization.
+PSE read-only backend Post detail measurement after scoped PHP release #25, 2026-12-05.
+PSE_PERF_ONLY=WP article critical,WP article navigation
+PHP_SOURCE_SHA=a2dc89952be47c893b7f61572657004b732e1b94
+PURPOSE=measure current-article critical path and background prev-next navigation after plugin/bootstrap and query split optimization.
