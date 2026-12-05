@@ -1,6 +1,6 @@
-2026-12-05: second clean warm production acceptance for persistent Node compile cache on HDD VPS after stable controller refresh.
-ASTRO_SHA=3913b83a489c726e890d8c7464aaa0cb86ce658d
+2026-12-05: SSD-class VPS concurrency=3 production acceptance after build-only A/B on 6 vCPU host.
+ASTRO_SHA=d14280e6684c56c7c04c774d2763c134644147cd
 PHP_SHA=5ca88c64bd3aea749103f5c56dafee39e611301a
 CONTROLLER_SHA=f754b08fd39b4595672c783d1df46a53e2fb4b6f
-BUILDHUB_CONTROLLER_SHA=9b6128567aba1bbf76b344f40e204b10b6371b83
-PURPOSE=owner-approved second clean warm performance acceptance to separate Node compile-cache benefit from prior prepared-reuse/activation I/O spike; all signed source, runtime-env, rollback, provenance and production QA guards remain mandatory.
+BUILDHUB_CONTROLLER_SHA=58843857c7396ab1fd3c8211a265ada42a38e3e9
+PURPOSE=owner-approved production performance acceptance for SSD-class concurrency=3 after build-only A/B; all signed source, runtime-env, rollback, provenance and production QA guards remain mandatory.
