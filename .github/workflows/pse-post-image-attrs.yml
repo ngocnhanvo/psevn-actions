@@ -1,0 +1,39 @@
+name: PSE Post image sizes + lazy policy (NO BUILD)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .pse-post-image-attrs-request
+permissions:
+  contents: read
+concurrency:
+  group: pse-post-image-attrs
+  cancel-in-progress: false
+jobs:
+  apply:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Validate scoped CMS mutation script
+        run: node --check scripts/pse-post-image-attrs.mjs
+      - name: Apply requested Post image attribute policy
+        run: node scripts/pse-post-image-attrs.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pse-post-image-attrs-plan-backup-result
+          path: artifacts/pse-post-image-attrs/
+          retention-days: 14
+          if-no-files-found: warn
