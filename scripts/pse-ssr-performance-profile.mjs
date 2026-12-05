@@ -33,6 +33,7 @@ const endpoints=[
   ['WP post search',mk(wp,'/wp-json/pse/v1/post-search?q=phu%20my&page=1&per_page=12&pse_perf=1'),true],
   ['WP related article',mk(wp,'/wp-json/custom/v1/related-posts-by-slug?slug=trao-tang-200-phan-qua-tet-cho-nguoi-ngheo&relate=true&pse_perf=1'),true],
   ['WP article critical',mk(wp,'/wp-json/custom/v1/related-posts-by-slug?slug=trao-tang-200-phan-qua-tet-cho-nguoi-ngheo&pse_perf=1'),true],
+  ['WP article navigation',mk(wp,'/wp-json/custom/v1/related-posts-by-slug?slug=trao-tang-200-phan-qua-tet-cho-nguoi-ngheo&navigation=true&pse_perf=1'),true],
   ['Astro article SSR',mk(site,'/trao-tang-200-phan-qua-tet-cho-nguoi-ngheo'),false],
   ['Astro category SSR',mk(site,'/tin-tuc-su-kien/tin-tong-hop'),false],
   ['Astro search SSR',mk(site,'/tim-kiem?q=phu%20my'),false],
