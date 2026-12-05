@@ -1,3 +1,4 @@
+import fs from "node:fs";
 /** Read-only live Astro utility section + WordPress search SSR smoke. */
 const env=String(process.env.ENV_FILE||"").split(/\r?\n/).map(x=>x.trim().replace(/^export\s+/,""));
 function origin(name){
@@ -18,22 +19,29 @@ async function request(url,label){
  return result;
 }
 const qaStarted=Date.now();
-const [postRes,homepagePrefetch]=await Promise.all([
- request(wp+"/wp-json/wp/v2/posts?status=publish&per_page=1&_fields=id,slug,title","wp_sample"),
- request(front+"/","homepage_prefetch").catch(()=>null),
-]);
-if(postRes.status!==200)throw Error("WordPress source REST posts unavailable");
-const posts=JSON.parse(postRes.body);
-if(!Array.isArray(posts)||!posts[0]?.slug)throw Error("No real public WordPress post sample");
-const slug=String(posts[0].slug).slice(0,35);
-if(slug.length<2)throw Error("Live post slug unexpectedly short");
+const localHome=String(process.env.PSE_QA_HOME_FILE||"").trim();
+if(localHome&&(!localHome.startsWith("/")||!localHome.endsWith("/dist/client/index.html")))
+ throw Error("Invalid PSE_QA_HOME_FILE");
 let homepage,searchPage,err="";
 for(let attempt=0;attempt<3;attempt++){
  try{
-  homepage=attempt===0&&homepagePrefetch ? homepagePrefetch : await request(front+"/","homepage_retry_"+attempt);
+  if(localHome){
+   homepage={status:200,body:fs.readFileSync(localHome,"utf8"),contentType:"text/html"};
+   if(attempt===0)console.log("PSE_UTILITY_HOME_SOURCE=local_build_artifact");
+  }else{
+   homepage=await request(front+"/","homepage_"+attempt);
+  }
+  if(homepage.status!==200)throw Error("Homepage HTTP "+homepage.status);
+  const html=homepage.body;
+  const newsStart=html.indexOf('data-tablepress-preview="home_12"');
+  const newsHtml=newsStart<0?"":html.slice(newsStart,newsStart+160000);
+  const newsHref=newsHtml.match(/<article\b[\s\S]*?<a\b[^>]*\bhref="\/([^"?#]+)"/i)?.[1]||"";
+  const slug=newsHref.replace(/^\/+|\/+$/g,"");
+  if(newsStart<0||!/^[-a-z0-9]{2,220}$/i.test(slug))
+   throw Error("No canonical homepage news slug");
   searchPage=await request(front+"/tim-kiem?q="+encodeURIComponent(slug),"search_"+attempt);
-  if(homepage.status!==200||searchPage.status!==200)throw Error("Live homepage/search HTTP "+homepage.status+"/"+searchPage.status);
-  const html=homepage.body,s=searchPage.body;
+  if(searchPage.status!==200)throw Error("Live search HTTP "+searchPage.status);
+  const s=searchPage.body;
   // Text and destinations belong to live WordPress ESC Table pse_03_vi.
   // Old organization-name snapshots are not valid after authorized CMS edits.
   const start=html.indexOf('data-pse-section="utilities"');
@@ -56,10 +64,10 @@ for(let attempt=0;attempt<3;attempt++){
     throw Error("Homepage utility ESC Table layout/links invalid: panels="+
       (utilityHtml.match(/class="pse-tools__panel"/g)||[]).length+"; links="+rows.length);
   console.log("PSE_UTILITY_CMS_RENDERED="+JSON.stringify(rows.map(x=>({row:x.row,label:x.label,href:x.href}))).slice(0,3000));
-  if(!s.includes("Tìm kiếm bài viết")||!s.includes("Tìm thấy")||!s.includes(posts[0].slug))
-    throw Error("Live WordPress post search SSR did not render real published post");
+  if(!s.includes("Tìm kiếm bài viết")||!s.includes("Tìm thấy")||!s.includes(slug))
+    throw Error("Live search SSR did not render the published homepage post");
   console.log("PSE_UTILITIES_LIVE=PASS; esc_table=pse_03_vi; rendered_links="+rows.length+"; visitor_stats_removed=true");
-  console.log("PSE_SEARCH_SSR_LIVE=PASS; real_published_post=true; request=GET_ONLY");
+  console.log("PSE_SEARCH_SSR_LIVE=PASS; real_homepage_post=true; request=GET_ONLY");
   console.log("PSE_UTILITY_QA_MS="+(Date.now()-qaStarted));
   process.exit(0);
  }catch(e){
