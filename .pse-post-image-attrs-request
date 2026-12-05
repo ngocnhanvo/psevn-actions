@@ -1,0 +1,2 @@
+MODE=DRYRUN
+POLICY=pse-post-image-attrs-v1
