@@ -19,6 +19,44 @@ function origin(key){
 const wp=origin('WC_URL'),site=origin('WC_URL_CLIENT');
 if(wp===site)throw Error('Expected separate WordPress and frontend origins');
 const mk=(base,path)=>new URL(path,base);
+
+async function discoverCompanyParentOnlyPostsUrl(){
+  const headers={'Accept':'application/json','User-Agent':'PSE-bounded-performance-profiler/1.0'};
+  const [registryResponse,selectedResponse]=await Promise.all([
+    fetch(mk(wp,'/wp-json/wp/v2/categories?per_page=100&page=1&hide_empty=false&_fields=id,name,slug,parent&pse_perf=1'),{headers,signal:AbortSignal.timeout(25000)}),
+    fetch(mk(wp,'/wp-json/wp/v2/categories?slug=tin-cong-ty&_fields=id,name,slug,parent&pse_perf=1'),{headers,signal:AbortSignal.timeout(25000)})
+  ]);
+  if(!registryResponse.ok||!selectedResponse.ok)throw Error('Unable to discover company category filter');
+  const registry=await registryResponse.json(), selectedRows=await selectedResponse.json();
+  if(!Array.isArray(registry)||!Array.isArray(selectedRows)||selectedRows.length!==1)throw Error('Invalid company category discovery');
+  const selected=selectedRows[0], parentId=Number(selected?.id);
+  if(!Number.isSafeInteger(parentId)||parentId<=0||selected?.slug!=='tin-cong-ty')throw Error('Invalid company category identity');
+  const visited=new Set([parentId]), descendants=[];
+  let frontier=new Set([parentId]);
+  while(frontier.size){
+    const next=new Set();
+    for(const row of registry){
+      const id=Number(row?.id), parent=Number(row?.parent||0);
+      if(Number.isSafeInteger(id)&&id>0&&frontier.has(parent)&&!visited.has(id)){
+        visited.add(id);next.add(id);descendants.push(id);
+      }
+    }
+    frontier=next;
+  }
+  const url=mk(wp,'/wp-json/wp/v2/posts');
+  url.searchParams.set('_embed','wp:featuredmedia');
+  url.searchParams.set('status','publish');
+  url.searchParams.set('orderby','date');
+  url.searchParams.set('order','desc');
+  url.searchParams.set('per_page','12');
+  url.searchParams.set('page','1');
+  url.searchParams.set('categories',String(parentId));
+  if(descendants.length)url.searchParams.set('categories_exclude',descendants.sort((a,b)=>a-b).join(','));
+  url.searchParams.set('pse_perf','1');
+  return url;
+}
+const companyParentOnlyPostsUrl=await discoverCompanyParentOnlyPostsUrl();
+
 const endpoints=[
   ['WP minimal posts',mk(wp,'/wp-json/wp/v2/posts?status=publish&orderby=date&order=desc&per_page=12&page=1&_fields=id,slug,title,date&pse_perf=1'),true],
   ['WP full category posts',mk(wp,'/wp-json/wp/v2/posts?status=publish&orderby=date&order=desc&per_page=12&page=1&_embed=wp%3Afeaturedmedia&pse_category_slug=tin-tong-hop&pse_perf=1'),true],
@@ -30,12 +68,15 @@ const endpoints=[
   ['WP full category posts without embed',mk(wp,'/wp-json/wp/v2/posts?status=publish&orderby=date&order=desc&per_page=12&page=1&pse_category_slug=tin-tong-hop&pse_perf=1'),true],
   ['WP category registry',mk(wp,'/wp-json/wp/v2/categories?per_page=100&page=1&hide_empty=false&_fields=id,name,slug,parent&pse_perf=1'),true],
   ['WP selected category',mk(wp,'/wp-json/wp/v2/categories?slug=tin-tong-hop&_fields=id,name,slug,parent,description,yoast_head_json&pse_perf=1'),true],
+  ['WP company selected category',mk(wp,'/wp-json/wp/v2/categories?slug=tin-cong-ty&_fields=id,name,slug,parent,description,yoast_head_json&pse_perf=1'),true],
+  ['WP company parent-only posts',companyParentOnlyPostsUrl,true],
   ['WP post search',mk(wp,'/wp-json/pse/v1/post-search?q=phu%20my&page=1&per_page=12&pse_perf=1'),true],
   ['WP related article',mk(wp,'/wp-json/custom/v1/related-posts-by-slug?slug=trao-tang-200-phan-qua-tet-cho-nguoi-ngheo&relate=true&pse_perf=1'),true],
   ['WP article critical',mk(wp,'/wp-json/custom/v1/related-posts-by-slug?slug=trao-tang-200-phan-qua-tet-cho-nguoi-ngheo&pse_perf=1'),true],
   ['WP article navigation',mk(wp,'/wp-json/custom/v1/related-posts-by-slug?slug=trao-tang-200-phan-qua-tet-cho-nguoi-ngheo&navigation=true&pse_perf=1'),true],
   ['Astro article SSR',mk(site,'/trao-tang-200-phan-qua-tet-cho-nguoi-ngheo'),false],
   ['Astro category SSR',mk(site,'/tin-tuc-su-kien/tin-tong-hop'),false],
+  ['Astro company SSR',mk(site,'/tin-tuc-su-kien/tin-cong-ty'),false],
   ['Astro search SSR',mk(site,'/tim-kiem?q=phu%20my'),false],
 ];
 const requestFile='.pse-ssr-performance-profile-request';
