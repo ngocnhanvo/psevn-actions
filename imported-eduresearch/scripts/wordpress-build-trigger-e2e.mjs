@@ -192,6 +192,8 @@ try {
             pending: Number(json?.data?.pending_count ?? 0),
             requestId: String(json?.data?.request_id || ''),
             lastBuildStatus: String(json?.data?.last_build_status || ''),
+            durationSeconds: Number.isFinite(Number(json?.data?.duration_seconds))
+              ? Number(json.data.duration_seconds) : null,
           };
         } finally {
           clearTimeout(timeout);
@@ -212,6 +214,7 @@ try {
   console.log('PSE_WP_BUILD_SHARED_ACTIVE=' + (state.active ? 'true' : 'false'));
   console.log('PSE_WP_BUILD_LAST_REQUEST_ID=' + (state.requestId || 'none'));
   console.log('PSE_WP_BUILD_LAST_RECORDED_STATUS=' + (state.lastBuildStatus || 'none'));
+  console.log('PSE_WP_BUILD_DURATION_SECONDS=' + (state.durationSeconds ?? 'none'));
   if (state.active || ['loading', 'queued', 'in_progress'].includes(state.state)) {
     throw new Error('WordPress still reports an active build; do not dispatch another one');
   }
