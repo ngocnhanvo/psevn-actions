@@ -1,38 +1,30 @@
-# PSE.vn — điều tra Product Categories
+Đã dò xong toàn bộ dữ liệu WordPress live trong đúng 3 nhóm ông hỏi. Kết quả là **Product và TablePress đã sạch**, còn **Page vẫn còn 10 record chứa `pse.webnvn.com`**.
 
-Ngày: 2026-12-04 (Asia/Ho_Chi_Minh)
-Project: pse.vn
-Repository: ngocnhanvo/psevn-actions
-Branch: main
-Status: PARTIAL — Đã định vị độ trễ WordPress nhưng chưa đo riêng PHP bootstrap giai đoạn nào
+| Nhóm | Đã quét | Còn `pse.webnvn.com` |
+|---|---:|---:|
+| Page | 31 | **10** |
+| Product | 57 | **0** |
+| TablePress | 13 | **0** |
 
-## Phản hồi gửi người dùng
+Trong 10 Page còn sót có **9 Page đang publish** và **1 Page trong Trash**:
 
-## Kết quả điều tra Product Categories — PSE.vn
+| ID | Page | Số lần trong nội dung gốc |
+|---:|---|---:|
+| 83674 | `kali-phu-my-bot-mop-mo-ta-va-hdsd` | 6 |
+| 83572 | `kali-phu-my-mo-ta-cac-bien-the` | 8 |
+| 83528 | `kali-phu-my-bot-canada-mo-ta-va-hdsd` | 6 |
+| 81050 | `thong-tin-tai-chinh` | 3 |
+| 81045 | `kenh-phan-phoi` | 3 |
+| 81043 | `he-thong-phan-phoi-san-pham-tai-cac-tinh-mien-dong-nam-bo` | 1 |
+| 81039 | `quy-che-nha-phan-phoi` | 2 |
+| 81029 | `tai-lieu-huong-dan-su-dung-phan-bon` | 7 |
+| 83593 | `npk-phu-my` | **22** |
+| 83524 | `kali-phu-my-mo-ta-va-hdsd__trashed` — Trash | 6 |
 
-Tui đã kiểm tra trực tiếp source Astro/PHP, cache trên VPS, log ba lượt build và đo các API WordPress ngay từ VPS.
+Riêng **9 Page đang publish có tổng 58 lần** xuất hiện hostname cũ. Tất cả đều nằm trực tiếp trong **`content.raw` / `content.rendered` của Page**. Audit editor cho kết quả `editor_only_matches=0`, nên **không có trường hợp nào chỉ ẩn trong ACF/meta/editor** mà REST không thấy.
 
-| Kiểm tra | Kết quả |
-|---|---:|
-| Astro Product Categories — ba lượt build | 1,243s / 1,901s / **5,576s** |
-| Số danh mục thực tế | 10 |
-| Danh mục có thay đổi | 0 |
-| Cơ chế cập nhật | **logs + persistent cache**, không tải toàn bộ |
-| API category logs, lần 1 | **2,408s** — HTTP 200, dữ liệu `[]` (2 byte) |
-| API category logs, lần 2 | **2,472s** — HTTP 200, dữ liệu `[]` (2 byte) |
-| API page logs | 2,041s — `[]` |
-| API đầy đủ 10 danh mục | 2,102s — 18,578 byte |
-
-**Kết luận:** Nút thắt chính ở **WordPress/PHP xử lý request**, không phải Astro tạo cây danh mục. Ngay cả endpoint không có thay đổi cũng mất khoảng 2,4 giây. Endpoint Product Categories vẫn tải nhóm plugin phục vụ WooCommerce và GitHub Trigger. Mốc 5,576 giây còn chứa phần biến động khi build gọi nhiều API song song; chưa có profiler đủ chi tiết để khẳng định riêng CPU, PHP-FPM hay HDD gây ra phần tăng thêm.
-
-Cache hiện tại **hợp lệ**, có 10 danh mục và đúng phiên bản; không có lỗi bắt buộc full refresh. Không nên tắt API log hoặc dùng cache vĩnh viễn vì sẽ bỏ sót thay đổi danh mục.
-
-Tui đã gỡ phép thử HTTP tạm khỏi mã quản lý VPS sau khi đo, giữ chức năng đọc thống kê từ journal. **Không sửa dữ liệu WordPress, không kích hoạt build mới.**
-
-Bằng chứng: [Đọc log #47338056185](https://github.com/webnvnesc/vps-buildweb/actions/runs/47338056185) · [Đo trực tiếp #47338234240](https://github.com/webnvnesc/vps-buildweb/actions/runs/47338234240) · [Checkpoint](https://github.com/webnvnesc/vps-buildweb/commit/24a4268046d0c8887c442994781e47a53beb8ac9).
-
-Hướng xử lý tiếp là đo chi tiết bootstrap WordPress cho route `get-product-category-logs`, rồi tối ưu đường trả `[]` mà vẫn bảo toàn các trường hợp thay đổi/xóa danh mục và dữ liệu SEO.
+Audit chạy READ ONLY và thành công ở Actions run **#2 / ID 47498044083**; không sửa dữ liệu WordPress và không cần kích Astro build. Tui cũng đã để lại audit workflow để sau này có thể rà lại toàn bộ 3 nhóm bằng một lượt.
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
-Trạng thái: PARTIAL — chưa hoàn tất
+Trạng thái: DONE — hoàn tất
