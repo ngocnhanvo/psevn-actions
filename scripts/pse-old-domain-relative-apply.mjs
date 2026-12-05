@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
 const LEGACY_HOST = 'pse.webnvn.com';
+const LEGACY_ADMIN_HOST = 'admin-pse.webnvn.com';
 const TARGETS = [
   { id: 83674, slug: 'kali-phu-my-bot-mop-mo-ta-va-hdsd', status: 'publish', expected: 6 },
   { id: 83572, slug: 'kali-phu-my-mo-ta-cac-bien-the', status: 'publish', expected: 8 },
@@ -38,14 +39,17 @@ const frontend = envOrigin('WC_URL_CLIENT');
 if (!adminUser || !adminPassword) throw new Error('WordPress admin credentials unavailable');
 if (new URL(frontend).hostname === LEGACY_HOST) throw new Error('Frontend is still configured to legacy host');
 
+const legacyUrlPattern = /(?:https?:)?\/\/(?:admin-pse\.webnvn\.com|pse\.webnvn\.com)(?=\/|["'?#\s<]|$)/gi;
+
 function countHost(value) {
-  return (String(value || '').toLowerCase().match(/pse\.webnvn\.com/g) || []).length;
+  return (String(value || '').match(legacyUrlPattern) || []).length;
 }
 
 function toRelative(value) {
   const source = String(value || '');
   let replacements = 0;
-  const output = source.replace(/(?:https?:)?\/\/pse\.webnvn\.com(?=\/|["'?#\s<]|$)/gi, () => {
+  legacyUrlPattern.lastIndex = 0;
+  const output = source.replace(legacyUrlPattern, () => {
     replacements++;
     return '';
   });
@@ -138,7 +142,7 @@ async function updatePage(id, content, restNonce) {
 
 const report = {
   generated_at: new Date().toISOString(),
-  legacy_host: LEGACY_HOST,
+  legacy_hosts: [LEGACY_HOST, LEGACY_ADMIN_HOST],
   frontend_host: new URL(frontend).hostname,
   scope_ids: TARGETS.map(v => v.id),
   expected_total_occurrences: TARGETS.reduce((n, v) => n + v.expected, 0),
