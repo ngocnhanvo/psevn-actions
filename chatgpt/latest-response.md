@@ -2,33 +2,25 @@
 
 - Thời điểm: 2026-12-05, Asia/Ho_Chi_Minh
 - Project: pse.vn
-- Task: Tối ưu PSE VPS theo SSD-class
-- Astro production SHA: d14280e6684c56c7c04c774d2763c134644147cd
-- Build Hub runtime refresh: 47533431429
-- Production trigger: 47533506995
-- Post-completion observer: 47533666171
-- WordPress read-only status: 47514706682 attempt 10
-- WordPress duration: 36s
-- Worker duration: 29.855s
-- Astro duration: 15.815s
+- Task: Đối chiếu khả năng dùng chung tối ưu VPS với ESC
+- ESC recent production Astro build: 26s / 29s
 - Status: DONE
 
 ## Nguyên văn phản hồi cuối dự định gửi
 
-Đã tối ưu xong theo hướng **SSD-class** và nghiệm thu production.
+Không hoàn toàn dùng chung đâu ông.
 
-VPS thật có **6 vCPU, ~7,5 GiB RAM, ROTA=0**. A/B cùng source/cache cho kết quả: concurrency 2 = **15s**; 3 = **13–14s**; 4 = **13–14s**; 5 = **15s**; 6 = **13–17s**. Tui chốt **concurrency=3** vì nhanh và ổn định hơn mức cao.
+Phần **đã dùng chung cho mọi site trên VPS** gồm: persistent source, `node_modules`, pnpm store, Astro `.cache`, Node/pnpm toolchain, SSD-class filesystem và Build Hub `site-build.sh`. ESC, Aqua, Marine Aqua, Template, PSE đều hưởng các lợi thế nền này.
 
-Production acceptance mới:
-- WordPress: **36s** — best mới, từ 37s.
-- Worker: **29,855s** — lần đầu dưới 30s, từ best 31,818s (**nhanh hơn ~6,2%**).
-- Astro: **15,815s**.
-- Package **2,176s**, upload wall **3,030s**, activation **2,050s**.
-- Deploy/QA PASS; `/.env` 404 và homepage 200 ở 4/4 mẫu.
+Nhưng các tối ưu mới nhất của PSE vẫn đang **scope riêng PSE**:
+- `NODE_COMPILE_CACHE`: code hiện chỉ bật khi `SITE_ID=pse` → ESC **chưa dùng**.
+- Astro `concurrency=3`: chỉ nhánh PSE trong Build Hub; ESC hiện vẫn hard-code **concurrency=2** trong `escvn-astro/astro.config.mjs`.
+- PSE package/FTPS overlap + prepared-reuse/activation: nằm trong executor riêng của PSE → ESC **không hưởng**.
+- ESC đã có tối ưu riêng: direct Astro CLI, Tailwind transform cache, global PostCSS cache và compile prefetch.
 
-Giữ persistent Node compile cache trên SSD; không dùng RAM cache và không dùng các Git fast-path từng fail guard. Checkpoint mới: Build Hub commit `7cc4765e`.
+Hai production run ESC gần nhất tui kiểm tra có Astro build **26s** và **29s**, trong khi PSE hiện khoảng **15,8s**. Vì cùng VPS 6 vCPU/SSD-class, **Node compile cache + A/B concurrency 3/4 rất đáng thử cho ESC**, nhưng phải benchmark riêng, không copy mù từ PSE.
 
-Phần local SSD gần như đã vét sạch quick-win; dư địa lớn tiếp theo nằm ở **signed package / prepared-reuse / remote activation**.
+Nếu muốn tui thực sự triển khai sang ESC, theo rule project ông chỉ cần xác nhận rõ: **“chuyển sang dự án ESC và triển khai tối ưu VPS”**.
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
