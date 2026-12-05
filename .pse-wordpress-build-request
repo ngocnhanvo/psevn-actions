@@ -1,6 +1,6 @@
-2026-12-05: owner-approved one-time WordPress exception for PSE compact article skeleton release.
-ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@6188559fbbb1bf7cfd771292c9b56fc69c607217
+2026-12-05: owner-approved one-time WordPress exception for PSE compact skeleton specificity fix.
+ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@2f0a383b9ff5c0fb1a462424bc150d4a9c27a620
 PHP_SOURCE=ngocnhanvo/psevn-php/master@a2dc89952be47c893b7f61572657004b732e1b94
 PHP_RELEASE=UNCHANGED; no WordPress/PHP source or CMS content write required.
-ASTRO_SOURCE_TESTS=PASS; master isolation run 69; full Vitest and node:test suite PASS.
-PURPOSE=reduce dimensionless article skeleton size to a compact max 960x320 placeholder and make the shimmer visibly move with stronger contrast, while preserving srcset/sizes/native lazy loading, exact intrinsic dimensions when available, WordPress markup and current SSR architecture.
+ASTRO_SOURCE_TESTS=PASS; master isolation run 70; full Vitest and node:test suite PASS.
+PURPOSE=keep the compact max 960x320 article skeleton visible despite the later PostDetails height:auto rule by using bounded min/max-height, and retain the stronger moving shimmer without changing srcset/sizes/native lazy loading or SSR data flow.
