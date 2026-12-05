@@ -1,5 +1,5 @@
-PSE production read-only QA after HDD no-product-snapshot file read optimization on three SSR routes.
-PSE_PERF_ONLY=Astro category SSR,Astro search SSR,WP full category posts
-ASTRO_SHA=ed472ee8c5533b18baf2de4c3a54524a96ac9326
-WORDPRESS_VPS_BUILD_REQUEST=790b2b09-15e3-4ea2-8e3e-888fa0a22bd4
-BASELINE_PRE_FIRST_DEPLOY=47295537476 attempt 2
+PSE read-only baseline before Post detail SSR critical-path optimization, 2026-12-05.
+PSE_PERF_ONLY=WP related article,WP article critical,Astro article SSR
+ASTRO_SOURCE_SHA=a7730e9967fae8bbc7b8702e81d58cde1452444f
+PHP_SOURCE_SHA=f9bd514c8f2f4271b283340dece720203ca57532
+PURPOSE=baseline full-related versus current-only WordPress cost and live Astro article TTFB before optimization.
