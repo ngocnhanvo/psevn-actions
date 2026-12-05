@@ -1,6 +1,6 @@
-2026-12-05: owner-approved one-time WordPress exception for PSE article image skeleton hold-space release.
-ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@37e9686324bea4287d24900ef22527eaa58c4dbc
+2026-12-05: owner-approved one-time WordPress exception for PSE compact article skeleton release.
+ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@6188559fbbb1bf7cfd771292c9b56fc69c607217
 PHP_SOURCE=ngocnhanvo/psevn-php/master@a2dc89952be47c893b7f61572657004b732e1b94
 PHP_RELEASE=UNCHANGED; no WordPress/PHP source or CMS content write required.
-ASTRO_SOURCE_TESTS=PASS; master isolation run 68; full Vitest and node:test suite PASS.
-PURPOSE=show a lightweight reduced-motion-aware loading skeleton on article images, reserve exact intrinsic ratio when width/height exist, and reserve a temporary 16:9 box only for migrated dimensionless images; preserve srcset/sizes/native lazy loading, WordPress markup, PDF icons, external images and real image ratio after load.
+ASTRO_SOURCE_TESTS=PASS; master isolation run 69; full Vitest and node:test suite PASS.
+PURPOSE=reduce dimensionless article skeleton size to a compact max 960x320 placeholder and make the shimmer visibly move with stronger contrast, while preserving srcset/sizes/native lazy loading, exact intrinsic dimensions when available, WordPress markup and current SSR architecture.
