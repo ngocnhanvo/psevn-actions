@@ -1,30 +1,47 @@
 # ChatGPT latest response — PSE
 
-- Thời điểm: 2026-12-05 17:28 +07:00
+- Thời điểm: 2026-12-05, Asia/Ho_Chi_Minh
 - Project: pse.vn
-- Repository: ngocnhanvo/psevn-actions@main
-- Task: Rà soát cơ hội tối ưu tốc độ build PSE, đối chiếu aquathanhxuan.com
-- Evidence PSE observe: webnvnesc/vps-buildweb run 47466135950
-- Evidence Aqua production: ngocnhanvo/aquathanhxuan-actions runs 47496095040, 47496478511
+- Task: Triển khai tối ưu tốc độ build theo đối chiếu Aqua Thanh Xuân
+- Astro production SHA: ae9a3ab11ea69be044565e135a0d62370ddbd789
+- PHP production SHA: 3a12206257f211ee9c361526782e19d460f35518
+- Release controller SHA: 4199f8c0009641bbefc0305becedd87611d7f266
+- Build Hub registry pin: 8edfb2901e1f784b5b047fb77ad9d8694e560f8c
 - Status: DONE
 
 ## Nguyên văn phản hồi cuối dự định gửi
 
-Có. Sau khi đối chiếu source hiện tại của **PSE** với **aquathanhxuan.com** và log production gần nhất, PSE đã lấy gần hết các tối ưu phía Astro của Aqua. Cơ hội đáng tiền nhất bây giờ không còn nằm ở Page/Redirect/Menu nữa mà nằm ở **giai đoạn activation trên hosting**.
+Đã triển khai xong lên production và nghiệm thu 3 lượt warm.
 
-| Ưu tiên | Cơ hội | PSE hiện tại | Aqua đã chứng minh | Ước lượng cho PSE |
-|---|---|---|---|---|
-| **1** | **Prepared reuse + swap nguyên thư mục ảnh + dọn rollback cũ chạy nền** | `activate` khoảng **4,5–7,8s**; riêng `image_restore` **1,64–3,47s**, `cleanup` **0,74–1,40s** | Hai lượt production Aqua mới nhất đều PASS; `image_restore` còn **26–29ms**, `cleanup` **7ms**, vẫn giữ rollback backup | Có khả năng cắt khoảng **2–5s** trên critical path |
-| **2** | **Cho Product Categories tham gia compile-prefetch** | PSE đang prefetch **6** request; Product Categories chưa nằm trong đó và còn mất **0,26–0,45s** | Aqua prefetch **7** request, gồm cả Product Categories | Khoảng **0,2–0,5s** ở warm build |
-| **3** | A/B thêm phần Astro compile/prerender | Astro PSE hiện dao động khoảng **16–22s** | Aqua cũng còn dao động; không có thay đổi nào có thể bê thẳng mà chắc chắn nhanh hơn | Chỉ nên benchmark, chưa nên sửa mò |
-| **Không nên bê** | FTPS 4 chunks của Aqua | ZIP PSE ~2 MB hiện upload chỉ khoảng **0,8–2,8s** | Aqua dùng 4 chunks vẫn khoảng **6,8–7,2s** do môi trường GitHub runner/hosting | Có nguy cơ chậm hơn vì thêm TLS connections |
+Hai tối ưu đã vào chính thức:
+1. Product Categories tham gia compile-prefetch cùng các WordPress API khác.
+2. Activation dùng signed prepared reuse: chuẩn bị trước ảnh/static tái sử dụng, swap image directory, giữ một private rollback backup và dọn backup cũ ngoài activation critical path.
 
-Điểm quan trọng là PSE hiện **đã bật thật** `PSE_COMPILE_PREFETCH_ENABLED`, `PSE_GLOBAL_POSTCSS_CACHE`, concurrency 2, persistent dependencies, controller cache HIT, hardlink staging và image/static delta. Aqua có vài tối ưu cache Actions mà PSE **không cần**, vì PSE build trên VPS persistent đã tốt hơn ở phần đó.
+Kết quả production:
+- Product Categories: từ khoảng 0,329–0,381s xuống 0,009–0,010s.
+- image_restore: từ 1,789s xuống 8–15ms.
+- activation: từ 5,629s xuống 2,189–2,542s.
+- Lượt warm #2 và #3 đều xác nhận cleanup rollback cũ removed=1.
+- Lượt warm #3: Astro 16,405s; prepared reuse 3,190s; runtime env 1,093s; parallel pre-activation 3,401s; activation 2,542s; worker recorded 37,992s từ source preparation.
+- Một lượt runtime-env tăng 6,997s nhưng lượt kế tiếp về 1,093s trên cùng code/path; đây là biến động FTPS/network. Không tắt HTTP deny/hash guard của .env để lấy tốc độ.
+- Cả 3 lượt đều PSE_DIRECT_PRODUCTION_QA_PASS=PASS; /.env trả 404 và homepage trả 200.
 
-Tui đề xuất thứ tự triển khai là: **đưa bộ tối ưu activation của Aqua sang PSE trước**, nhưng giữ nguyên signed inventory, SHA verification, rollback và fail-closed; sau đó thêm **Product Category compile-prefetch**. Hai việc này là cơ hội rõ nhất và không cần đổi kiến trúc build. Sau đó chạy 3 lượt warm production để đo lại; nếu activation về khoảng 2–3s thì phần còn lại chủ yếu là Astro compile thực sự.
+Các revision:
+- Astro: ae9a3ab
+- PHP: 3a122062
+- Actions/controller: 4199f8c
+- Build Hub registry: 8edfb290
+- Checkpoint hiệu năng: webnvnesc/vps-buildweb@7b1acc98
 
-Tui **chưa sửa source trong lượt này** vì yêu cầu hiện tại là khảo sát/đối chiếu. Nếu triển khai theo thứ tự trên, ưu tiên số 1 đáng làm nhất.
+Bằng chứng chính:
+- Source CI: psevn-actions run 47511585882 PASS.
+- Scoped PHP release: 47511636560 PASS.
+- Controller refresh: vps-buildweb 47511738391 PASS.
+- Production triggers: 47511840334, 47512079813, 47512315404 PASS.
+- Read-only observes: 47512003188, 47512201355, 47512435294 PASS.
+
+Không áp dụng FTPS 4 chunks của Aqua vì PSE upload ZIP hiện chỉ khoảng 0,6–0,9s ở các lượt warm và phương án đó không có lợi cho PSE.
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
-Trạng thái: DONE — hoàn tất khảo sát
+Trạng thái: DONE — hoàn tất
