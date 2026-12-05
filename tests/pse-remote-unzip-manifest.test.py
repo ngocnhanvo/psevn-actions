@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Offline contract for PHP-signed public static inventory; never contacts WordPress."""
+import base64
 import contextlib
+import gzip
 import importlib.util
 import io
 import json
@@ -119,6 +121,70 @@ class PseSignedStaticJsonManifestTests(unittest.TestCase):
     def test_invalid_json_digest_still_rejected(self):
         with self.assertRaisesRegex(RuntimeError, "Invalid signed static asset digest"):
             check_manifest({"data/catalog.json": {"size": 13, "sha256": "wrong"}})
+
+
+class PsePreparedReuseClientTests(unittest.TestCase):
+    def test_prepare_compresses_exact_markers_and_writes_ticket(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            original = os.getcwd()
+            try:
+                os.chdir(tmp)
+                Path("source/deploy").mkdir(parents=True)
+                image_marker = json.dumps({"format": 1, "files": {}, "reuse": []})
+                static_marker = json.dumps({"format": 1, "files": {}, "reuse": []})
+                Path("source/deploy/pse-image-delta.json").write_text(image_marker)
+                Path("source/deploy/pse-static-delta.json").write_text(static_marker)
+
+                calls = []
+                def signed(endpoint, token, data, timeout):
+                    calls.append((endpoint, data, timeout))
+                    return {
+                        "ok": True, "protocol": 2,
+                        "host": "example.test",
+                        "target": "/domains/example.test/public_html/",
+                        "prepare_id": data["prepare_id"],
+                        "images": 0, "static": 0, "prepare_ms": 7,
+                    }
+
+                with mock.patch.dict(os.environ, ENV, clear=True), \
+                        mock.patch.object(sys, "argv", [str(SCRIPT), "prepare"]), \
+                        mock.patch.object(unzip, "signed_post", side_effect=signed), \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    unzip.main()
+
+                self.assertEqual(len(calls), 1)
+                payload = calls[0][1]
+                self.assertEqual(payload["action"], "prepare_reuse")
+                self.assertEqual(payload["marker_encoding"], "gzip-base64")
+                self.assertEqual(
+                    gzip.decompress(base64.b64decode(payload["image_marker_gzip_b64"])).decode(),
+                    image_marker,
+                )
+                self.assertEqual(
+                    gzip.decompress(base64.b64decode(payload["static_marker_gzip_b64"])).decode(),
+                    static_marker,
+                )
+                ticket = json.loads(Path("source/.pse-prepared-reuse.json").read_text())
+                self.assertEqual(ticket["prepare_id"], payload["prepare_id"])
+            finally:
+                os.chdir(original)
+
+    def test_cleanup_previous_backup_is_signed_and_bounded(self):
+        seen = {}
+        def signed(endpoint, token, data, timeout):
+            seen.update(data)
+            return {
+                "ok": True, "protocol": 2,
+                "host": "example.test",
+                "target": "/domains/example.test/public_html/",
+                "removed": True, "cleanup_ms": 12,
+            }
+        with mock.patch.dict(os.environ, ENV, clear=True), \
+                mock.patch.object(sys, "argv", [str(SCRIPT), "cleanup-previous"]), \
+                mock.patch.object(unzip, "signed_post", side_effect=signed), \
+                contextlib.redirect_stdout(io.StringIO()):
+            unzip.main()
+        self.assertEqual(seen["action"], "cleanup_previous_backup")
 
 
 class PseSignedUnzipRetryTests(unittest.TestCase):

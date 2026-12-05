@@ -436,16 +436,27 @@ jobs:
           zip_pid=$!
           run_stage runtime_env timeout --signal=TERM --kill-after=10s 290s python3 -u actions-hub/scripts/pse-runtime-env-ftps.py &
           env_pid=$!
+          # Prepare only already-signed reusable bytes and remove the previous
+          # private rollback snapshot while independent FTPS transfers run.
+          timeout --signal=TERM --kill-after=10s 180s python3 -u actions-hub/scripts/pse-remote-unzip.py prepare &
+          prepare_pid=$!
+          timeout --signal=TERM --kill-after=10s 120s python3 -u actions-hub/scripts/pse-remote-unzip.py cleanup-previous &
+          cleanup_pid=$!
           zip_status=0
           env_status=0
+          prepare_status=0
+          cleanup_status=0
           wait "$zip_pid" || zip_status=$?
           wait "$env_pid" || env_status=$?
+          wait "$prepare_pid" || prepare_status=$?
+          wait "$cleanup_pid" || cleanup_status=$?
           elapsed_ms=$(( $(date +%s%3N) - start_ms ))
-          echo "PSE_PARALLEL_UPLOAD elapsed_ms=$elapsed_ms zip_exit=$zip_status env_exit=$env_status"
-          printf '\n- Parallel ZIP + runtime env wall time: %s ms (ZIP exit %s, env exit %s).\n' "$elapsed_ms" "$zip_status" "$env_status" >> "$GITHUB_STEP_SUMMARY"
-          # Both uploads must succeed BEFORE signed activation.
-          if (( zip_status != 0 || env_status != 0 )); then
-            echo "::error::PSE parallel upload failed (ZIP=$zip_status, env=$env_status)"
+          echo "PSE_PARALLEL_UPLOAD elapsed_ms=$elapsed_ms zip_exit=$zip_status env_exit=$env_status prepare_exit=$prepare_status cleanup_exit=$cleanup_status"
+          printf '\n- Parallel upload + prepared reuse wall time: %s ms (ZIP %s, env %s, prepare %s, cleanup %s).\n' \
+            "$elapsed_ms" "$zip_status" "$env_status" "$prepare_status" "$cleanup_status" >> "$GITHUB_STEP_SUMMARY"
+          # Every independent prerequisite must succeed BEFORE signed activation.
+          if (( zip_status != 0 || env_status != 0 || prepare_status != 0 || cleanup_status != 0 )); then
+            echo "::error::PSE parallel pre-activation failed (ZIP=$zip_status env=$env_status prepare=$prepare_status cleanup=$cleanup_status)"
             exit 1
           fi
       - name: Verify provenance and activate staging bundle using signed PHP rollback

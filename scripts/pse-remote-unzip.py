@@ -4,12 +4,15 @@
 verify: read-only readiness + signed target check, before FTP upload.
 unpack: verify artifact identity, then POST an authenticated unzip instruction.
 """
+import base64
+import gzip
 import hashlib
 import hmac
 import json
 import os
 from pathlib import Path
 import re
+import secrets
 import sys
 import time
 from urllib.error import HTTPError, URLError
@@ -114,8 +117,8 @@ def signed_post(endpoint, token, data, timeout):
 
 
 def main():
-    if len(sys.argv) != 2 or sys.argv[1] not in ("verify", "manifest", "unpack"):
-        raise ValueError("Usage: pse-remote-unzip.py verify|manifest|unpack")
+    if len(sys.argv) != 2 or sys.argv[1] not in ("verify", "manifest", "prepare", "cleanup-previous", "unpack"):
+        raise ValueError("Usage: pse-remote-unzip.py verify|manifest|prepare|cleanup-previous|unpack")
     mode = sys.argv[1]
     config = os.environ["ENV_FILE"]
     client_url = env_value(config, "WC_URL_CLIENT")
@@ -248,6 +251,75 @@ def main():
         print("PSE_IMAGE_DELTA_REMOTE_IMAGES=%d remote_bytes=%d" % (len(images), total))
         return
 
+    if mode == "cleanup-previous":
+        started = time.monotonic()
+        result = signed_post(backend + "/pse-unzip.php", token, {
+            "action": "cleanup_previous_backup",
+            **common,
+        }, 90)
+        if (result.get("host") != client_host or result.get("target") != ftp_target
+                or type(result.get("removed")) is not bool
+                or type(result.get("cleanup_ms")) is not int
+                or result["cleanup_ms"] < 0 or result["cleanup_ms"] > 90000):
+            raise RuntimeError("Previous backup cleanup response does not match this deployment")
+        print("PSE_PREVIOUS_BACKUP_CLEANUP removed=%d seconds=%.3f server_ms=%d" % (
+            1 if result["removed"] else 0,
+            time.monotonic() - started,
+            result["cleanup_ms"],
+        ))
+        return
+
+    if mode == "prepare":
+        image_path = Path("source/deploy/pse-image-delta.json")
+        static_path = Path("source/deploy/pse-static-delta.json")
+        image_marker = image_path.read_text(encoding="utf-8") if image_path.is_file() else None
+        static_marker = static_path.read_text(encoding="utf-8") if static_path.is_file() else None
+        ticket_path = Path("source/.pse-prepared-reuse.json")
+        if ticket_path.exists() or ticket_path.is_symlink():
+            ticket_path.unlink()
+        if image_marker is None and static_marker is None:
+            print("PSE_PREPARED_REUSE=SKIPPED no-delta-markers")
+            return
+
+        prepare_id = secrets.token_hex(16)
+        started = time.monotonic()
+
+        def compressed_marker(value):
+            if value is None:
+                return None
+            raw = gzip.compress(value.encode("utf-8"), compresslevel=9, mtime=0)
+            return base64.b64encode(raw).decode("ascii")
+
+        image_encoded = compressed_marker(image_marker)
+        static_encoded = compressed_marker(static_marker)
+        encoded_bytes = sum(len(value or "") for value in (image_encoded, static_encoded))
+        original_bytes = sum(len((value or "").encode("utf-8"))
+                             for value in (image_marker, static_marker))
+        print("PSE_PREPARED_REUSE_PAYLOAD original_bytes=%d encoded_chars=%d" %
+              (original_bytes, encoded_bytes))
+
+        result = signed_post(backend + "/pse-unzip.php", token, {
+            "action": "prepare_reuse",
+            **common,
+            "prepare_id": prepare_id,
+            "marker_encoding": "gzip-base64",
+            "image_marker_gzip_b64": image_encoded,
+            "static_marker_gzip_b64": static_encoded,
+        }, 120)
+        if (result.get("host") != client_host or result.get("target") != ftp_target
+                or result.get("prepare_id") != prepare_id
+                or type(result.get("images")) is not int or result["images"] < 0
+                or type(result.get("static")) is not int or result["static"] < 0):
+            raise RuntimeError("Prepared reuse response does not match this deployment")
+        ticket_path.write_text(json.dumps({
+            "format": 1,
+            "prepare_id": prepare_id,
+        }, sort_keys=True), encoding="utf-8")
+        elapsed = round(time.monotonic() - started, 3)
+        print("PSE_PREPARED_REUSE=READY id=%s images=%d static=%d seconds=%.3f server_ms=%s" % (
+            prepare_id, result["images"], result["static"], elapsed, result.get("prepare_ms", "?")))
+        return
+
     archive = Path(os.environ.get("ZIP_PATH", "source/upload/pse-astro.zip"))
     if not archive.is_file():
         raise ValueError("No Astro deployment ZIP exists")
@@ -286,17 +358,33 @@ def main():
         for chunk in iter(lambda: file.read(1024 * 1024), b""):
             sha.update(chunk)
     expected = sha.hexdigest()
-    result = signed_post(backend + "/pse-unzip.php", token, {
+    unpack_body = {
         "action": "unpack", **common, "sha256": expected,
-    }, 180)
+    }
+    ticket_path = Path("source/.pse-prepared-reuse.json")
+    if ticket_path.is_file() and not ticket_path.is_symlink():
+        ticket = json.loads(ticket_path.read_text(encoding="utf-8"))
+        prepare_id = ticket.get("prepare_id") if isinstance(ticket, dict) else None
+        if (ticket.get("format") != 1 or not isinstance(prepare_id, str)
+                or not re.fullmatch(r"[0-9a-f]{32}", prepare_id)):
+            raise RuntimeError("Invalid local prepared reuse ticket")
+        unpack_body["prepare_id"] = prepare_id
+
+    result = signed_post(backend + "/pse-unzip.php", token, unpack_body, 180)
     if (result.get("host") != client_host or result.get("target") != ftp_target
-            or result.get("sha256") != expected or result.get("files_activated", 0) < 2):
+            or result.get("sha256") != expected or result.get("files_activated", 0) < 2
+            or result.get("rollback_backup_retained") is not True):
         raise RuntimeError("Unzip response did not match the uploaded deployment package")
     print("SIGNED_UNZIP_SUCCESS: target=%s files=%s" % (ftp_target, result["files_activated"]))
+    if ticket_path.exists() or ticket_path.is_symlink():
+        ticket_path.unlink()
     timings = result.get("timings_ms")
-    allowed = ("bootstrap", "auth_target_lock", "archive_sha256", "zip_extract", "image_restore", "static_restore", "sitemap_activate", "cleanup")
-    if isinstance(timings, dict) and all(type(timings.get(k)) is int and 0 <= timings[k] <= 240000 for k in allowed):
-        print("PSE_ACTIVATE_PHP_MS " + json.dumps({k: timings[k] for k in allowed}, sort_keys=True))
+    required = ("bootstrap", "auth_target_lock", "archive_sha256", "zip_extract",
+                "image_restore", "static_restore", "sitemap_activate", "backup_retain", "cleanup")
+    if isinstance(timings, dict) and all(type(timings.get(k)) is int
+            and 0 <= timings[k] <= 240000 for k in required):
+        print("PSE_ACTIVATE_PHP_MS " +
+              json.dumps({k: timings[k] for k in required}, sort_keys=True))
 
 
 if __name__ == "__main__":
