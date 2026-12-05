@@ -57,6 +57,57 @@ try{
     }));
   }
   console.log('PSE_POST_IMAGE_POLICY_LIVE_QA=PASS');
+
+  // Delay only image proxy requests on the exact reported article so we can
+  // observe the pre-load skeleton state, then prove it settles after load.
+  const skeletonPage=await browser.newPage({viewport:{width:1280,height:900}});
+  await skeletonPage.route('**/api/images/**',async route=>{
+    await new Promise(resolve=>setTimeout(resolve,1800));
+    await route.continue();
+  });
+  const skeletonSlug='phu-my-dong-nam-bo-mot-ngay-thu-bay-day-y-nghia';
+  const skeletonResponse=await skeletonPage.goto(site.origin+'/'+skeletonSlug,{
+    waitUntil:'domcontentloaded',timeout:60000
+  });
+  if(skeletonResponse?.status()!==200) throw Error('Skeleton article HTTP '+skeletonResponse?.status());
+
+  const firstSkeleton=skeletonPage.locator('#article-content img.pse-article-image-skeleton').first();
+  if(await firstSkeleton.count()!==1) throw Error('Skeleton image marker missing '+skeletonSlug);
+  const before=await firstSkeleton.evaluate(img=>{
+    const style=getComputedStyle(img);
+    return {
+      loaded:img.classList.contains('is-loaded'),
+      error:img.classList.contains('is-error'),
+      animationName:style.animationName,
+      backgroundImage:style.backgroundImage,
+      width:img.getAttribute('width')||'',
+      height:img.getAttribute('height')||''
+    };
+  });
+  if(before.loaded||before.error) throw Error('Skeleton settled before delayed image request');
+  if(!before.animationName.includes('pse-article-image-shimmer')) throw Error('Skeleton shimmer missing before load');
+  if(!before.backgroundImage.includes('linear-gradient')) throw Error('Skeleton background missing before load');
+
+  await skeletonPage.waitForFunction(()=>{
+    const img=document.querySelector('#article-content img.pse-article-image-skeleton');
+    return img instanceof HTMLImageElement && img.classList.contains('is-loaded');
+  },null,{timeout:30000});
+  const after=await firstSkeleton.evaluate(img=>{
+    const style=getComputedStyle(img);
+    return {
+      loaded:img.classList.contains('is-loaded'),
+      error:img.classList.contains('is-error'),
+      animationName:style.animationName,
+      backgroundImage:style.backgroundImage
+    };
+  });
+  if(!after.loaded||after.error) throw Error('Skeleton did not settle as loaded');
+  if(after.animationName!=='none') throw Error('Skeleton animation still running after load');
+  if(after.backgroundImage!=='none') throw Error('Skeleton background still present after load');
+  console.log('PSE_POST_IMAGE_SKELETON_LIVE_PASS='+JSON.stringify({
+    slug:skeletonSlug,before,after
+  }));
+  await skeletonPage.close();
 }finally{
   await browser.close();
 }
