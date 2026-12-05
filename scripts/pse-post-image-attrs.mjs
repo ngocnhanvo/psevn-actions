@@ -16,7 +16,7 @@ if (!process.env.WP_ADMIN_USERNAME || !process.env.WP_ADMIN_PASSWORD) {
 }
 
 const requestText = (await readFile('.pse-post-image-attrs-request', 'utf8')).trim();
-const requestMatch = requestText.match(/^MODE=(DRYRUN|APPLY)\r?\nPOLICY=pse-post-image-attrs-v1$/);
+const requestMatch = requestText.match(/^MODE=(DRYRUN|APPLY)\r?\nPOLICY=pse-post-image-attrs-v1(?:\r?\nREQUEST=[a-z0-9._-]{1,80})?$/i);
 if (!requestMatch) throw Error('Invalid image-attrs request marker');
 const MODE = requestMatch[1];
 
@@ -248,10 +248,19 @@ try {
     await page.waitForFunction(() => location.pathname.startsWith('/wp-admin/') && !document.querySelector('#loginform'), null, {timeout:60000});
   }
 
-  await page.goto(origin.origin+'/wp-admin/options-general.php', { waitUntil:'domcontentloaded', timeout:60000 });
-  if (!await page.locator('#adminmenu').count() || new URL(page.url()).origin !== origin.origin) {
-    throw Error('WordPress admin login not verified');
+  let adminReady=false;
+  let adminError=null;
+  for(let attempt=1;attempt<=3 && !adminReady;attempt++){
+    try{
+      await page.goto(origin.origin+'/wp-admin/options-general.php', { waitUntil:'commit', timeout:30000 });
+      await page.locator('#adminmenu').waitFor({state:'attached',timeout:30000});
+      adminReady=new URL(page.url()).origin===origin.origin;
+    }catch(error){
+      adminError=error;
+      if(attempt<3) await page.waitForTimeout(1500*attempt);
+    }
   }
+  if(!adminReady) throw Error('WordPress admin login not verified after bounded read-only retries: '+String(adminError?.message||adminError||'unknown').slice(0,240));
   nonce = await page.evaluate(async () => globalThis.wpApiSettings?.nonce || await fetch('/wp-admin/admin-ajax.php?action=rest-nonce',{credentials:'same-origin'}).then(r=>r.text()));
   if (!/^[a-z0-9]{8,24}$/i.test(nonce)) throw Error('No valid WordPress REST nonce');
 
