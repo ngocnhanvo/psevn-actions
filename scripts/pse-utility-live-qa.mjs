@@ -23,8 +23,10 @@ if(slug.length<2)throw Error("Live post slug unexpectedly short");
 let homepage,searchPage,err="";
 for(let attempt=0;attempt<3;attempt++){
  try{
-  homepage=await request(front+"/");
-  searchPage=await request(front+"/tim-kiem?q="+encodeURIComponent(slug));
+  [homepage,searchPage]=await Promise.all([
+   request(front+"/"),
+   request(front+"/tim-kiem?q="+encodeURIComponent(slug)),
+  ]);
   if(homepage.status!==200||searchPage.status!==200)throw Error("Live homepage/search HTTP "+homepage.status+"/"+searchPage.status);
   const html=homepage.body,s=searchPage.body;
   // Text and destinations belong to live WordPress ESC Table pse_03_vi.
