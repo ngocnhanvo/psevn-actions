@@ -1,5 +1,5 @@
-2026-12-04: owner-approved same-source warm verification for PSE Redirect/Menu prefetch.
-ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@7dd0d8ebbe86274800b6999b0e2ad579a2805e73
-PHP_SOURCE=ngocnhanvo/psevn-php/master@290ca87918ad47ed8b919c05f5ddb7f37b141acc
-PREVIOUS_BUILD=PASS; first build consumed 6 prefetches; wp_pages=0.017s; wp_redirects=0.022s; wp_menus_fetch=0.003s; production QA PASS.
-PURPOSE=measure identical-source warm Tailwind/cache timing after the one-time source-change miss.
+2026-12-05: owner-approved one-time WordPress exception for PSE Cart/Checkout SSR performance release.
+ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@a7730e9967fae8bbc7b8702e81d58cde1452444f
+PHP_SOURCE=ngocnhanvo/psevn-php/master@f9bd514c8f2f4271b283340dece720203ca57532
+PHP_RELEASE=PASS; scoped FTPS run 24; CoCart plugin profile regression PASS; readback SHA-256 PASS.
+PURPOSE=release reusable Aqua Cart/Checkout performance optimizations: remove CoCart from SSR critical path, hydrate cart after first render, avoid duplicate product/cache reads and duplicate CoCart GET, and use guarded lean WordPress bootstrap for cart read/mutation routes. Preserve PSE payment/business behavior.
