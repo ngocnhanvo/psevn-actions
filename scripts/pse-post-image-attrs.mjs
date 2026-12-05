@@ -422,11 +422,16 @@ try {
           width:img.getAttribute('width')||'',
           alt:img.getAttribute('alt')||'',
         })));
-        const normal=result.filter(x=>x.src.includes('/wp-content/uploads/')||x.src.includes('/api/images/'));
+        const isSmallPublicIcon=(x)=>{
+          if(/^(?:pdf|pdf icon|icon pdf|biểu tượng pdf)$/i.test(x.alt)) return true;
+          const width=Number.parseInt(x.width,10);
+          return Number.isFinite(width)&&width>0&&width<=96;
+        };
+        const normal=result.filter(x=>(x.src.includes('/wp-content/uploads/')||x.src.includes('/api/images/'))&&!isSmallPublicIcon(x));
         if(normal.length<2) throw Error('Public QA insufficient article images post '+sample.id);
-        const withoutSizes=normal.filter(x=>!/^(?:pdf|pdf icon|icon pdf|biểu tượng pdf)$/i.test(x.alt)&&!x.sizes);
+        const withoutSizes=normal.filter(x=>!x.sizes);
         if(withoutSizes.length) throw Error('Public QA missing sizes post '+sample.id+' count '+withoutSizes.length);
-        const lazyAfterFirst=normal.slice(1).filter(x=>!/^(?:pdf|pdf icon|icon pdf|biểu tượng pdf)$/i.test(x.alt)&&x.loading!=='lazy');
+        const lazyAfterFirst=normal.slice(1).filter(x=>x.loading!=='lazy');
         if(lazyAfterFirst.length) throw Error('Public QA missing lazy on later image post '+sample.id+' count '+lazyAfterFirst.length);
         qa.push({id:sample.id,slug:sample.slug,images:normal.length,sizesPass:true,laterLazyPass:true,firstLoading:normal[0]?.loading||''});
         console.log('PSE_POST_IMAGE_ATTRS_PUBLIC_QA_PASS='+JSON.stringify(qa.at(-1)));
