@@ -1,6 +1,5 @@
-2026-12-05: owner-approved one-time WordPress exception for PSE article skeleton alignment release.
-ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@785f5ba76cdfebd14a3cf99b87c00c846236818b
-PHP_SOURCE=ngocnhanvo/psevn-php/master@a2dc89952be47c893b7f61572657004b732e1b94
-PHP_RELEASE=UNCHANGED; no WordPress/PHP source or CMS content write required.
-ASTRO_SOURCE_TESTS=PASS; master isolation run 71; full Vitest and node:test suite PASS.
-PURPOSE=stop forcing all dimensionless article skeletons to the center and follow the original image alignment: alignleft, aligncenter, alignright or existing inline/parent alignment, while preserving compact size, shimmer, srcset/sizes/native lazy loading and SSR architecture.
+2026-12-05: publish audited PSE Page relative URL cleanup.
+CMS_APPLY_RUN=47500027123
+CMS_AUDIT_RUN=47500145882
+CMS_SCOPE=10 Pages; 64 legacy internal absolute URLs converted to relative paths; Product/TablePress unchanged.
+PURPOSE=publish WordPress Page content changes through the existing production build pipeline.
