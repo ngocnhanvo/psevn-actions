@@ -1,6 +1,6 @@
-2026-12-05: owner-approved one-time WordPress exception for PSE Post-detail SSR performance release.
-ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@4544cabb93a0869cc32b70aab04cf7a3e4918174
+2026-12-05: owner-approved one-time WordPress exception for PSE article responsive srcset release.
+ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@d848568634db598fc772ebf9c952d2f18a7a24df
 PHP_SOURCE=ngocnhanvo/psevn-php/master@a2dc89952be47c893b7f61572657004b732e1b94
-PHP_RELEASE=PASS; scoped FTPS run 25; Post detail projection/profile regressions PASS; both production files readback SHA-256 PASS.
-ASTRO_SOURCE_TESTS=PASS; master isolation run 64; 166 files / 771 tests PASS; Tailwind node:test PASS.
-PURPOSE=reduce article SSR TTFB while preserving current article HTML, SEO/schema, taxonomy and locale: remove related/prev/next from critical path, hydrate prev-next after first render, memory-cache immutable common/Page JSON raw text, and slim exact Post detail WordPress bootstrap. Do not client-render article core content.
+PHP_RELEASE=UNCHANGED; no WordPress/PHP source or CMS content write required.
+ASTRO_SOURCE_TESTS=PASS; master isolation run 65; full Vitest and node:test suite PASS.
+PURPOSE=complete responsive article images for migrated src-only WordPress uploads by adding bounded 300/480/640/768/1024/1536/2560 srcset candidates through the existing PSE /api/images resize endpoint; preserve genuine CMS srcset, sizes/loading policy, PDF icons, external images and current article SSR architecture.
