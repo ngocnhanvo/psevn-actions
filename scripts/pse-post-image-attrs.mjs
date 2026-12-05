@@ -16,9 +16,20 @@ if (!process.env.WP_ADMIN_USERNAME || !process.env.WP_ADMIN_PASSWORD) {
 }
 
 const requestText = (await readFile('.pse-post-image-attrs-request', 'utf8')).trim();
-const requestMatch = requestText.match(/^MODE=(DRYRUN|APPLY)\r?\nPOLICY=pse-post-image-attrs-v1(?:\r?\nREQUEST=[a-z0-9._-]{1,80})?$/i);
-if (!requestMatch) throw Error('Invalid image-attrs request marker');
-const MODE = requestMatch[1];
+const requestEntries = requestText.split(/\r?\n/).map((line)=>{
+  const index=line.indexOf('=');
+  if(index<=0) throw Error('Invalid image-attrs request line');
+  return [line.slice(0,index).trim(),line.slice(index+1).trim()];
+});
+const request = Object.fromEntries(requestEntries);
+const allowedRequestKeys = new Set(['MODE','POLICY','REQUEST','EXPECT_TOTAL','EXPECT_CHANGE','EXPECT_ELIGIBLE']);
+if(requestEntries.some(([key])=>!allowedRequestKeys.has(key)) ||
+   !['DRYRUN','APPLY'].includes(request.MODE) ||
+   request.POLICY!==POLICY_VERSION ||
+   (request.REQUEST && !/^[a-z0-9._-]{1,80}$/i.test(request.REQUEST))){
+  throw Error('Invalid image-attrs request marker');
+}
+const MODE = request.MODE;
 
 const envLines = String(process.env.ENV_FILE || '')
   .split(/\r?\n/)
@@ -322,6 +333,18 @@ try {
   }
 
   report.inventory=aggregate;
+  if(MODE==='APPLY'){
+    const expectedTotal=Number(request.EXPECT_TOTAL);
+    const expectedChange=Number(request.EXPECT_CHANGE);
+    const expectedEligible=Number(request.EXPECT_ELIGIBLE);
+    if(!Number.isInteger(expectedTotal)||!Number.isInteger(expectedChange)||!Number.isInteger(expectedEligible) ||
+       aggregate.posts!==expectedTotal || aggregate.postsToChange!==expectedChange || aggregate.eligible!==expectedEligible){
+      throw Error('APPLY preflight differs from approved dry-run snapshot: '+JSON.stringify({
+        actual:{posts:aggregate.posts,postsToChange:aggregate.postsToChange,eligible:aggregate.eligible},
+        expected:{posts:expectedTotal,postsToChange:expectedChange,eligible:expectedEligible},
+      }));
+    }
+  }
   await mkdir('artifacts/pse-post-image-attrs',{recursive:true});
   await writeFile(
     'artifacts/pse-post-image-attrs/plan.json',
