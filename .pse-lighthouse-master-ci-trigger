@@ -6,3 +6,5 @@ NO_DEPLOY=1
 2026-12-05 PSE Post-detail SSR performance regression for Astro master da7f2b6be568c6166c228bb1000e2f2f6b9d5cbd; current article stays SSR/SEO, prev-next hydrate after render, published JSON raw-text memory cache; NO BUILD/FTP.
 
 2026-12-05 rerun full Astro master regression for Post-detail SSR optimization after navigation contract updates and explicit node:test isolation; source c9ca664f38593abb213b6f7020fef57dcef6d78b; NO BUILD/FTP.
+
+2026-12-05 rerun full Astro master regression after stabilizing getDataFromLogs mock assertion; source 4544cabb93a0869cc32b70aab04cf7a3e4918174; NO BUILD/FTP.
