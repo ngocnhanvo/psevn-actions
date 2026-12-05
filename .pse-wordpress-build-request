@@ -1,6 +1,6 @@
-2026-12-05: clean warm production acceptance after source-ref fast path and package/FTPS-check overlap; no observer during build.
+2026-12-05: clean warm production acceptance with persistent Node compile cache on HDD VPS.
 ASTRO_SHA=3913b83a489c726e890d8c7464aaa0cb86ce658d
 PHP_SHA=5ca88c64bd3aea749103f5c56dafee39e611301a
 CONTROLLER_SHA=f754b08fd39b4595672c783d1df46a53e2fb4b6f
-BUILDHUB_CONTROLLER_SHA=d7f60692d040592671be5ea571b561799fb083cf
-PURPOSE=owner-approved clean warm build performance acceptance after verified low-risk pipeline optimizations; all signed source, runtime-env, rollback, provenance and production QA guards remain mandatory.
+BUILDHUB_CONTROLLER_SHA=ac9107a68ef3cd42380bc633bba3db27626ae8c4
+PURPOSE=owner-approved production performance acceptance for persistent Node compile cache; no SSD assumption; all signed source, runtime-env, rollback, provenance and production QA guards remain mandatory.
