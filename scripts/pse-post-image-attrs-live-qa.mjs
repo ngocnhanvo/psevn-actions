@@ -80,6 +80,7 @@ try{
       error:img.classList.contains('is-error'),
       animationName:style.animationName,
       backgroundImage:style.backgroundImage,
+      backgroundPosition:style.backgroundPosition,
       width:img.getAttribute('width')||'',
       height:img.getAttribute('height')||'',
       boxWidth:img.getBoundingClientRect().width,
@@ -90,6 +91,12 @@ try{
   if(!before.animationName.includes('pse-article-image-shimmer')) throw Error('Skeleton shimmer missing before load');
   if(!before.backgroundImage.includes('linear-gradient')) throw Error('Skeleton background missing before load');
   if(before.boxWidth<=0||before.boxHeight<=0) throw Error('Skeleton has no visible reserved box before load');
+  if(before.boxWidth>961) throw Error('Skeleton placeholder is too wide before load');
+  if(before.boxHeight<150||before.boxHeight>321) throw Error('Skeleton placeholder height outside compact bounds');
+
+  await skeletonPage.waitForTimeout(350);
+  const movingPosition=await firstSkeleton.evaluate(img=>getComputedStyle(img).backgroundPosition);
+  if(movingPosition===before.backgroundPosition) throw Error('Skeleton shimmer position did not move');
 
   await skeletonPage.waitForFunction(()=>{
     const img=document.querySelector('#article-content img.pse-article-image-skeleton');
