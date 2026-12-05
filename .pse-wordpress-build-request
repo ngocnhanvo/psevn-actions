@@ -1,6 +1,6 @@
-2026-12-05: second warm production acceptance after build tail-latency fixes.
+2026-12-05: production acceptance after VPS signed read-only preflight overlap.
 ASTRO_SHA=ae9a3ab11ea69be044565e135a0d62370ddbd789
 PHP_SHA=5ca88c64bd3aea749103f5c56dafee39e611301a
 CONTROLLER_SHA=f754b08fd39b4595672c783d1df46a53e2fb4b6f
-BUILDHUB_SHA=9977465be22b133b26410fbdb6b6933479db2231
-PURPOSE=confirm repeatability of reduced warm production latency and transient-safe QA.
+BUILDHUB_CONTROLLER_SHA=03826a890defec18763b79ecb6d15c8e0c5ff53e
+PURPOSE=measure production wall time after overlapping the two immutable signed read-only preflight stages; all guards remain mandatory.
