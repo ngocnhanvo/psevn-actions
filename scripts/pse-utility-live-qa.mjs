@@ -14,7 +14,11 @@ async function request(url){
  const r=await fetch(url,{headers:{"Cache-Control":"no-cache","User-Agent":"PSE-Utilities-SSR-Smoke/1"},signal:AbortSignal.timeout(25000)});
  return {status:r.status,body:await r.text(),contentType:r.headers.get("content-type")||""};
 }
-const postRes=await request(wp+"/wp-json/wp/v2/posts?status=publish&per_page=1&_fields=id,slug,title");
+const qaStarted=Date.now();
+const [postRes,homepagePrefetch]=await Promise.all([
+ request(wp+"/wp-json/wp/v2/posts?status=publish&per_page=1&_fields=id,slug,title"),
+ request(front+"/").catch(()=>null),
+]);
 if(postRes.status!==200)throw Error("WordPress source REST posts unavailable");
 const posts=JSON.parse(postRes.body);
 if(!Array.isArray(posts)||!posts[0]?.slug)throw Error("No real public WordPress post sample");
@@ -23,10 +27,8 @@ if(slug.length<2)throw Error("Live post slug unexpectedly short");
 let homepage,searchPage,err="";
 for(let attempt=0;attempt<3;attempt++){
  try{
-  [homepage,searchPage]=await Promise.all([
-   request(front+"/"),
-   request(front+"/tim-kiem?q="+encodeURIComponent(slug)),
-  ]);
+  homepage=attempt===0&&homepagePrefetch ? homepagePrefetch : await request(front+"/");
+  searchPage=await request(front+"/tim-kiem?q="+encodeURIComponent(slug));
   if(homepage.status!==200||searchPage.status!==200)throw Error("Live homepage/search HTTP "+homepage.status+"/"+searchPage.status);
   const html=homepage.body,s=searchPage.body;
   // Text and destinations belong to live WordPress ESC Table pse_03_vi.
@@ -55,6 +57,7 @@ for(let attempt=0;attempt<3;attempt++){
     throw Error("Live WordPress post search SSR did not render real published post");
   console.log("PSE_UTILITIES_LIVE=PASS; esc_table=pse_03_vi; rendered_links="+rows.length+"; visitor_stats_removed=true");
   console.log("PSE_SEARCH_SSR_LIVE=PASS; real_published_post=true; request=GET_ONLY");
+  console.log("PSE_UTILITY_QA_MS="+(Date.now()-qaStarted));
   process.exit(0);
  }catch(e){
   err=String(e instanceof Error?e.message:e).slice(0,200);
