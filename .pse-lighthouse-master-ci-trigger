@@ -10,3 +10,4 @@ NO_DEPLOY=1
 2026-12-05 rerun full Astro master regression after stabilizing getDataFromLogs mock assertion; source 4544cabb93a0869cc32b70aab04cf7a3e4918174; NO BUILD/FTP.
 2026-12-05 PSE article responsive srcset regression; source d848568634db598fc772ebf9c952d2f18a7a24df; verify src-only migrated uploads receive bounded /api/images candidates while genuine CMS srcset, PDF icons and external images keep existing behavior; NO BUILD/FTP.
 2026-12-05 PSE article image skeleton regression; source 052aec55a3f658ff7cbd6f7918deded713007af9; verify skeleton class, preserved dimensions, PDF exclusion, load/error settling, reduced-motion and Astro page-load hydration; NO BUILD/FTP.
+2026-12-05 PSE article dimensionless skeleton fallback regression; source 09617e5b3d24932c1dfb79c11ff6686ea7aeb68c; preserve exact width/height when present and use temporary 16:9 only for missing legacy dimensions; NO BUILD/FTP.
