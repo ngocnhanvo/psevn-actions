@@ -1,5 +1,5 @@
-2026-12-05: warm production acceptance #2 for PSE build-performance optimization.
+2026-12-05: warm production acceptance #3 for PSE build-performance optimization.
 ASTRO_SHA=ae9a3ab11ea69be044565e135a0d62370ddbd789
 PHP_SHA=3a12206257f211ee9c361526782e19d460f35518
 CONTROLLER_SHA=4199f8c0009641bbefc0305becedd87611d7f266
-PURPOSE=verify retained rollback cleanup and warm prepared-reuse timing.
+PURPOSE=third warm sample for compile-prefetch, prepared reuse, runtime-env network variance and activation.
