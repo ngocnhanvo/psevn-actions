@@ -1,31 +1,36 @@
 # ChatGPT latest response — PSE
 
 - Thời điểm: 2026-12-05, Asia/Ho_Chi_Minh
-- Project: pse.vn
-- Task: Giải thích khả năng dùng chung NODE_COMPILE_CACHE trên Build Hub
+- Project: pse.vn / shared VPS Build Hub
+- Task: Triển khai NODE_COMPILE_CACHE dùng chung cho mọi Astro site
+- Build Hub QA: 47535128064
+- PSE build-only: 47535163596
+- ESC build-only: 47535167826
+- PSE controller refresh: 47535589243
+- ESC controller refresh: 47535675102
+- Shared checkpoint commit: 3def719d95e8f4732df2346f52224211ca1e1c27
 - Status: DONE
 
 ## Nguyên văn phản hồi cuối dự định gửi
 
-Được ông. `NODE_COMPILE_CACHE` **không phải package phải cài riêng**; Node 24 đã có sẵn, Build Hub chỉ cần bật biến môi trường.
+Đã triển khai `NODE_COMPILE_CACHE` thành **tính năng chung của Build Hub**.
 
-Cách đúng nếu dùng chung là:
+Giờ mọi Astro site được allowlist đều mặc định dùng:
+`~/esc-build-hub/sites/<site>/node-compile-cache`
+và cache tách riêng từng site. Có thể rollback/A-B bằng `NODE_COMPILE_CACHE_ENABLED=false`.
 
-```
-~/esc-build-hub/sites/esc/node-compile-cache
-~/esc-build-hub/sites/pse/node-compile-cache
-~/esc-build-hub/sites/aquathanhxuan/node-compile-cache
-...
-```
+Đã bỏ cờ riêng `PSE_NODE_COMPILE_CACHE_ENABLED` khỏi PSE executor và thêm QA chống regression về PSE-only.
 
-Tức là **cùng một cơ chế**, nhưng cache **tách theo từng site** để không trộn module graph giữa các dự án.
+Kiểm chứng:
+- Build Hub QA `47535128064`: PASS.
+- PSE build-only `47535163596`: **15s**, log `NODE_COMPILE_CACHE=enabled site=pse`.
+- ESC build-only `47535167826`: **20s**, log `NODE_COMPILE_CACHE=enabled site=esc`, TablePress QA PASS.
+- PSE direct controller refresh `47535589243`: PASS.
+- ESC direct controller refresh `47535675102`: PASS.
 
-Hiện `site-build.sh` đã có hạ tầng gần đủ rồi, chỉ đang gate:
-`SITE_ID=pse && PSE_NODE_COMPILE_CACHE_ENABLED=true`.
+Aqua Thanh Xuan, Marine Aqua và Template dùng cùng `site-build.sh`, nên sẽ tự nhận cache chung ở lượt build kế tiếp. Không có production deploy nào được kích chỉ để nghiệm thu thay đổi này.
 
-Có thể refactor thành tính năng chung kiểu `NODE_COMPILE_CACHE_ENABLED=true` cho mọi Astro site trên VPS. Cái này tui đánh giá **nên làm chung ở Build Hub**, vì không cần sửa từng project Astro.
-
-Riêng hiệu quả vẫn nên đo từng site: PSE đã chứng minh có lợi; ESC/Aqua có thể lời khác nhau tùy module graph. Nhưng về **kiến trúc và độ an toàn thì dùng chung được**.
+Checkpoint shared: Build Hub commit `3def719d`.
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
