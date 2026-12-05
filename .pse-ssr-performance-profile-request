@@ -1,4 +1,6 @@
-PSE read-only backend Post detail measurement after scoped PHP release #25, 2026-12-05.
-PSE_PERF_ONLY=WP article critical,WP article navigation
+PSE final read-only Post detail SSR measurement after production deploy, 2026-12-05.
+PSE_PERF_ONLY=WP article critical,WP article navigation,Astro article SSR
+ASTRO_SOURCE_SHA=4544cabb93a0869cc32b70aab04cf7a3e4918174
 PHP_SOURCE_SHA=a2dc89952be47c893b7f61572657004b732e1b94
-PURPOSE=measure current-article critical path and background prev-next navigation after plugin/bootstrap and query split optimization.
+BASELINE_RUN=47464630015
+PURPOSE=compare final production article TTFB against pre-optimization baseline and verify background navigation backend remains outside critical SSR.
