@@ -1,6 +1,5 @@
-2026-12-05: production acceptance for same-filesystem hardlink prepared-reuse optimization.
+2026-12-05: warm production sample after hardlink prepared-reuse acceptance.
 ASTRO_SHA=ae9a3ab11ea69be044565e135a0d62370ddbd789
 PHP_SHA=5ca88c64bd3aea749103f5c56dafee39e611301a
 CONTROLLER_SHA=3b404c5249bc7134eacdadf4cdb30fa1e759082e
-BUILDHUB_TIMING=89b698bd81ed8d0b2f51f2fe29fb06ddd7a746cc
-PURPOSE=verify prepared image/static reuse avoids redundant HDD copies while preserving signed hashes, rollback and production QA.
+PURPOSE=measure unchanged warm build after HDD-copy elimination and separate signed-preflight network variance.
