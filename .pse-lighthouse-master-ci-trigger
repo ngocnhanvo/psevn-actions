@@ -8,3 +8,4 @@ NO_DEPLOY=1
 2026-12-05 rerun full Astro master regression for Post-detail SSR optimization after navigation contract updates and explicit node:test isolation; source c9ca664f38593abb213b6f7020fef57dcef6d78b; NO BUILD/FTP.
 
 2026-12-05 rerun full Astro master regression after stabilizing getDataFromLogs mock assertion; source 4544cabb93a0869cc32b70aab04cf7a3e4918174; NO BUILD/FTP.
+2026-12-05 PSE article responsive srcset regression; source d848568634db598fc772ebf9c952d2f18a7a24df; verify src-only migrated uploads receive bounded /api/images candidates while genuine CMS srcset, PDF icons and external images keep existing behavior; NO BUILD/FTP.
