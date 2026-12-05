@@ -75,6 +75,9 @@ try{
   if(await firstSkeleton.count()!==1) throw Error('Skeleton image marker missing '+skeletonSlug);
   const before=await firstSkeleton.evaluate(img=>{
     const style=getComputedStyle(img);
+    const parent=img.parentElement;
+    const parentStyle=parent?getComputedStyle(parent):null;
+    const rect=img.getBoundingClientRect();
     return {
       loaded:img.classList.contains('is-loaded'),
       error:img.classList.contains('is-error'),
@@ -83,8 +86,15 @@ try{
       backgroundPosition:style.backgroundPosition,
       width:img.getAttribute('width')||'',
       height:img.getAttribute('height')||'',
-      boxWidth:img.getBoundingClientRect().width,
-      boxHeight:img.getBoundingClientRect().height
+      className:img.className,
+      inlineStyle:img.getAttribute('style')||'',
+      float:style.float,
+      parentTextAlign:parentStyle?.textAlign||'',
+      boxWidth:rect.width,
+      boxHeight:rect.height,
+      left:rect.left,
+      right:rect.right,
+      center:(rect.left+rect.right)/2
     };
   });
   if(before.loaded||before.error) throw Error('Skeleton settled before delayed image request');
@@ -104,18 +114,37 @@ try{
   },null,{timeout:30000});
   const after=await firstSkeleton.evaluate(img=>{
     const style=getComputedStyle(img);
+    const rect=img.getBoundingClientRect();
     return {
       loaded:img.classList.contains('is-loaded'),
       error:img.classList.contains('is-error'),
       animationName:style.animationName,
-      backgroundImage:style.backgroundImage
+      backgroundImage:style.backgroundImage,
+      boxWidth:rect.width,
+      boxHeight:rect.height,
+      left:rect.left,
+      right:rect.right,
+      center:(rect.left+rect.right)/2
     };
   });
   if(!after.loaded||after.error) throw Error('Skeleton did not settle as loaded');
   if(after.animationName!=='none') throw Error('Skeleton animation still running after load');
   if(after.backgroundImage!=='none') throw Error('Skeleton background still present after load');
+
+  const classes=String(before.className||'').split(/\s+/);
+  const parentAlign=String(before.parentTextAlign||'').toLowerCase();
+  const floatValue=String(before.float||'').toLowerCase();
+  const alignment=
+    classes.includes('aligncenter')||parentAlign==='center' ? 'center' :
+    classes.includes('alignright')||floatValue==='right'||parentAlign==='right'||parentAlign==='end' ? 'right' :
+    'left';
+  const anchorBefore=before[alignment];
+  const anchorAfter=after[alignment];
+  if(Math.abs(anchorBefore-anchorAfter)>3){
+    throw Error('Skeleton alignment differs from loaded image: '+alignment+' '+anchorBefore+' vs '+anchorAfter);
+  }
   console.log('PSE_POST_IMAGE_SKELETON_LIVE_PASS='+JSON.stringify({
-    slug:skeletonSlug,before,after
+    slug:skeletonSlug,alignment,before,after
   }));
   await skeletonPage.close();
 }finally{
