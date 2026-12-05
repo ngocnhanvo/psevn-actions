@@ -1,5 +1,3 @@
-PSE paired read-only Post detail performance comparison on the same final production release, 2026-12-05.
-PSE_PERF_ONLY=WP related article,WP article critical,WP article navigation,Astro article SSR
-ASTRO_SOURCE_SHA=4544cabb93a0869cc32b70aab04cf7a3e4918174
-PHP_SOURCE_SHA=a2dc89952be47c893b7f61572657004b732e1b94
-PURPOSE=compare legacy full-related callback against new critical and background navigation under the same deployed code/server period; Astro sample retained for end-to-end reference.
+PSE read-only Tin Cong Ty SSR performance comparison, 2026-12-05.
+PSE_PERF_ONLY=WP category registry,WP selected category,WP company selected category,WP full category posts,WP company parent-only posts,Astro category SSR,Astro company SSR
+PURPOSE=compare the special parent-only Tin Cong Ty critical path with optimized Tin Tong Hop and identify whether taxonomy dependency serialization remains material.
