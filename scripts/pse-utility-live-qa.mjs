@@ -10,14 +10,17 @@ function origin(name){
 }
 const front=origin("WC_URL_CLIENT"),wp=origin("WC_URL");
 if(front===wp)throw Error("WP and client origins cannot be identical");
-async function request(url){
+async function request(url,label){
+ const started=Date.now();
  const r=await fetch(url,{headers:{"Cache-Control":"no-cache","User-Agent":"PSE-Utilities-SSR-Smoke/1"},signal:AbortSignal.timeout(25000)});
- return {status:r.status,body:await r.text(),contentType:r.headers.get("content-type")||""};
+ const result={status:r.status,body:await r.text(),contentType:r.headers.get("content-type")||""};
+ console.log("PSE_UTILITY_HTTP_MS label="+label+" ms="+(Date.now()-started)+" status="+r.status);
+ return result;
 }
 const qaStarted=Date.now();
 const [postRes,homepagePrefetch]=await Promise.all([
- request(wp+"/wp-json/wp/v2/posts?status=publish&per_page=1&_fields=id,slug,title"),
- request(front+"/").catch(()=>null),
+ request(wp+"/wp-json/wp/v2/posts?status=publish&per_page=1&_fields=id,slug,title","wp_sample"),
+ request(front+"/","homepage_prefetch").catch(()=>null),
 ]);
 if(postRes.status!==200)throw Error("WordPress source REST posts unavailable");
 const posts=JSON.parse(postRes.body);
@@ -27,8 +30,8 @@ if(slug.length<2)throw Error("Live post slug unexpectedly short");
 let homepage,searchPage,err="";
 for(let attempt=0;attempt<3;attempt++){
  try{
-  homepage=attempt===0&&homepagePrefetch ? homepagePrefetch : await request(front+"/");
-  searchPage=await request(front+"/tim-kiem?q="+encodeURIComponent(slug));
+  homepage=attempt===0&&homepagePrefetch ? homepagePrefetch : await request(front+"/","homepage_retry_"+attempt);
+  searchPage=await request(front+"/tim-kiem?q="+encodeURIComponent(slug),"search_"+attempt);
   if(homepage.status!==200||searchPage.status!==200)throw Error("Live homepage/search HTTP "+homepage.status+"/"+searchPage.status);
   const html=homepage.body,s=searchPage.body;
   // Text and destinations belong to live WordPress ESC Table pse_03_vi.
