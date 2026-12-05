@@ -264,16 +264,16 @@ jobs:
             $p = parse_url($urls[0]);
             if (!is_array($p)
                 || ($p["scheme"] ?? "") !== "https"
-                || ($p["host"] ?? "") !== "admin-pse.webnvn.com"
+                || ($p["host"] ?? "") !== "admin.pse.vn"
                 || isset($p["user"]) || isset($p["pass"])
                 || isset($p["query"]) || isset($p["fragment"])
                 || (isset($p["port"]) && (int) $p["port"] !== 443)
                 || (($p["path"] ?? "") !== "" && ($p["path"] ?? "") !== "/")) {
                 exit(3);
             }
-            echo "https://admin-pse.webnvn.com";
+            echo "https://admin.pse.vn";
           ')"
-          test "$wp_origin" = "https://admin-pse.webnvn.com"
+          test "$wp_origin" = "https://admin.pse.vn"
           echo "PSE_WP_ORIGIN=$wp_origin" >> "$GITHUB_ENV"
 
           client_host="$(php -r '
@@ -327,9 +327,9 @@ jobs:
 
           echo "PSE_FTP_HOST=$ftp_host" >> "$GITHUB_ENV"
           echo "PSE_FTP_PORT=$ftp_port" >> "$GITHUB_ENV"
-          echo "PSE_FTP_ROOT=/domains/admin-pse.webnvn.com/public_html" >> "$GITHUB_ENV"
+          echo "PSE_FTP_ROOT=/domains/admin.pse.vn/public_html" >> "$GITHUB_ENV"
 
-          curl --fail --show-error --silent --ssl-reqd             --connect-timeout 20 --max-time 60             --user "$FTP_USERNAME:$FTP_PASSWORD"             "ftp://$ftp_host:$ftp_port/domains/admin-pse.webnvn.com/public_html/wp-load.php"             --output "$RUNNER_TEMP/pse-wp-load.php"
+          curl --fail --show-error --silent --ssl-reqd             --connect-timeout 20 --max-time 60             --user "$FTP_USERNAME:$FTP_PASSWORD"             "ftp://$ftp_host:$ftp_port/domains/admin.pse.vn/public_html/wp-load.php"             --output "$RUNNER_TEMP/pse-wp-load.php"
 
           test -s "$RUNNER_TEMP/pse-wp-load.php"
           echo "PSE_PHP_FTPS_IDENTITY=PASS"
@@ -381,7 +381,7 @@ jobs:
             before="$RUNNER_TEMP/$safe.before"
             verify="$RUNNER_TEMP/$safe.verify"
             rollback_verify="$RUNNER_TEMP/$safe.rollback-verify"
-            backup="/domains/admin-pse.webnvn.com/.pse-php-rollback/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${safe}.backup"
+            backup="/domains/admin.pse.vn/.pse-php-rollback/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${safe}.backup"
 
             fetch_remote "$remote" "$before"
 
