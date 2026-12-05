@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
@@ -188,6 +189,46 @@ class PsePreparedReuseClientTests(unittest.TestCase):
 
 
 class PseSignedUnzipRetryTests(unittest.TestCase):
+
+    def test_verify_runs_independent_readiness_and_signed_target_checks_in_parallel(self):
+        barrier = threading.Barrier(2, timeout=2)
+        seen = []
+
+        def request(url, body=None, headers=None, timeout=20):
+            seen.append("ready")
+            barrier.wait()
+            return unzip.READY
+
+        def signed(endpoint, token, data, timeout):
+            seen.append("target")
+            barrier.wait()
+            return {
+                "ok": True, "protocol": 2,
+                "host": "example.test",
+                "target": "/domains/example.test/public_html/",
+            }
+
+        with mock.patch.dict(os.environ, ENV, clear=True), \
+                mock.patch.object(sys, "argv", [str(SCRIPT), "verify"]), \
+                mock.patch.object(unzip, "request", side_effect=request), \
+                mock.patch.object(unzip, "signed_post", side_effect=signed), \
+                contextlib.redirect_stdout(io.StringIO()):
+            unzip.main()
+        self.assertCountEqual(seen, ["ready", "target"])
+
+    def test_verify_still_fails_when_either_parallel_guard_is_wrong(self):
+        with mock.patch.dict(os.environ, ENV, clear=True), \
+                mock.patch.object(sys, "argv", [str(SCRIPT), "verify"]), \
+                mock.patch.object(unzip, "request", return_value="WRONG"), \
+                mock.patch.object(unzip, "signed_post", return_value={
+                    "ok": True, "protocol": 2,
+                    "host": "example.test",
+                    "target": "/domains/example.test/public_html/",
+                }), \
+                contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaisesRegex(RuntimeError, "ready is missing"):
+                unzip.main()
+
     def test_retries_only_transport_timeouts_then_returns(self):
         call = mock.Mock(side_effect=[
             RuntimeError("Cannot reach unzip endpoint: timed out"),

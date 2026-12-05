@@ -18,6 +18,15 @@ async function request(url,label){
  console.log("PSE_UTILITY_HTTP_MS label="+label+" ms="+(Date.now()-started)+" status="+r.status);
  return result;
 }
+function httpError(label,status){
+ const error=new Error(label+" HTTP "+status);
+ error.httpStatus=status;
+ return error;
+}
+function transientRetry(error){
+ const status=Number(error?.httpStatus||0);
+ return [429,502,503,504].includes(status)||["AbortError","TimeoutError"].includes(error?.name)||error instanceof TypeError;
+}
 const qaStarted=Date.now();
 const localHome=String(process.env.PSE_QA_HOME_FILE||"").trim();
 if(localHome&&(!localHome.startsWith("/")||!localHome.endsWith("/dist/client/index.html")))
@@ -31,7 +40,7 @@ for(let attempt=0;attempt<3;attempt++){
   }else{
    homepage=await request(front+"/","homepage_"+attempt);
   }
-  if(homepage.status!==200)throw Error("Homepage HTTP "+homepage.status);
+  if(homepage.status!==200)throw httpError("Homepage",homepage.status);
   const html=homepage.body;
   const articleSlugs=[...html.matchAll(/<article\b[\s\S]*?<a\b[^>]*\bhref="\/([^"?#]+)"/gi)]
    .map(m=>String(m[1]||"").replace(/^\/+|\/+$/g,""))
@@ -39,7 +48,7 @@ for(let attempt=0;attempt<3;attempt++){
   const slug=articleSlugs[0]||"";
   if(!slug)throw Error("No canonical homepage article slug");
   searchPage=await request(front+"/tim-kiem?q="+encodeURIComponent(slug),"search_"+attempt);
-  if(searchPage.status!==200)throw Error("Live search HTTP "+searchPage.status);
+  if(searchPage.status!==200)throw httpError("Live search",searchPage.status);
   const s=searchPage.body;
   // Text and destinations belong to live WordPress ESC Table pse_03_vi.
   // Old organization-name snapshots are not valid after authorized CMS edits.
@@ -71,7 +80,10 @@ for(let attempt=0;attempt<3;attempt++){
   process.exit(0);
  }catch(e){
   err=String(e instanceof Error?e.message:e).slice(0,200);
-  if(attempt<2)await new Promise(r=>setTimeout(r,4000));
+  if(attempt>=2||!transientRetry(e))break;
+  const delay=attempt===0?500:1000;
+  console.log("PSE_UTILITY_RETRY_MS="+delay+" reason="+err);
+  await new Promise(r=>setTimeout(r,delay));
  }
 }
 throw Error("PSE live utility QA failed: "+err);

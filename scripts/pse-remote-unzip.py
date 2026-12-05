@@ -5,6 +5,7 @@ verify: read-only readiness + signed target check, before FTP upload.
 unpack: verify artifact identity, then POST an authenticated unzip instruction.
 """
 import base64
+import concurrent.futures
 import gzip
 import hashlib
 import hmac
@@ -152,16 +153,21 @@ def main():
         # The verified WordPress endpoint can occasionally stall at TLS/read time.
         # Retry only bounded transport timeouts; never ignore readiness, signature,
         # tenant, target, HTTP, protocol or authentication failures.
-        marker = retry_transient_timeout(
-            lambda: request(backend + "/pse-unzip-v2.ready", timeout=30).strip()
-        )
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            marker_future = pool.submit(
+                retry_transient_timeout,
+                lambda: request(backend + "/pse-unzip-v2.ready", timeout=30).strip(),
+            )
+            target_future = pool.submit(
+                retry_transient_timeout,
+                lambda: signed_post(
+                    backend + "/pse-unzip.php", token, {"action": "check", **common}, 30
+                ),
+            )
+            marker = marker_future.result()
+            result = target_future.result()
         if marker != READY:
             raise RuntimeError("unzip-v2.ready is missing or incorrect; deploy the PHP endpoint first")
-        result = retry_transient_timeout(
-            lambda: signed_post(
-                backend + "/pse-unzip.php", token, {"action": "check", **common}, 30
-            )
-        )
         if result.get("host") != client_host or result.get("target") != ftp_target:
             raise RuntimeError("Remote WordPress unzip target does not match the verified FTP target")
         print("SIGNED_UNZIP_PREFLIGHT_OK: %s" % ftp_target)
