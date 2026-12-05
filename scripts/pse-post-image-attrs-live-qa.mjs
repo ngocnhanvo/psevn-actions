@@ -81,12 +81,15 @@ try{
       animationName:style.animationName,
       backgroundImage:style.backgroundImage,
       width:img.getAttribute('width')||'',
-      height:img.getAttribute('height')||''
+      height:img.getAttribute('height')||'',
+      boxWidth:img.getBoundingClientRect().width,
+      boxHeight:img.getBoundingClientRect().height
     };
   });
   if(before.loaded||before.error) throw Error('Skeleton settled before delayed image request');
   if(!before.animationName.includes('pse-article-image-shimmer')) throw Error('Skeleton shimmer missing before load');
   if(!before.backgroundImage.includes('linear-gradient')) throw Error('Skeleton background missing before load');
+  if(before.boxWidth<=0||before.boxHeight<=0) throw Error('Skeleton has no visible reserved box before load');
 
   await skeletonPage.waitForFunction(()=>{
     const img=document.querySelector('#article-content img.pse-article-image-skeleton');
