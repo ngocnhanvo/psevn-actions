@@ -34,6 +34,7 @@ jobs:
         run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
 
       - name: Audit Page, TablePress and Product for legacy PSE hostname
+        shell: bash
         run: |
           set -euo pipefail
           node --check scripts/pse-old-domain-content-audit.mjs
