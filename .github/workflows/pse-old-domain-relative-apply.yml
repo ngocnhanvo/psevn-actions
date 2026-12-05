@@ -1,0 +1,49 @@
+name: PSE legacy Page hostname to relative URLs (GUARDED)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .pse-old-domain-relative-apply-request
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pse-old-domain-relative-apply
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: \${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: \${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: \${{ secrets.WP_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install matching Playwright package
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+
+      - name: Convert exact audited legacy Page URLs to relative paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/pse-old-domain-relative-apply.mjs
+          node scripts/pse-old-domain-relative-apply.mjs
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pse-old-domain-relative-apply
+          path: artifacts/pse-old-domain-relative-apply/
+          retention-days: 14
+          if-no-files-found: warn
