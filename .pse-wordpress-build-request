@@ -1,6 +1,6 @@
-2026-12-05: owner-approved one-time WordPress exception for PSE compact skeleton specificity fix.
-ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@2f0a383b9ff5c0fb1a462424bc150d4a9c27a620
+2026-12-05: owner-approved one-time WordPress exception for PSE article skeleton alignment release.
+ASTRO_SOURCE=ngocnhanvo/psevn-astro/master@785f5ba76cdfebd14a3cf99b87c00c846236818b
 PHP_SOURCE=ngocnhanvo/psevn-php/master@a2dc89952be47c893b7f61572657004b732e1b94
 PHP_RELEASE=UNCHANGED; no WordPress/PHP source or CMS content write required.
-ASTRO_SOURCE_TESTS=PASS; master isolation run 70; full Vitest and node:test suite PASS.
-PURPOSE=keep the compact max 960x320 article skeleton visible despite the later PostDetails height:auto rule by using bounded min/max-height, and retain the stronger moving shimmer without changing srcset/sizes/native lazy loading or SSR data flow.
+ASTRO_SOURCE_TESTS=PASS; master isolation run 71; full Vitest and node:test suite PASS.
+PURPOSE=stop forcing all dimensionless article skeletons to the center and follow the original image alignment: alignleft, aligncenter, alignright or existing inline/parent alignment, while preserving compact size, shimmer, srcset/sizes/native lazy loading and SSR architecture.
