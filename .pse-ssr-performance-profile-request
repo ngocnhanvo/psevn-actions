@@ -1,6 +1,5 @@
-PSE final read-only Post detail SSR measurement after production deploy, 2026-12-05.
-PSE_PERF_ONLY=WP article critical,WP article navigation,Astro article SSR
+PSE paired read-only Post detail performance comparison on the same final production release, 2026-12-05.
+PSE_PERF_ONLY=WP related article,WP article critical,WP article navigation,Astro article SSR
 ASTRO_SOURCE_SHA=4544cabb93a0869cc32b70aab04cf7a3e4918174
 PHP_SOURCE_SHA=a2dc89952be47c893b7f61572657004b732e1b94
-BASELINE_RUN=47464630015
-PURPOSE=compare final production article TTFB against pre-optimization baseline and verify background navigation backend remains outside critical SSR.
+PURPOSE=compare legacy full-related callback against new critical and background navigation under the same deployed code/server period; Astro sample retained for end-to-end reference.
