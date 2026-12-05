@@ -33,12 +33,11 @@ for(let attempt=0;attempt<3;attempt++){
   }
   if(homepage.status!==200)throw Error("Homepage HTTP "+homepage.status);
   const html=homepage.body;
-  const newsStart=html.indexOf('data-tablepress-preview="home_12"');
-  const newsHtml=newsStart<0?"":html.slice(newsStart,newsStart+160000);
-  const newsHref=newsHtml.match(/<article\b[\s\S]*?<a\b[^>]*\bhref="\/([^"?#]+)"/i)?.[1]||"";
-  const slug=newsHref.replace(/^\/+|\/+$/g,"");
-  if(newsStart<0||!/^[-a-z0-9]{2,220}$/i.test(slug))
-   throw Error("No canonical homepage news slug");
+  const articleSlugs=[...html.matchAll(/<article\b[\s\S]*?<a\b[^>]*\bhref="\/([^"?#]+)"/gi)]
+   .map(m=>String(m[1]||"").replace(/^\/+|\/+$/g,""))
+   .filter(value=>!value.includes("/")&&/^[-a-z0-9]{2,220}$/i.test(value));
+  const slug=articleSlugs[0]||"";
+  if(!slug)throw Error("No canonical homepage article slug");
   searchPage=await request(front+"/tim-kiem?q="+encodeURIComponent(slug),"search_"+attempt);
   if(searchPage.status!==200)throw Error("Live search HTTP "+searchPage.status);
   const s=searchPage.body;
