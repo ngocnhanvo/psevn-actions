@@ -31,7 +31,7 @@ if not all((SOURCE / n).is_file() and (SOURCE / n).stat().st_size for n in FILES
 php = (SOURCE / FILES[0]).read_text(encoding='utf-8')
 js = (SOURCE / FILES[1]).read_text(encoding='utf-8')
 if (not all(s in php for s in ('class VCS_Build_Trigger', "'duration_seconds'"))
-        or not any(version in php for version in ("'1.2.9'", "'1.3.0'", "'1.3.1'", "'1.3.2'"))):
+        or not any(version in php for version in ("'1.2.9'", "'1.3.0'", "'1.3.1'", "'1.3.2'", "'1.3.3'", "'1.3.4'", "'1.3.5'"))):
     raise SystemExit('Pinned PHP source lacks reviewed status behavior')
 if not all(s in js for s in ('formatDuration(exactDuration)', 'completedOnThisPage', 'Đang xác minh trạng thái')):
     raise SystemExit('Pinned JS source lacks reviewed status behavior')
