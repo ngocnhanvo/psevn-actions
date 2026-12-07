@@ -2,31 +2,23 @@
 
 - Thời điểm: 2026-12-07, Asia/Ho_Chi_Minh
 - Project: pse.vn
-- Task: Thử tắt ACF + Yoast khỏi public WordPress Post list bootstrap
-- PHP commit: e972e634b27d1dcdd4468dca622a927bc6c4c2ba
-- Release run: 47743594211
-- Baseline profile: 47743288777
-- After profile: 47743811956
+- Task: Cập nhật Chủ tịch Hội đồng quản trị và Trưởng Ban kiểm soát
+- CMS apply run: 47790621388
+- Build trigger run: 47790898767
+- Final QA run: 47791966891
+- WordPress Pages: 79271 (hoi-dong-quan-tri), 79272 (ban-kiem-soat)
+- Build result: VPS build/deploy/production check success, 53 seconds
 - Status: DONE
 
-## Nguyên văn phản hồi cuối dự định gửi
+## Intended final response
 
-Đã thử xong và tui **giữ luôn tối ưu này**: ACF + Yoast chỉ bị tắt ở anonymous `GET /wp-json/wp/v2/posts`; Post detail, Admin, authenticated request và write vẫn giữ đầy đủ.
+Xong rồi. Tui đã cập nhật và phát hành production:
 
-| Đo 20 lượt | Trước | Sau | Giảm |
-|---|---:|---:|---:|
-| WP Posts p50 | 2,257s | **1,325s** | **41%** |
-| WP PHP p50 | 881ms | **344ms** | **61%** |
-| WP bootstrap p50 | 568ms | **221ms** | **61%** |
-| Astro category SSR p50 | 2,578s | **1,816s** | **30%** |
-| Astro SSR p95 | 3,681s | **2,563s** | **30%** |
+- **Hội đồng quản trị:** Ông **Nguyễn Cao Khải** — Chủ tịch Hội đồng quản trị, sinh **18/11/1982**, **Cử nhân QTKD**.
+- **Ban kiểm soát:** Bà **Đào Thị Kim Anh** — Trưởng ban kiểm soát, sinh **10/02/1974**, **Cử nhân kế toán**.
 
-HTML Astro category trước/sau đều **110.821 bytes**; trang `kien-thuc-nong-nghiep` vẫn render đủ **9 bài** và nội dung card/mô tả vẫn hiện. citeturn556836view0
+WordPress read-back PASS ở Page **79271** và **79272**. Build VPS production PASS trong **53 giây**; QA trực tiếp trên `/hoi-dong-quan-tri` và `/ban-kiem-soat` đều HTTP 200, tên cũ đã hết và các thành viên còn lại giữ nguyên.
 
-PHP commit: `e972e634`  
-Release: `47743594211` — PASS  
-Benchmark sau: `47743811956` — PASS
-
-Chế độ code: auto-build  
-Cổng ghi source: bypass  
+Chế độ code: auto-build
+Cổng ghi source: bypass
 Trạng thái: DONE — hoàn tất
