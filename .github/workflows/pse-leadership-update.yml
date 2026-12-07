@@ -26,6 +26,26 @@ jobs:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Export validated WordPress origin for status-only helper
+        if: env.PSE_LEADERSHIP_VERIFY == '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlsplit
+          vals=[row.strip().split('=',1)[1].strip().strip('"').strip("'")
+                for row in os.environ['ENV_FILE'].splitlines()
+                if row.strip().startswith('WC_URL=')]
+          if len(vals)!=1: raise RuntimeError('Expected one WC_URL')
+          u=urlsplit(vals[0])
+          if not (u.scheme=='https' and u.hostname and not u.username and not u.password
+                  and u.port in (None,443) and u.path in ('','/') and not u.query and not u.fragment):
+              raise RuntimeError('Invalid WordPress origin')
+          with open(os.environ['GITHUB_ENV'],'a',encoding='utf-8') as out:
+              out.write('WC_URL='+u.geturl().rstrip('/')+'\n')
+          print('PSE_LEADERSHIP_WP_ORIGIN=VALIDATED')
+          PY
       - name: Verify WordPress reports completed production build
         if: env.PSE_LEADERSHIP_VERIFY == '1'
         env:
