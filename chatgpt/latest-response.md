@@ -1,31 +1,45 @@
-# ChatGPT latest response — PSE
-- Date: 2026-12-08 (Asia/Ho_Chi_Minh)
-- Project: pse.vn, Astro master / PHP master / Actions main
-- Task: Tiếp tục đồng bộ và nghiệm thu tối ưu Visual Builder từ Aqua theo hợp đồng PSE.
-- Status: PARTIAL
+# ChatGPT latest response — PSE Visual Builder
+- Checked: 2026-12-08 Asia/Ho_Chi_Minh
+- Target: pse.vn / ngocnhanvo/psevn-astro@master / psevn-php@master / psevn-actions@main
+- Operating: auto-build; source gateway: bypass
+- Overall: PARTIAL (source/CI/PHP release verified; Astro production and authenticated UI acceptance not complete)
 
-## HEAD and code delivered in this session
-- Astro HEAD `8e6f840fede252d5b797458e657add1216fea916`. `src/pages/esc-builder/preview/[pageId].astro`: first-click neutral gray exact item/card selection, verified blue text field via trusted WP-origin postMessage, no CMS writes, preserve swap/readonly. Source commit: https://github.com/ngocnhanvo/psevn-astro/commit/8e6f840fede252d5b797458e657add1216fea916
-- PHP HEAD `190001cad0e1e29b687633de3e440785b9ccd5f9`. `includes/text-editor-ui.php`: verify exact writable table/field/row before editor disclosure / blue text verification, don't disclose generic readonly item selection. `esc-visual-builder.php`: desktop compact toolbar, preserve controls, mobile stacked.
-- Existing PSE Footer live draft/cancel and Product batch POST preserved; previous Astro `dd9e6b4`, PHP `36691d22`. Aqua referenced read-only, no source changes outside PSE.
+## Immutable source and verified releases
+- Astro HEAD `8e6f840fede252d5b797458e657add1216fea916`: first click exact neutral-grey item/card highlight; only exact WordPress-verifiable source text becomes blue via authenticated `esc-vb-text-field-verified` message. SOURCE ONLY, not proven production deployed.
+- PHP HEAD `190001cad0e1e29b687633de3e440785b9ccd5f9`: exact field/row editor guard plus compact desktop toolbar; separate Footer live draft/Cancel and Product batch logic remain.
+- CI source-only #47899399516 completed SUCCESS; no build, no CMS write.
+- Guarded PHP FTPS #47899510557 completed SUCCESS. Actual log: `source_sha=190001cad... changed=2 checked=21 cleanup_pending=0`, activated source SHA256 PASS for `includes/text-editor-ui.php` and `esc-visual-builder.php`; TLS and rollback guards; no Astro build.
+- Previous Footer FTPS #47897556262 SUCCESS; do not repeat these releases without a genuine source change.
 
-## Validated and released
-- Source CI https://github.com/ngocnhanvo/psevn-actions/actions/runs/47899399516 = SUCCESS. PHP syntax / WordPress source contracts / generated inspector JS / Astro Vitest and component parse. NO BUILD, NO FTP.
-- Guarded FTPS https://github.com/ngocnhanvo/psevn-actions/actions/runs/47899510557 = SUCCESS. Exact pinned PHP SHA `190001cad...`; TLS, all 21 files SHA256 checked, exactly 2 files changed (text-editor-ui.php and esc-visual-builder.php), cleanup_pending=0; NO ASTRO BUILD, NO CMS WRITE.
-- Previous Footer FTPS https://github.com/ngocnhanvo/psevn-actions/actions/runs/47897556262 = SUCCESS (was previously unconfirmed).
-- Authenticated read-only browser QA https://github.com/ngocnhanvo/psevn-actions/actions/runs/47899741722 ended **STARTUP_FAILURE** with 0 jobs (no actual test, not UI FAIL). GitHub API refused rerun_failed_jobs with HTTP 403 'This workflow run cannot be retried'. Retry source marker commit `9c7f5aee2f5068747e3031ca6d664b2499966f67` and alternate focused skeleton read-only marker commit `78c40672d478d89cf1df30ebc34482cb2535dba3` were pushed, but as of last check no new runs appeared in Actions. Do not claim PASS. Both tests preserve NO CMS WRITE.
+## Astro production release blocker verified independently
+- Existing authorized WordPress Build Website run #47895836750 completed FAILURE at job #146898023514, `PSE_FORCE_BUILD_ONCE=false`, `PSE_WP_BUILD=NO_PENDING_CHANGES; no owner-approved exception on this event`.
+- PSE existing production trigger workflow `.github/workflows/pse-wordpress-build-request.yml` executes signed preflight and WordPress authenticated Build Website; the named force-once event exemptions are explicitly enumerated. No generic force override for the latest `8e6f840` verified.
+- Current `.pse-wordpress-build-request` refers to older Astro `eba8dc04...` and PHP `d122ede...` and cannot serve as SHA-proof for this new release.
+- No matching later production Astro build/activation run found at checkpoint; never treat PHP FTPS or source CI as Astro deployment.
+- Tool inventory: linked GitHub connector provides repository file writes, reads, jobs/logs and reruns, but NO POST `workflow_dispatch`/`repository_dispatch`; current PSE Actions tree has no configured dispatch-bridge request path. No interactive authenticated WordPress browser accessible in this chat. Rerunning an old workflow uses historical event/inputs, not a valid fresh approved force-once payload.
+- Do not fake a CMS edit, copy another project's deploy workflow, or alter production gate merely to produce a run. Resume release only on real pending CMS content changes or explicit owner-approved, SHA-locked one-time release exception using the EXISTING pipeline.
 
-## Production Astro blocker: unchanged
-- Astro new source is NOT proven deployed. Existing WordPress Build Website run https://github.com/ngocnhanvo/psevn-actions/actions/runs/47895836750 failed with `PSE_WP_BUILD=NO_PENDING_CHANGES` and `PSE_FORCE_BUILD_ONCE=false` (confirmed by job 146898023514 logs). No CMS content change; do NOT fake a CMS mutation or reuse unrelated legacy deployment path. Respect existing signed WP/VPS pipeline and its owner-approved force gate.
+## Authenticated Playwright blocker verified independently
+- Native-cell read-only QA #47899741722 completed `startup_failure`, **zero jobs**, therefore no browser assertions executed and no UI failure proven.
+- Workflow `.github/workflows/pse-esc-builder-native-cell-live-qa.yml` is ACTIVE, `on: push paths: .pse-esc-builder-live-qa-request` and `workflow_dispatch`.
+- Retry commit `9c7f5aee2f5068747e3031ca6d664b2499966f67` genuinely updated native-cell QA request; alternate skeleton commit `78c40672d478d89cf1df30ebc34482cb2535dba3` genuinely updated skeleton request. Both are on Actions main; at latest read there were NO corresponding GitHub workflow runs/checks, and newest run remained #47899741722. This might be an Actions event-admission or platform/account permission problem, but exact root cause is UNKNOWN; do not label source UI FAIL or claim global outage.
+- Prior 403 response to rerun failed startup-run was recorded; zero jobs means there is no job id to rerun. Do not create a third dummy marker.
+- Public `https://pse.vn/` loads, but public HTML is NOT authenticated WordPress Builder test and does not prove new Astro SHA published.
 
-## Remaining work
-1. GitHub Actions QA infra: diagnose 47899741722 startup_failure (zero jobs), check whether retries from commits 9c7f5aee and 78c40672 materialize. Run authenticated read-only native-cell and focused skeleton/rapid-click QA when runner works. If UI assertions actually FAIL, fix and rerun source CI/guarded PHP FTPS only if PHP changed.
-2. When a legitimate WordPress change is pending or there is explicit owner-approved one-time force for this specific release, run normal Astro production build. Confirm deployed SHA and 1:1 public/Preview parity desktop + mobile.
-3. Independent live Save/CANCEL/readback in narrow authorized scope only after approved Write Scope and backup. Do not fabricate edit/Save evidence.
-4. Lightweight WP bootstrap remains intentionally unmerged: PSE uses ACF/media/permission mapping; require an opt-in isolated dependency test and rollback before default activation. Static/Product Preview already has versioned bootstrap source reuse and canonical Product POST batch; real cold/warm timing (Server-Timing, browser network) still NOT TESTED.
-5. Review footer draft/cancel, Product batch, selected gray/blue, and toolbar after actual Astro deployment; keep DONE gated on real evidence.
+## Unverified acceptance
+1. Publish Astro `8e6f840...` via the existing signed production pipeline only when source event is legitimately authorized; pin run ID, confirm `BUILD_SUCCESS`, `DEPLOY_READY` revision/activate, then public/Preview parity at desktop+mobile.
+2. When Actions admission or an approved authenticated browser path works, execute native-cell/source text/image selection, first-click grey and verified-blue feedback, Footer draft/Cancel, Product batch, section/item toolbar, rapid-click/skeleton and readonly restrictions. Require browser logs for PASS.
+3. Live Save -> REST readback -> reload -> public parity requires separately approved narrow WRITE_SCOPE, backup and rollback. No CMS write was performed during this continuation.
+4. Cold/warm Preview latency measurement still NOT TESTED; do not enable lightweight WordPress bootstrap (ACF/media/permission compatibility uncertain) without isolated evidence.
 
-## Workflow
+## Source links
+- Astro: https://github.com/ngocnhanvo/psevn-astro/commit/8e6f840fede252d5b797458e657add1216fea916
+- PHP: https://github.com/ngocnhanvo/psevn-php/commit/190001cad0e1e29b687633de3e440785b9ccd5f9
+- Source CI: https://github.com/ngocnhanvo/psevn-actions/actions/runs/47899399516
+- PHP FTPS: https://github.com/ngocnhanvo/psevn-actions/actions/runs/47899510557
+- Blocked WP build: https://github.com/ngocnhanvo/psevn-actions/actions/runs/47895836750
+- Browser startup failure: https://github.com/ngocnhanvo/psevn-actions/actions/runs/47899741722
+
 Chế độ code: auto-build
 Cổng ghi source: bypass
 Trạng thái: PARTIAL — chưa hoàn tất
