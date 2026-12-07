@@ -1,21 +1,2 @@
-PSE Astro SEO metadata timeout 30-second overlap & fallback regression.
-ASTRO_MASTER_SHA=2bb042518832627d6f4ac19908dc904fea71c4b2
-NO_BUILD=1
-NO_DEPLOY=1
-
-2026-12-05 PSE Post-detail SSR performance regression for Astro master da7f2b6be568c6166c228bb1000e2f2f6b9d5cbd; current article stays SSR/SEO, prev-next hydrate after render, published JSON raw-text memory cache; NO BUILD/FTP.
-
-2026-12-05 rerun full Astro master regression for Post-detail SSR optimization after navigation contract updates and explicit node:test isolation; source c9ca664f38593abb213b6f7020fef57dcef6d78b; NO BUILD/FTP.
-
-2026-12-05 rerun full Astro master regression after stabilizing getDataFromLogs mock assertion; source 4544cabb93a0869cc32b70aab04cf7a3e4918174; NO BUILD/FTP.
-2026-12-05 PSE article responsive srcset regression; source d848568634db598fc772ebf9c952d2f18a7a24df; verify src-only migrated uploads receive bounded /api/images candidates while genuine CMS srcset, PDF icons and external images keep existing behavior; NO BUILD/FTP.
-2026-12-05 PSE article image skeleton regression; source 052aec55a3f658ff7cbd6f7918deded713007af9; verify skeleton class, preserved dimensions, PDF exclusion, load/error settling, reduced-motion and Astro page-load hydration; NO BUILD/FTP.
-2026-12-05 PSE article dimensionless skeleton fallback regression; source 09617e5b3d24932c1dfb79c11ff6686ea7aeb68c; preserve exact width/height when present and use temporary 16:9 only for missing legacy dimensions; NO BUILD/FTP.
-2026-12-05 rerun PSE article dimensionless skeleton regression after class-contract assertion update; source 37e9686324bea4287d24900ef22527eaa58c4dbc; NO BUILD/FTP.
-2026-12-05 PSE compact article skeleton regression; source 6188559fbbb1bf7cfd771292c9b56fc69c607217; verify max 960x320 fallback placeholder and visibly moving shimmer while preserving existing image loading contracts; NO BUILD/FTP.
-2026-12-05 PSE compact skeleton specificity fix; source 2f0a383b9ff5c0fb1a462424bc150d4a9c27a620; use min/max-height so PostDetails height:auto cannot collapse the loading placeholder; verify moving shimmer; NO BUILD/FTP.
-2026-12-05 PSE skeleton image-alignment regression; source 785f5ba76cdfebd14a3cf99b87c00c846236818b; stop forcing default centering and follow alignleft/aligncenter/alignright or existing inline/parent alignment; NO BUILD/FTP.
-
-2026-12-08 PSE Visual Builder inspector cache and first-click regression; Astro 63c669a5c8ffe314ad405252d42e4830cdfeaeb5; PHP de37ad30b8e73d6aca800bd0aebf57a9ead0d8ce; source CI only, NO BUILD/FTP.
-
-2026-12-08 PSE authenticated bounded ESC Table bootstrap; Astro 7445bda0eab447bfdae9f6033462c6a1f8922067; PHP d122edecc18b9eb84b127279aa6691e87122a874; source CI only, NO BUILD/FTP.
+eba8dc04e390277dfde2c240c3b0396151b61360
+PSE Visual Builder lazy authorized Page module; bootstrap and early-click regression.
