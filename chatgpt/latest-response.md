@@ -1,23 +1,19 @@
 # ChatGPT latest response — PSE
 
-- Thời điểm: 2026-12-07, Asia/Ho_Chi_Minh
+- Thời điểm: 2026-12-07 16:51, Asia/Ho_Chi_Minh
 - Project: pse.vn
-- Task: Cập nhật Chủ tịch Hội đồng quản trị và Trưởng Ban kiểm soát
-- CMS apply run: 47790621388
-- Build trigger run: 47790898767
-- Final QA run: 47791966891
-- WordPress Pages: 79271 (hoi-dong-quan-tri), 79272 (ban-kiem-soat)
-- Build result: VPS build/deploy/production check success, 53 seconds
+- Task: Xác minh cập nhật HĐQT/BKS là bổ sung hay thay thế
 - Status: DONE
 
 ## Intended final response
 
-Xong rồi. Tui đã cập nhật và phát hành production:
+Tui đã kiểm tra lại kỹ: **không phải bổ sung theo nghĩa giữ thêm người cũ trong danh sách hiện tại**.
 
-- **Hội đồng quản trị:** Ông **Nguyễn Cao Khải** — Chủ tịch Hội đồng quản trị, sinh **18/11/1982**, **Cử nhân QTKD**.
-- **Ban kiểm soát:** Bà **Đào Thị Kim Anh** — Trưởng ban kiểm soát, sinh **10/02/1974**, **Cử nhân kế toán**.
+ĐHĐCĐ 2026 bầu **nhiệm kỳ mới 2026–2031**:
+- HĐQT đúng 3 người: **Nguyễn Cao Khải, Trịnh Văn Chương, Nguyễn Quang Tuấn**.
+- BKS đúng 3 người: **Đào Thị Kim Anh, Phạm Thành Long, Lê Quỳnh Chang**.
 
-WordPress read-back PASS ở Page **79271** và **79272**. Build VPS production PASS trong **53 giây**; QA trực tiếp trên `/hoi-dong-quan-tri` và `/ban-kiem-soat` đều HTTP 200, tên cũ đã hết và các thành viên còn lại giữ nguyên.
+Vì vậy **Phạm Hùng** và **Phạm Hoài Hương** thuộc nhiệm kỳ cũ; nếu đưa lại vào hai trang hiện tại sẽ thành 4 người và sai danh sách nhiệm kỳ mới. Lượt trước thay hàng đầu là đúng. Nếu cần lưu lịch sử nhiệm kỳ cũ thì nên tách thành mục lịch sử riêng, không trộn vào danh sách hiện tại.
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
