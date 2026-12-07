@@ -1,3 +1,3 @@
-PSE read-only Tin Cong Ty SSR performance comparison, 2026-12-05.
-PSE_PERF_ONLY=WP category registry,WP selected category,WP company selected category,WP full category posts,WP company parent-only posts,Astro category SSR,Astro company SSR
-PURPOSE=compare the special parent-only Tin Cong Ty critical path with optimized Tin Tong Hop and identify whether taxonomy dependency serialization remains material.
+PSE read-only baseline before disabling ACF + Yoast on public Post list, 2026-12-07.
+PSE_PERF_ONLY=WP full category posts,Astro category SSR
+PURPOSE=baseline before scoped Post-list plugin bootstrap experiment.
