@@ -1,37 +1,32 @@
 # ChatGPT latest response — PSE
 
-- Thời điểm: 2026-12-05, Asia/Ho_Chi_Minh
-- Project: pse.vn / shared VPS Build Hub
-- Task: Triển khai NODE_COMPILE_CACHE dùng chung cho mọi Astro site
-- Build Hub QA: 47535128064
-- PSE build-only: 47535163596
-- ESC build-only: 47535167826
-- PSE controller refresh: 47535589243
-- ESC controller refresh: 47535675102
-- Shared checkpoint commit: 3def719d95e8f4732df2346f52224211ca1e1c27
+- Thời điểm: 2026-12-07, Asia/Ho_Chi_Minh
+- Project: pse.vn
+- Task: Thử tắt ACF + Yoast khỏi public WordPress Post list bootstrap
+- PHP commit: e972e634b27d1dcdd4468dca622a927bc6c4c2ba
+- Release run: 47743594211
+- Baseline profile: 47743288777
+- After profile: 47743811956
 - Status: DONE
 
 ## Nguyên văn phản hồi cuối dự định gửi
 
-Đã triển khai `NODE_COMPILE_CACHE` thành **tính năng chung của Build Hub**.
+Đã thử xong và tui **giữ luôn tối ưu này**: ACF + Yoast chỉ bị tắt ở anonymous `GET /wp-json/wp/v2/posts`; Post detail, Admin, authenticated request và write vẫn giữ đầy đủ.
 
-Giờ mọi Astro site được allowlist đều mặc định dùng:
-`~/esc-build-hub/sites/<site>/node-compile-cache`
-và cache tách riêng từng site. Có thể rollback/A-B bằng `NODE_COMPILE_CACHE_ENABLED=false`.
+| Đo 20 lượt | Trước | Sau | Giảm |
+|---|---:|---:|---:|
+| WP Posts p50 | 2,257s | **1,325s** | **41%** |
+| WP PHP p50 | 881ms | **344ms** | **61%** |
+| WP bootstrap p50 | 568ms | **221ms** | **61%** |
+| Astro category SSR p50 | 2,578s | **1,816s** | **30%** |
+| Astro SSR p95 | 3,681s | **2,563s** | **30%** |
 
-Đã bỏ cờ riêng `PSE_NODE_COMPILE_CACHE_ENABLED` khỏi PSE executor và thêm QA chống regression về PSE-only.
+HTML Astro category trước/sau đều **110.821 bytes**; trang `kien-thuc-nong-nghiep` vẫn render đủ **9 bài** và nội dung card/mô tả vẫn hiện. citeturn556836view0
 
-Kiểm chứng:
-- Build Hub QA `47535128064`: PASS.
-- PSE build-only `47535163596`: **15s**, log `NODE_COMPILE_CACHE=enabled site=pse`.
-- ESC build-only `47535167826`: **20s**, log `NODE_COMPILE_CACHE=enabled site=esc`, TablePress QA PASS.
-- PSE direct controller refresh `47535589243`: PASS.
-- ESC direct controller refresh `47535675102`: PASS.
+PHP commit: `e972e634`  
+Release: `47743594211` — PASS  
+Benchmark sau: `47743811956` — PASS
 
-Aqua Thanh Xuan, Marine Aqua và Template dùng cùng `site-build.sh`, nên sẽ tự nhận cache chung ở lượt build kế tiếp. Không có production deploy nào được kích chỉ để nghiệm thu thay đổi này.
-
-Checkpoint shared: Build Hub commit `3def719d`.
-
-Chế độ code: auto-build
-Cổng ghi source: bypass
+Chế độ code: auto-build  
+Cổng ghi source: bypass  
 Trạng thái: DONE — hoàn tất
