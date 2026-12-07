@@ -1,3 +1,3 @@
-PSE read-only baseline before disabling ACF + Yoast on public Post list, 2026-12-07.
+PSE read-only after disabling ACF + Yoast on public Post list, 2026-12-07.
 PSE_PERF_ONLY=WP full category posts,Astro category SSR
-PURPOSE=baseline before scoped Post-list plugin bootstrap experiment.
+PURPOSE=compare against run 47743288777 after scoped Post-list plugin bootstrap change.
