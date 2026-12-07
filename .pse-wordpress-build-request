@@ -1,3 +1,5 @@
-2026-12-07T16:33:00+07:00
-PURPOSE=publish verified leadership Page updates for hoi-dong-quan-tri and ban-kiem-soat
-CMS_RUN=47790621388
+2026-12-08T01:52:00+07:00
+PURPOSE=release verified PSE Visual Builder performance improvements
+ASTRO_SHA=eba8dc04e390277dfde2c240c3b0396151b61360
+PHP_SHA=d122edecc18b9eb84b127279aa6691e87122a874
+PHP_RELEASE_RUN=47894736463
