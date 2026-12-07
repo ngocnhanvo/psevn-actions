@@ -1,0 +1,28 @@
+name: PSE leadership Pages update
+on:
+  push:
+    branches: [main]
+    paths: [.pse-leadership-update-request]
+permissions:
+  contents: read
+concurrency:
+  group: pse-leadership-update
+  cancel-in-progress: false
+jobs:
+  update:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+      PSE_LEADERSHIP_APPLY: "${{ github.event.head_commit.message == 'cms(pse): update leadership 2026' && '1' || '0' }}"
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - run: node --check scripts/pse-leadership-update.mjs && node scripts/pse-leadership-update.mjs
