@@ -1,2 +1,2 @@
-d122edecc18b9eb84b127279aa6691e87122a874
-PSE Visual Builder: inspector cache and bounded authenticated ESC Table bootstrap; CI 47894270529 passed.
+5608f2670ec9ebb76420fd838879ad42cffb7886
+PSE Visual Builder Product POST with Page-owned table scope; nested authorization regression passed. PHP only, no Astro build.
