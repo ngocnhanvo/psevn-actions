@@ -1,1 +1,1 @@
-2026-12-08 PSE Product POST and per-render dedup regression. PHP 5608f2670ec9ebb76420fd838879ad42cffb7886; Astro d318469f6355334ab6a36c225d50b8bbdd0b05bf. NO BUILD/FTP.
+2026-12-08 PSE Footer draft/cancel and existing footer source guards. PHP 36691d22ec9e84208c84f71894190cdf25b82dce; Astro dd9e6b4fce7236680bd88718a8e0d5d81082fa25. NO BUILD/FTP.
