@@ -1,5 +1,1 @@
-2026-11-30 Retest Visual Builder click-only selection, slider navigation and duplicate no-loading. Astro 087d3431dea2d6949b514273b7ee097f16e195e2; PHP c59c99ed4961e527476d4d62e6bcd07109cf8347. Source CI only; no deploy.
-
-2026-12-08 PSE Visual Builder inspector cache and first-click regression; Astro 63c669a5c8ffe314ad405252d42e4830cdfeaeb5; PHP de37ad30b8e73d6aca800bd0aebf57a9ead0d8ce; source CI only, NO BUILD/FTP.
-
-2026-12-08 PSE authenticated bounded ESC Table bootstrap; Astro 7445bda0eab447bfdae9f6033462c6a1f8922067; PHP d122edecc18b9eb84b127279aa6691e87122a874; source CI only, NO BUILD/FTP.
+2026-12-08 PSE Product POST and per-render dedup regression. PHP 5608f2670ec9ebb76420fd838879ad42cffb7886; Astro d318469f6355334ab6a36c225d50b8bbdd0b05bf. NO BUILD/FTP.
