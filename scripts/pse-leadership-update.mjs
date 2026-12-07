@@ -8,7 +8,7 @@ const wp=new URL(value("WC_URL"));
 const front=new URL(value("WC_URL_CLIENT"));
 if(wp.protocol!=="https:"||wp.username||wp.password||!["","/"].includes(wp.pathname)||wp.search||wp.hash)throw Error("Invalid WP origin");
 if(front.protocol!=="https:"||front.username||front.password)throw Error("Invalid frontend origin");
-const apply=process.env.PSE_LEADERSHIP_APPLY==="1";
+const apply=process.env.PSE_LEADERSHIP_APPLY==="1";\nconst verify=process.env.PSE_LEADERSHIP_VERIFY==="1";
 const specs=[
  {
   slug:"hoi-dong-quan-tri", key:"pse-company-hoi-dong-quan-tri",
