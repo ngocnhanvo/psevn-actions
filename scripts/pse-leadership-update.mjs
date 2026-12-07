@@ -137,4 +137,27 @@ try{
   if(changed+skipped!==specs.length)throw Error("Not all leadership Pages processed");
   console.log("PSE_LEADERSHIP_APPLY=PASS; changed="+changed+"; skipped_unchanged="+skipped+"; temporary_created=0; cleanup_remaining=0");
  }
+ if(verify){
+  const expectedOther={
+   "hoi-dong-quan-tri":["Trịnh Văn Chương","Nguyễn Quang Tuấn"],
+   "ban-kiem-soat":["Phạm Thành Long","Lê Quỳnh Chang"]
+  };
+  for(const sp of specs){
+   const publicPage=await context.newPage();
+   const response=await publicPage.goto(new URL("/"+sp.slug,front.origin).href,{waitUntil:"domcontentloaded",timeout:60000});
+   const body=(await publicPage.locator("body").innerText()).replace(/\s+/g," ");
+   const ok=response?.status()===200 && body.includes(sp.newName) && !body.includes(sp.oldName)
+     && sp.newValues.every(v=>body.includes(v))
+     && expectedOther[sp.slug].every(v=>body.includes(v));
+   console.log("PSE_LEADERSHIP_PUBLIC="+JSON.stringify({
+     slug:sp.slug,http:response?.status()||0,newName:sp.newName,
+     oldAbsent:!body.includes(sp.oldName),
+     newValues:sp.newValues.map(v=>body.includes(v)),
+     otherMembers:expectedOther[sp.slug].map(v=>body.includes(v)),ok
+   }));
+   await publicPage.close();
+   if(!ok)throw Error("Public leadership QA failed "+sp.slug);
+  }
+  console.log("PSE_LEADERSHIP_PUBLIC_QA=PASS; pages=2");
+ }
 }finally{await browser.close()}
