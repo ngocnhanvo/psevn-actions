@@ -21,8 +21,15 @@ jobs:
       WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
       WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
       PSE_LEADERSHIP_APPLY: "${{ github.event.head_commit.message == 'cms(pse): update leadership 2026' && '1' || '0' }}"
+      PSE_LEADERSHIP_VERIFY: "${{ github.event.head_commit.message == 'qa(pse): verify leadership public pages' && '1' || '0' }}"
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Verify WordPress reports completed production build
+        if: env.PSE_LEADERSHIP_VERIFY == '1'
+        env:
+          PSE_WP_STATUS_ONLY: 'true'
+          PSE_FORCE_BUILD_ONCE: 'false'
+        run: node imported-eduresearch/scripts/wordpress-build-trigger-e2e.mjs
       - run: node --check scripts/pse-leadership-update.mjs && node scripts/pse-leadership-update.mjs
