@@ -42,7 +42,7 @@ try {
      lastStatus:String(result?.data?.last_build_status||''),
      requestId:String(result?.data?.request_id||'')};
  });
- const wantedSha='8e6f840fede252d5b797458e657add1216fea916';
+ const wantedSha='5ea20cddaa1df76bdabc7feaa2c0d52f0aed713a';
  if(deployState.http!==200||!deployState.accepted||
    deployState.state!=='success'||deployState.active||
    deployState.transport!=='direct'||deployState.sourceSha!==wantedSha||
@@ -235,15 +235,22 @@ try {
    if(selected===null)throw Error('PSE_FOOTER_TITLE=FAIL missing verified source outline '+field);
    const candidate=original+' — bản nháp kiểm thử';
    await textarea.fill(candidate);
-   await homeFrame.locator('#footer-contact [data-esc-vb-footer-field="'+field+'"]').getByText(candidate,{exact:true})
-     .waitFor({state:'visible',timeout:10000});
+   const iframeHandle=await page.locator('#esc-vb-frame').elementHandle();
+   const liveFrame=await iframeHandle?.contentFrame();
+   if(!liveFrame)throw Error('Cannot observe Footer draft in the real Preview iframe');
+   await liveFrame.waitForFunction(({field,expected})=>
+     document.querySelector('#footer-contact [data-esc-vb-footer-field="'+field+'"]')
+       ?.textContent?.trim()===expected,
+     {field,expected:candidate},{timeout:10000});
    // The draft is not persisted. Clicking Cancel leaves WordPress unchanged.
    await editor.getByRole('button',{name:'Hủy thay đổi'}).click();
    await page.waitForFunction(expected=>
      document.querySelector('#esc-vb-footer-value')?.value===expected,
      original,{timeout:10000});
-   if((await title.innerText()).trim()!==original)
-     throw Error('PSE_FOOTER_TITLE=FAIL Cancel did not restore '+field);
+   await liveFrame.waitForFunction(({field,original})=>
+     document.querySelector('#footer-contact [data-esc-vb-footer-field="'+field+'"]')
+       ?.textContent?.trim()===original,
+     {field,original},{timeout:10000});
    console.log('PSE_FOOTER_TITLE_EDIT=PASS field='+field+
      ' source=WordPress_Info verified=PASS draft=PASS cancel=PASS NO_CMS_WRITE=true');
  }
