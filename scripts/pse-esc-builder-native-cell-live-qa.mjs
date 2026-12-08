@@ -21,6 +21,37 @@ try {
  if(page.url().includes('wp-login'))throw Error('WordPress login rejected');
  await page.goto(wp.origin+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder',{waitUntil:'domcontentloaded',timeout:60000});
  await page.locator('#esc-vb-page').waitFor({state:'visible',timeout:30000});
+ // Independent WordPress/VPS signed-result readback, before testing UI.
+ // This uses only the existing privileged status endpoint, never Build Website.
+ await page.waitForFunction(()=>Boolean(window.vcsBuild?.ajax_url && window.vcsBuild?.nonce),
+   null,{timeout:30000});
+ const deployState=await page.evaluate(async()=>{
+   const body=new URLSearchParams({
+     action:'vcs_check_build_status',nonce:window.vcsBuild.nonce
+   });
+   const response=await fetch(window.vcsBuild.ajax_url,{
+     method:'POST',credentials:'same-origin',
+     headers:{'Content-Type':'application/x-www-form-urlencoded; charset=UTF-8'},
+     body:body.toString()
+   });
+   const result=await response.json().catch(()=>null);
+   return {http:response.status,accepted:result?.success===true,
+     state:String(result?.data?.status||''),active:result?.data?.build_active===true,
+     transport:String(result?.data?.transport||''),
+     sourceSha:String(result?.data?.source_sha||''),
+     lastStatus:String(result?.data?.last_build_status||''),
+     requestId:String(result?.data?.request_id||'')};
+ });
+ const wantedSha='8e6f840fede252d5b797458e657add1216fea916';
+ if(deployState.http!==200||!deployState.accepted||
+   deployState.state!=='success'||deployState.active||
+   deployState.transport!=='direct'||deployState.sourceSha!==wantedSha||
+   !deployState.lastStatus.includes('VPS đã build, deploy và kiểm tra production thành công.'))
+   throw Error('Signed WordPress/VPS release SHA or completion not verified: '+
+     JSON.stringify(deployState));
+ console.log('PSE_WP_VPS_REVISION=PASS source_sha='+deployState.sourceSha+
+   ' transport='+deployState.transport+' state='+deployState.state+
+   ' active=false request_id='+deployState.requestId+' READ_ONLY=true');
  // The Builder itself selects WordPress's homepage by default. Use that
  // canonical Page ID instead of guessing a translated display name.
  const homePageId=await page.locator('#esc-vb-page').inputValue();
