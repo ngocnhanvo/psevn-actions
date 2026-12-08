@@ -901,11 +901,9 @@ try {
     throw Error('Invalid distinct Footer row markers');
   await assets.nth(0).click();
   await assets.nth(1).click();
-  const afterSelection=await page.evaluate(()=>
-    document.getElementById('esc-vb-app')?.classList.contains('esc-vb-has-selection') &&
-    getComputedStyle(document.getElementById('esc-vb-section-order-panel')).display!=='none');
-  if(!afterSelection)throw Error('Builder did not reveal context tools after Preview click');
-  console.log('PSE_BUILDER_CLICK_TO_DISCLOSE=PASS');
+  // Aqua-style full-panel skeleton intentionally hides the contextual toolbar
+  // until the latest selection finishes. Do not assert toolbar visibility
+  // synchronously while the second real Footer request is still loading.
   const inspector=page.locator('#esc-vb-footer-assets-editor');
   await inspector.waitFor({state:'visible',timeout:20000});
   await page.waitForFunction(row=>{
@@ -932,6 +930,12 @@ try {
   }
   const panelText=await inspector.innerText();
   if(!settled)throw Error('Latest Footer selection loading never settled after 16 seconds');
+  const afterSelection=await page.evaluate(()=>
+    document.getElementById('esc-vb-app')?.classList.contains('esc-vb-has-selection') &&
+    getComputedStyle(document.getElementById('esc-vb-section-order-panel')).display!=='none' &&
+    !document.querySelector('#esc-vb-layout .esc-vb-sidebar')?.hasAttribute('data-esc-vb-loading'));
+  if(!afterSelection)throw Error('Builder did not restore context tools after the latest Preview selection');
+  console.log('PSE_BUILDER_CLICK_TO_DISCLOSE=PASS after_latest_loading_settled=true');
   if(!panelText.includes('dòng '+(second+1)))
     throw Error('Out-of-order response changed selection; expected row '+second);
   if(/Không tải được dòng Footer/.test(panelText))
