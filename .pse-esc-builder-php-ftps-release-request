@@ -1,2 +1,4 @@
-190001cad0e1e29b687633de3e440785b9ccd5f9
-PSE Visual Builder verified text selection and compact toolbar. CI 47899399516 passed. PHP only, no Astro build.
+9c491d46b75220676290c4a1e497fb70a391021c
+PSE full-right-panel selection skeleton parity with Aqua.
+WordPress plugin only: .esc-vb-sidebar loading state hides all inspector controls, skeleton fills entire panel, restores on finish/reset. Existing 650ms perceptibility and stale-response guard retained.
+Source CI #47977073997 SUCCESS. PHP FTPS only; no Astro build or CMS content write.
