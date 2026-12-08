@@ -1,5 +1,5 @@
 # ChatGPT latest response — PSE Visual Builder
-- Checked: 2026-12-08 (Asia/Ho_Chi_Minh)
+- Checked: 2026-12-08 09:35 (Asia/Ho_Chi_Minh)
 - Target: pse.vn / ngocnhanvo/psevn-astro@master / psevn-php@master / psevn-actions@main
 - Operating: auto-build; source gateway: bypass
 - Overall: PARTIAL (authenticated production READ-ONLY UI QA PASS; Astro 8e6f840 deployment not proven)
@@ -16,9 +16,17 @@
 - **Focused skeleton/rapid-click QA #47969946326 SUCCESS**: production-first Preview, no premature toolbars, first real image skeleton, repeat item/section no skeleton/network, 10 rapid clicks, stale response guard, no stuck loading, fast Footer selection (2 requests), responsive 1440/1024/390, draft cancel, NO_CMS_WRITE=PASS, NO_BUILD=PASS.
 - Both workflows were triggered by their intended request files, not a fake CMS edit. No currently stuck Actions run in these two QA workflows.
 
+## Fresh 08 Dec 09:33 production release attempt — verified
+- PSE Astro `master` `8e6f840fede252d5b797458e657add1216fea916`, PHP `master` `190001cad0e1e29b687633de3e440785b9ccd5f9`, and Actions `main` checked directly before mutation.
+- Updated the legitimate real `.pse-wordpress-build-request` to exact current source SHAs with current PHP FTPS #47899510557. Commit `362c29a69d35e8d696b9361ec9729ed67558ce36` on `ngocnhanvo/psevn-actions@main`; marker read-back verified.
+- Existing WordPress/PHP production workflow triggered on the request change. **Run #47971682040 completed FAILURE** in the authenticated `Trigger exactly one WordPress Build Website` step (no build started), with `PSE_FORCE_BUILD_ONCE=false`, `PSE_WP_BUILD_SHARED_ACTIVE=false`, `PSE_WP_PENDING_CHANGE_COUNT=0`, `PSE_WP_BUILD=NO_PENDING_CHANGES; no owner-approved exception on this event`. This confirms a current, real protection gate, not runner/startup/credentials failure.
+- The scheduled Joomla import #47947098465 reported `NO_PENDING`, and independent date backfill #47949963610 reported `eligible=0; selected=0`, so neither supplies a genuine CMS delta after the earlier blocked attempt.
+- **No Astro deploy happened.** Do not rerun the same failed request, touch unrelated CMS content, reuse a historic one-time exception, or route via the old rollback-only GitHub production workflow. A *new explicit owner-approved source-only one-time exception* for exactly Astro `8e6f840...` and PHP `190001c...` via the same WordPress/VPS pipeline is now the minimal external decision required. If approved, bound it to these SHAs, enforce run-once/expiry and unchanged source, then verify build→deploy→live selection UI.
+- Run evidence: https://github.com/ngocnhanvo/psevn-actions/actions/runs/47971682040
+
 ## Remaining deployment blocker
 - Latest inspected WordPress Build Website request #47895836750 failed: `PSE_FORCE_BUILD_ONCE=false`, `PSE_WP_PENDING_CHANGE_COUNT=0`, `PSE_WP_BUILD=NO_PENDING_CHANGES`. Later Joomla serialized queue #47947098465 logged `PSE_IMPORT_QUEUE=NO_PENDING` (does not establish a new CMS delta).
-- Existing `.pse-wordpress-build-request` still pins older Astro `eba8dc04...` and PHP `d122ede...`. It must be updated to current verified SHAs for a real release, but updating alone is expected to hit the no-pending guard.
+- `.pse-wordpress-build-request` now pins Astro `8e6f840fede252d5b797458e657add1216fea916` and PHP `190001cad0e1e29b687633de3e440785b9ccd5f9`; committing the real release request did **not** override the `NO_PENDING_CHANGES` production guard.
 - Existing production routing is WP Build Website -> native VPS worker. `pse-production-deploy.yml` is retained only for explicit legacy rollback (`confirm_legacy_rollback=ROLLBACK_PSE`), NOT a valid fresh-production shortcut.
 - Connector has repository reads/writes, job logs and job rerun, but no POST workflow_dispatch/repository_dispatch; no configured Dispatch Bridge in PSE. Rerunning a historic run would reuse incorrect source/event payload. Do not use stale one-time "Visual Builder wave 1" exception as if it approved this December release. Do not fake CMS content/dummy commit or alter production force gate.
 - If no genuine pending CMS delta arises, release needs an explicit, **new owner-approved source-only one-time exception** through the EXISTING WP/VPS production pipeline (with exact current Astro/PHP SHA), not a new deploy pipeline.
