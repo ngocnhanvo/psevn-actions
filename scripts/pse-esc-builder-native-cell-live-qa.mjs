@@ -182,34 +182,48 @@ try {
  if(await page.locator('#esc-vb-section-order-open').count()!==1)
    throw Error('Direct Preview section swap inspector missing');
  console.log('PSE_BUILDER_SECTION_REMOVE_CONTROL=PASS selected_preview=true READ_ONLY=true');
- // PSE homepage latest news has local ESC Table tab configuration but the
- // fetched Posts themselves belong to WordPress. The normal tab click must
- // remain interactive, while Alt+click selects the exact local ESC source.
+ // PSE homepage news labels are WordPress-owned ESC Table cells, while
+ // each native tab must continue switching its associated Posts API panel.
+ // One ordinary click must BOTH change tab and select the precise editable
+ // source cell. No Alt modifier and no CMS Save are allowed in this QA.
  const newsTabs=homeFrame.locator('.pse-news [data-pse-news-tab]');
  const newsCount=await newsTabs.count();
- if(newsCount>=2){
-   const second=newsTabs.nth(1),first=newsTabs.first();
-   await second.click();
-   if(await second.getAttribute('aria-selected')!=='true')
-     throw Error('PSE_LATEST_NEWS_TAB=FAIL native tab interaction intercepted');
-   await first.click();
-   if(await first.getAttribute('aria-selected')!=='true')
-     throw Error('PSE_LATEST_NEWS_TAB=FAIL returning to first tab');
-   const localCell=first.locator('[data-esc-builder-cell-row="0"][data-esc-builder-cell-field]');
+ if(newsCount!==3)throw Error('PSE_LATEST_NEWS_TAB=FAIL expected three real tabs; found '+newsCount);
+ for(const index of [1,2,0]){
+   const tab=newsTabs.nth(index);
+   const localCell=tab.locator('[data-esc-builder-cell-row][data-esc-builder-cell-field]');
    if(await localCell.count()!==1)
-     throw Error('PSE_LATEST_NEWS_SOURCE=FAIL first ESC tab label not mapped');
+     throw Error('PSE_LATEST_NEWS_SOURCE=FAIL missing label mapping for tab '+index);
    const field=await localCell.getAttribute('data-esc-builder-cell-field');
-   if(!['label','title'].includes(field||''))
-     throw Error('PSE_LATEST_NEWS_SOURCE=FAIL unsupported local field '+field);
-   await localCell.click({modifiers:['Alt']});
-   await page.waitForFunction(expected=>
-     document.querySelector('#esc-vb-edit-row')?.value===expected,
-     '0:'+field,{timeout:20000});
-   console.log('PSE_LATEST_NEWS_TAB_SOURCE=PASS normal_tab=PASS alt_source='+field+
-     ' Posts_API=READ_ONLY no_CMS_write=true');
- }else{
-   console.log('PSE_LATEST_NEWS_TAB_SOURCE=NOT_TESTED no published news tabs on current Page');
+   const row=await localCell.getAttribute('data-esc-builder-cell-row');
+   if(row!==String(index)||!['label','title'].includes(field||''))
+     throw Error('PSE_LATEST_NEWS_SOURCE=FAIL wrong physical coordinates '+JSON.stringify({index,row,field}));
+   await tab.click();
+   await page.waitForFunction(({index,row,field})=>{
+     const tab=document.querySelector('.pse-news [data-pse-news-tab="'+index+'"]');
+     const panel=document.querySelector('#esc-vb-text-editor');
+     const selected=document.querySelector('#esc-vb-edit-row');
+     const visible=panel && getComputedStyle(panel).display!=='none';
+     return Boolean(tab && tab.getAttribute('aria-selected')==='true' &&
+       visible && selected?.value===row+':'+field);
+   },{index,row,field},{timeout:30000});
+   if(await newsTabs.filter({has:homeFrame.locator('[aria-selected="true"]')}).count()>1)
+     throw Error('Multiple news tabs simultaneously active');
+   const state=await homeFrame.locator('[data-pse-news-panel]').evaluateAll(
+     nodes=>nodes.map(node=>({index:Number(node.getAttribute('data-pse-news-panel')),hidden:node.hidden})));
+   if(state.filter(node=>!node.hidden).length!==1 ||
+      state.find(node=>!node.hidden)?.index!==index)
+     throw Error('PSE_LATEST_NEWS_TAB=FAIL click did not update visible content '+JSON.stringify(state));
+   await page.waitForFunction(({row,field})=>{
+     const active=document.querySelector('#esc-vb-edit-row');
+     const textarea=document.querySelector('#esc-vb-edit-title');
+     return active?.value===row+':'+field && textarea && !textarea.disabled;
+   },{row,field},{timeout:30000});
+   console.log('PSE_LATEST_NEWS_TAB_EDIT=PASS index='+index+
+     ' row='+row+' field='+field+
+     ' native_click=PASS text_editor=PASS Posts_API=READ_ONLY NO_CMS_WRITE=true');
  }
+ console.log('PSE_LATEST_NEWS_TAB_SOURCE=PASS all_three_editable=true native_click_preserved=true READ_ONLY=true');
  // Utility links are raw ESC Table S1 rows. Verify the physical row and
  // the exact source field on the displayed link; no external navigation.
  const utilityRows=homeFrame.locator('.pse-tools__links li[data-esc-builder-row]');
