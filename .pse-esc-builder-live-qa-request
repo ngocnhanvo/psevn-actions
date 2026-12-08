@@ -1,7 +1,8 @@
-2026-12-08T09:40:00+07:00
-TEST=Read-only Playwright Visual Builder production selection feedback after source-only Astro release
+2026-12-08T09:45:00+07:00
+TEST=Signed WordPress VPS source SHA and production Visual Builder first-click verified cell
 ASTRO_SHA=8e6f840fede252d5b797458e657add1216fea916
 PHP_SHA=190001cad0e1e29b687633de3e440785b9ccd5f9
 RELEASE_TRIGGER_RUN=47972330919
-ASSERT=Contact exact address source becomes blue dashed, phone click moves selected marker, no stale extra highlights; existing native image/menu/footer/page tests also run
+PREVIOUS_VISUAL_QA_RUN=47972585762
+ASSERT=Signed VPS transport direct, terminal success and exact source SHA; then repeat already PASS canonical UI QA
 SAFETY=READ_ONLY_NO_SAVE_NO_CMS_WRITE_NO_BUILD
