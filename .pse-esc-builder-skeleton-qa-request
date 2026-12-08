@@ -1,4 +1,3 @@
 FOCUSED_SKELETON
-2026-12-08 postrelease Visual Builder PSE regression QA after WordPress VPS trigger #47972330919 and production SSR smoke #47972713287 PASS.
-Target Astro=8e6f840fede252d5b797458e657add1216fea916 PHP=190001cad0e1e29b687633de3e440785b9ccd5f9.
-Check source-first Preview, readonly affordances, 10 rapid selections, stale response guard, skeleton and no fake UI. Strictly READ_ONLY NO_CMS_WRITE NO_ASTRO_BUILD.
+2026-12-08 post-PHP FTPS #47977205699 SUCCESS (PSE PHP master 9c491d46b75220676290c4a1e497fb70a391021c).
+Verify Aqua parity: right panel skeleton takes entire sidebar on selecting a real image/item; all siblings hidden while loading; section shared loading contract fills right panel too; controls restored on finish/reset; rapid 10, stale response, no stuck loading. READ_ONLY NO_CMS_WRITE NO_ASTRO_BUILD.
