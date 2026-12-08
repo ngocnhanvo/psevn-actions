@@ -92,10 +92,34 @@ try {
  await page.waitForFunction(()=>document.querySelector('#esc-vb-edit-row')?.value==='0:address',{timeout:20000});
  const addressValue=await page.locator('#esc-vb-edit-title').inputValue();
  if(!addressValue.trim()||addressValue==='Trụ sở chính')throw Error('Address click selected a heading instead of its ESC Table cell');
+ // Release acceptance: only a WordPress-verified physical cell becomes blue.
+ const selectedAddress=office.locator('[data-esc-builder-cell-row="0"][data-esc-builder-cell-field="address"][data-esc-vb-text-selected]').first();
+ await selectedAddress.waitFor({state:'attached',timeout:18000});
+ const addressHighlight=await selectedAddress.evaluate(node=>{
+   const style=getComputedStyle(node);
+   return {outline:style.outlineStyle,color:style.outlineColor,width:style.outlineWidth,
+     row:node.getAttribute('data-esc-builder-cell-row'),
+     field:node.getAttribute('data-esc-builder-cell-field')};
+ });
+ if(addressHighlight.outline!=='dashed'||addressHighlight.color!=='rgb(37, 99, 235)'||
+    addressHighlight.width!=='2px'||addressHighlight.row!=='0'||addressHighlight.field!=='address')
+   throw Error('Verified Contact address did not receive exact blue editable-cell highlight: '+
+     JSON.stringify(addressHighlight));
  await values.nth(1).click();
  await page.waitForFunction(()=>document.querySelector('#esc-vb-edit-row')?.value==='0:phone',{timeout:20000});
  const phoneValue=await page.locator('#esc-vb-edit-title').inputValue();
  if(!phoneValue.trim()||phoneValue===addressValue)throw Error('Phone click did not select its distinct source cell');
+ const selectedPhone=office.locator('[data-esc-builder-cell-row="0"][data-esc-builder-cell-field="phone"][data-esc-vb-text-selected]').first();
+ await selectedPhone.waitFor({state:'attached',timeout:18000});
+ const moved=await office.evaluate(node=>({
+   selected:[...node.querySelectorAll('[data-esc-vb-text-selected]')]
+     .map(el=>({row:el.getAttribute('data-esc-builder-cell-row'),
+       field:el.getAttribute('data-esc-builder-cell-field')}))
+ }));
+ if(moved.selected.length!==1||moved.selected[0].row!=='0'||moved.selected[0].field!=='phone')
+   throw Error('Selection feedback retained a stale or wrong WordPress cell: '+
+     JSON.stringify(moved));
+ console.log('PSE_VB_SELECTION_FEEDBACK_LIVE=PASS address_blue_exact_cell=PASS phone_moved=PASS no_extra_blue=PASS NO_CMS_WRITE=PASS');
  if(!await page.locator('#esc-vb-image-editor').isHidden())throw Error('Image editor incorrectly opened for a text cell');
  }
  }
