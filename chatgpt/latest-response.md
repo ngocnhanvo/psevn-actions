@@ -1,3 +1,19 @@
+# PSE Visual Builder — Editable Footer headings (DONE 2026-12-08)
+
+- Scope: three existing PSE public Footer titles **Thông tin doanh nghiệp**, **Chứng nhận**, **Thông tin xác thực** are now individually editable through protected WordPress Info scalar post meta, mirroring the verified Aqua concept but NOT copying Aqua-specific content or changing current PSE styling/layout. VI/EN defaults preserve existing public text.
+- Astro production source `ngocnhanvo/psevn-astro@master`: **`5ea20cddaa1df76bdabc7feaa2c0d52f0aed713a`**. `Footer.astro` renders the three locale values from `WPInfo.footerCopy`, the Info mapper consumes the scoped `esc_footer_copy` REST field, and Visual Builder Preview offers precise field selection, WordPress-verified blue outline, live reversible draft and saved-value patch only on the matching field.
+- PHP production source `ngocnhanvo/psevn-php@master`: **`722b7c56d9f46949461bc8daebfd8ceba7b3fe06`**. `shared-footer.php` adds three post-meta fields with VI/EN defaults, authenticated/nonce/ticket/locale-scoped WordPress Info read and Save with optimistic version, readback/rollback and build change log; `shared-footer-ui.php` exposes the existing editor. Existing contact, company name, footer assets and their independent ownership remain unchanged.
+- Source-only CI **#47982530999 SUCCESS** (PHP lint/tests, Astro compilation/Vitest); PHP-only guarded FTPS **#47982656407 SUCCESS** (`changed=2 checked=21 cleanup_pending=0`).
+- Approved one-time authenticated WordPress Build Website -> VPS Direct release **#47982900037 SUCCESS**. Scoped exception was immediately removed by Actions commit `22198c7e47f385e9be2a4bbf468e2128ecaad6a3`; normal build protections restored.
+- Signed, independent WordPress/VPS production revision readback on final Playwright QA **#47983725110 SUCCESS**: `PSE_WP_VPS_REVISION=PASS source_sha=5ea20cddaa1df76bdabc7feaa2c0d52f0aed713a transport=direct state=success active=false`.
+- Real authenticated WordPress + Astro Preview production QA **#47983725110 SUCCESS**: three separate `PSE_FOOTER_TITLE_EDIT=PASS` for `footer_title_company`, `footer_title_certifications`, `footer_title_verification`; exact WordPress Info field verified, input edited in place, Preview live draft and Cancel restores previous text; `NO_CMS_WRITE=true`. Footer public responsive parity **1440/768/390 PASS**, existing native Contact, news tab normal click/Alt+click, menu, image, section controls and FAQ source regression PASS.
+- Initial QA **#47983041976 FAILURE**, diagnostic QA **#47983436113 FAILURE** were due to QA using `innerText` (CSS uppercase transformation) instead of canonical DOM `textContent`; live Inspector was fully active with WordPress Info #62. Corrected QA, final **#47983725110 SUCCESS**. No extra source deploy needed. Preserve the original news-tabs behavior, per user's explicit prior rollback instruction.
+- No production Info Save/REST mutation was performed in QA. This verifies edit controls, safe draft, Undo and the source writer's code/test contract, but an actual user-driven Save is separate.
+
+Evidence: [Final live QA](https://github.com/ngocnhanvo/psevn-actions/actions/runs/47983725110) | [Source CI](https://github.com/ngocnhanvo/psevn-actions/actions/runs/47982530999) | [Guarded PHP FTPS](https://github.com/ngocnhanvo/psevn-actions/actions/runs/47982656407) | [WordPress release](https://github.com/ngocnhanvo/psevn-actions/actions/runs/47982900037).
+
+---
+
 # PSE Visual Builder — Full-right-panel loading parity with Aqua
 
 - Checked: 2026-12-08 (Asia/Ho_Chi_Minh). Overall: **DONE** for this scoped skeleton/inspector UI change.
