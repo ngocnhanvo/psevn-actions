@@ -1,4 +1,3 @@
-2026-12-08 PSE full-right-panel skeleton parity with Aqua.
-PHP master=9c491d46b75220676290c4a1e497fb70a391021c (full-size sidebar loading + updated mock ticket test).
-Previous schema CI #47976949667 failed ONLY in outdated DOM fixture: panel.closest is not a function, after PHP lint and all prior tests PASS. Fixture now exercises sidebar cover, scroll reset and finish restore.
-NO BUILD NO FTP NO CMS WRITE.
+2026-12-08 PSE Visual Builder: native homepage news tab click opens WordPress ESC Table label editor while retaining original tab switch; preserve keyboard and query ownership.
+Astro source ngocnhanvo/psevn-astro@master 06b5bf8b6b5c4c69f4ec0394e8392b2d7f4f4b3a; PHP unchanged 9c491d46b75220676290c4a1e497fb70a391021c.
+CI source-only: Pse_01.sourceOwnership.test.ts and Astro compile, no production deploy.
