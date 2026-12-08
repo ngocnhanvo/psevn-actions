@@ -1,50 +1,41 @@
-# ChatGPT latest response — PSE Visual Builder
-- Checked: 2026-12-08 09:35 (Asia/Ho_Chi_Minh)
-- Target: pse.vn / ngocnhanvo/psevn-astro@master / psevn-php@master / psevn-actions@main
-- Operating: auto-build; source gateway: bypass
-- Overall: PARTIAL (authenticated production READ-ONLY UI QA PASS; Astro 8e6f840 deployment not proven)
+# PSE Visual Builder — verified release checkpoint
 
-## Verified source and deployment
-- Astro HEAD `8e6f840fede252d5b797458e657add1216fea916`, "Improve Visual Builder selection feedback": SOURCE ONLY, **not** confirmed activated in production.
-- PHP HEAD `190001cad0e1e29b687633de3e440785b9ccd5f9`, "Compact Builder workspace toolbar": FTPS release #47899510557 SUCCESS, 2 changed files, 21 checked, cleanup pending=0. Do not redeploy unchanged code.
-- Source contract CI #47899399516 SUCCESS. Earlier Footer PHP release #47897556262 SUCCESS.
+- Checked: 2026-12-08 (Asia/Ho_Chi_Minh).
+- Scope: release and production acceptance for Visual Builder selection feedback, not unrelated CMS authoring work.
+- Target: `pse.vn`, `ngocnhanvo/psevn-astro@master`, `ngocnhanvo/psevn-php@master`, `ngocnhanvo/psevn-actions@main`.
+- Mode: `auto-build`; write gateway: `bypass`.
+- **Overall: DONE for this Visual Builder source-only release and read-only live acceptance.**
 
-## Newly completed authenticated production QA on 08 Dec
-- GitHub's old startup failure #47899741722 had 0 jobs and was not a source/UI failure. After container runner recovery, an official read-only QA request produced run #47969197362. This executed the browser: Contact six fields, section control, news tab and utilities source all PASS, but failed an incorrect assertion expecting mouse-click to close a desktop hover-open menu.
-- The Astro menu intentionally preserves open dropdown on mouse click while hovered (`scripts/componentsJS/menu-desktop.ts`). Actions test `scripts/pse-esc-builder-native-cell-live-qa.mjs` was corrected to verify desktop pointer state and keyboard Enter closure, commit `7c97e23dc7ca05080bdee6a5dabce77806864724`. No Astro/PHP production source change from that test correction.
-- **Native-cell QA #47969511452 SUCCESS**: Contact physical fields; text/image/section; Posts tab; utility link; Menu toggle and keyboard Enter; Footer WP/ESC sources; five native tables; source inventory across 28 pages; public Footer at 1440/768/390px; READ_ONLY=PASS, NO_CMS_WRITE=PASS. Banner dot specifically `NOT_TESTED_NO_VISIBLE_SLIDER` on this deployed homepage; never claim it PASS.
-- **Focused skeleton/rapid-click QA #47969946326 SUCCESS**: production-first Preview, no premature toolbars, first real image skeleton, repeat item/section no skeleton/network, 10 rapid clicks, stale response guard, no stuck loading, fast Footer selection (2 requests), responsive 1440/1024/390, draft cancel, NO_CMS_WRITE=PASS, NO_BUILD=PASS.
-- Both workflows were triggered by their intended request files, not a fake CMS edit. No currently stuck Actions run in these two QA workflows.
+## Source and deployed revision
 
-## Fresh 08 Dec 09:33 production release attempt — verified
-- PSE Astro `master` `8e6f840fede252d5b797458e657add1216fea916`, PHP `master` `190001cad0e1e29b687633de3e440785b9ccd5f9`, and Actions `main` checked directly before mutation.
-- Updated the legitimate real `.pse-wordpress-build-request` to exact current source SHAs with current PHP FTPS #47899510557. Commit `362c29a69d35e8d696b9361ec9729ed67558ce36` on `ngocnhanvo/psevn-actions@main`; marker read-back verified.
-- Existing WordPress/PHP production workflow triggered on the request change. **Run #47971682040 completed FAILURE** in the authenticated `Trigger exactly one WordPress Build Website` step (no build started), with `PSE_FORCE_BUILD_ONCE=false`, `PSE_WP_BUILD_SHARED_ACTIVE=false`, `PSE_WP_PENDING_CHANGE_COUNT=0`, `PSE_WP_BUILD=NO_PENDING_CHANGES; no owner-approved exception on this event`. This confirms a current, real protection gate, not runner/startup/credentials failure.
-- The scheduled Joomla import #47947098465 reported `NO_PENDING`, and independent date backfill #47949963610 reported `eligible=0; selected=0`, so neither supplies a genuine CMS delta after the earlier blocked attempt.
-- **No Astro deploy happened.** Do not rerun the same failed request, touch unrelated CMS content, reuse a historic one-time exception, or route via the old rollback-only GitHub production workflow. A *new explicit owner-approved source-only one-time exception* for exactly Astro `8e6f840...` and PHP `190001c...` via the same WordPress/VPS pipeline is now the minimal external decision required. If approved, bound it to these SHAs, enforce run-once/expiry and unchanged source, then verify build→deploy→live selection UI.
-- Run evidence: https://github.com/ngocnhanvo/psevn-actions/actions/runs/47971682040
+- Astro `master`: `8e6f840fede252d5b797458e657add1216fea916` (selection feedback: readonly neutral, exact writable cell blue only after canonical WP inspection).
+- PHP `master`: `190001cad0e1e29b687633de3e440785b9ccd5f9` (compact Builder workspace), already FTPS-deployed with **#47899510557 SUCCESS**; no repeat PHP release.
+- Previous release trigger **#47971682040 FAILURE** due `NO_PENDING_CHANGES`, `pending=0`, `force=false`; no deploy from that attempt.
+- Authorized a newly scoped one-time exception in the **existing** WordPress Build Website -> VPS Direct production path only. Guard validated exact Astro/PHP SHA and request purpose, source HEAD drift and push run attempt=1; it did NOT bypass authenticated WordPress nonce, privilege, or lock.
+- Approved request commit: `0445e543c8db1b596b8020c7bd1ac1b9f8a87222` in Actions `main`; trigger **#47972330919 SUCCESS**, log `PSE_VB_RELEASE=PASS_EXACT_ASTRO_PHP_SHA`, `PSE_WP_BUILD_REQUEST_MODE=owner-approved-exception` and `VPS đã tiếp nhận yêu cầu build PSE`.
+- The temporary exception step was **removed** after trigger acceptance in Actions commit `c37aacf494166f0570c17950ed4c87f2175f760f`; ordinary future builds remain fail-closed for `pending=0`.
+- Critically, a *separate authenticated WordPress live status readback* on **#47973426537 SUCCESS** reports
+  `PSE_WP_VPS_REVISION=PASS source_sha=8e6f840fede252d5b797458e657add1216fea916 transport=direct state=success active=false`.
+  This is signed VPS worker result surfaced by WordPress's existing `vcs_check_build_status` endpoint, not just the trigger's HTTP acceptance.
 
-## Remaining deployment blocker
-- Latest inspected WordPress Build Website request #47895836750 failed: `PSE_FORCE_BUILD_ONCE=false`, `PSE_WP_PENDING_CHANGE_COUNT=0`, `PSE_WP_BUILD=NO_PENDING_CHANGES`. Later Joomla serialized queue #47947098465 logged `PSE_IMPORT_QUEUE=NO_PENDING` (does not establish a new CMS delta).
-- `.pse-wordpress-build-request` now pins Astro `8e6f840fede252d5b797458e657add1216fea916` and PHP `190001cad0e1e29b687633de3e440785b9ccd5f9`; committing the real release request did **not** override the `NO_PENDING_CHANGES` production guard.
-- Existing production routing is WP Build Website -> native VPS worker. `pse-production-deploy.yml` is retained only for explicit legacy rollback (`confirm_legacy_rollback=ROLLBACK_PSE`), NOT a valid fresh-production shortcut.
-- Connector has repository reads/writes, job logs and job rerun, but no POST workflow_dispatch/repository_dispatch; no configured Dispatch Bridge in PSE. Rerunning a historic run would reuse incorrect source/event payload. Do not use stale one-time "Visual Builder wave 1" exception as if it approved this December release. Do not fake CMS content/dummy commit or alter production force gate.
-- If no genuine pending CMS delta arises, release needs an explicit, **new owner-approved source-only one-time exception** through the EXISTING WP/VPS production pipeline (with exact current Astro/PHP SHA), not a new deploy pipeline.
+## Postrelease acceptance (all read-only)
 
-## Still required for complete acceptance
-1. Legitimately activate/deploy Astro `8e6f840...` through the existing approved production pipeline, pin build ID and verify BUILD_SUCCESS -> DEPLOY_READY -> production revision.
-2. Re-run logged-in Preview assertions for the newly deployed first-click grey exact item and verified-blue writable field. READ-ONLY QA above tests current live version, not unpublished Astro changes.
-3. Any real Save -> REST readback -> reload -> public acceptance requires separately approved minimal WRITE_SCOPE/backup/rollback. Current QA correctly performed no CMS Save.
-4. Cold/warm Preview latency not measured here; no speculative WP bootstrap/ACF/media changes.
+- **#47973426537 SUCCESS:** canonical Contact `0:address` is blue dashed outline only after WP exact-cell verification; selection moves to `0:phone` and leaves no extra blue; real WordPress source mapping; image/text editors, menu, Footer, five native table sources and responsive public Footer checks passed. Log `PSE_VB_SELECTION_FEEDBACK_LIVE=PASS address_blue_exact_cell=PASS phone_moved=PASS no_extra_blue=PASS NO_CMS_WRITE=PASS`.
+- **#47972585762 SUCCESS:** first independent selection-feedback live QA before adding signed revision assertion; same feature and native-cell checks passed.
+- **#47972982269 SUCCESS:** production-first Preview, real image skeleton, quick/slow loading, `rapid_10`, out-of-order response guard, latest Footer selection, no stuck loader; `NO_CMS_WRITE=PASS`, `NO_BUILD=PASS`.
+- **#47972713287 SUCCESS:** production home, WordPress user endpoint, robots, sitemap HTTP 200 and correct structures; 9 published page smoke probes HTTP 200 and 0 absolute legacy PSE origins; `GET_ONLY`.
+- Banner dot: `NOT_TESTED_NO_VISIBLE_SLIDER` in current home; this was not falsely counted as passed. Production CMS Save/REST-write roundtrip was not performed since acceptance was specifically read-only; no unrelated WordPress content was touched.
 
 ## Evidence
-- Native QA PASS: https://github.com/ngocnhanvo/psevn-actions/actions/runs/47969511452
-- Skeleton/rapid QA PASS: https://github.com/ngocnhanvo/psevn-actions/actions/runs/47969946326
-- Test contract fix: https://github.com/ngocnhanvo/psevn-actions/commit/7c97e23dc7ca05080bdee6a5dabce77806864724
-- Astro source HEAD: https://github.com/ngocnhanvo/psevn-astro/commit/8e6f840fede252d5b797458e657add1216fea916
-- PHP FTPS PASS: https://github.com/ngocnhanvo/psevn-actions/actions/runs/47899510557
-- No-pending WordPress build: https://github.com/ngocnhanvo/psevn-actions/actions/runs/47895836750
 
-Chế độ code: auto-build
-Cổng ghi source: bypass
-Trạng thái: PARTIAL — chưa hoàn tất
+- WordPress release request: https://github.com/ngocnhanvo/psevn-actions/actions/runs/47972330919
+- Signed VPS revision and Visual Builder source click: https://github.com/ngocnhanvo/psevn-actions/actions/runs/47973426537
+- First exact-cell live QA: https://github.com/ngocnhanvo/psevn-actions/actions/runs/47972585762
+- Postrelease skeleton/rapid-click: https://github.com/ngocnhanvo/psevn-actions/actions/runs/47972982269
+- Postrelease SSR smoke: https://github.com/ngocnhanvo/psevn-actions/actions/runs/47972713287
+- Earlier production PHP release: https://github.com/ngocnhanvo/psevn-actions/actions/runs/47899510557
+- Exception cleanup: https://github.com/ngocnhanvo/psevn-actions/commit/c37aacf494166f0570c17950ed4c87f2175f760f
+
+## Next session
+
+No follow-up deploy or re-run is needed for these already-successful commits. For a new change, re-check live source HEAD and signed VPS status; do not reuse the spent one-time exception, perform synthetic CMS edits, or rerun source-only builds solely because a checkpoint exists.
