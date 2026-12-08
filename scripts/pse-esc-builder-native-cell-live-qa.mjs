@@ -238,12 +238,10 @@ try {
    await homeFrame.locator('#footer-contact [data-esc-vb-footer-field="'+field+'"]').getByText(candidate,{exact:true})
      .waitFor({state:'visible',timeout:10000});
    // The draft is not persisted. Clicking Cancel leaves WordPress unchanged.
-   await page.getByRole('button',{name:'Hủy thay đổi'}).filter({visible:true}).last().click();
-   await page.waitForFunction(({field,original})=>{
-     const node=document.querySelector('#esc-vb-frame')?.contentWindow;
-     return true;
-   },{field,original},{timeout:1000});
-   await page.waitForFunction(()=>document.querySelector('#esc-vb-footer-editor textarea')?.value.length>0);
+   await editor.getByRole('button',{name:'Hủy thay đổi'}).click();
+   await page.waitForFunction(expected=>
+     document.querySelector('#esc-vb-footer-value')?.value===expected,
+     original,{timeout:10000});
    if((await title.innerText()).trim()!==original)
      throw Error('PSE_FOOTER_TITLE=FAIL Cancel did not restore '+field);
    console.log('PSE_FOOTER_TITLE_EDIT=PASS field='+field+
