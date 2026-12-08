@@ -215,44 +215,6 @@ jobs:
           google-chrome --version
           npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
           node --check imported-eduresearch/scripts/wordpress-build-trigger-e2e.mjs
-      - name: Authorize exact PSE Visual Builder selection feedback release once
-        if: >-
-          github.event_name == 'push' &&
-          github.ref == 'refs/heads/main' &&
-          github.run_attempt == 1 &&
-          github.event.head_commit.message == 'build(pse): approved one-time WordPress exception for Visual Builder selection feedback'
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import json, os, pathlib, urllib.request
-          expected = {
-            'ngocnhanvo/psevn-astro': '8e6f840fede252d5b797458e657add1216fea916',
-            'ngocnhanvo/psevn-php': '190001cad0e1e29b687633de3e440785b9ccd5f9',
-          }
-          request = pathlib.Path('.pse-wordpress-build-request').read_text()
-          for name, sha in (('ASTRO_SHA', expected['ngocnhanvo/psevn-astro']),
-                            ('PHP_SHA', expected['ngocnhanvo/psevn-php'])):
-              if request.splitlines().count(name + '=' + sha) != 1:
-                  raise SystemExit('PSE_VB_RELEASE=REJECT_REQUEST_MISMATCH_' + name)
-          if 'PURPOSE=release verified PSE Visual Builder selection feedback via existing WordPress VPS production pipeline' not in request.splitlines():
-              raise SystemExit('PSE_VB_RELEASE=REJECT_REQUEST_PURPOSE')
-          token = os.environ.get('SOURCE_REPO_PAT', '')
-          if not token:
-              raise SystemExit('PSE_VB_RELEASE=REJECT_NO_SOURCE_READ_PERMISSION')
-          for repo, expected_sha in expected.items():
-              req = urllib.request.Request(
-                  'https://api.github.com/repos/' + repo + '/commits/master',
-                  headers={'Authorization': 'Bearer ' + token,
-                           'Accept': 'application/vnd.github+json',
-                           'X-GitHub-Api-Version': '2022-11-28'})
-              with urllib.request.urlopen(req, timeout=25) as response:
-                  actual = json.load(response).get('sha')
-              if actual != expected_sha:
-                  raise SystemExit('PSE_VB_RELEASE=REJECT_SOURCE_HEAD_DRIFT_' + repo)
-          print('PSE_VB_RELEASE=PASS_EXACT_ASTRO_PHP_SHA; force_once=true')
-          PY
-          echo "PSE_FORCE_BUILD_ONCE=true" >> "$GITHUB_ENV"
       - name: Authorize build-performance force-once for this exact owner request
         if: "${{ github.event.head_commit.message == 'build(pse): approved one-time WordPress exception for build performance optimization' }}"
         shell: bash
