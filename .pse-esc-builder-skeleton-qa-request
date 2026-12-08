@@ -1,3 +1,4 @@
 FOCUSED_SKELETON
-2026-12-08 post-PHP FTPS #47977205699 SUCCESS (PSE PHP master 9c491d46b75220676290c4a1e497fb70a391021c).
-Verify Aqua parity: right panel skeleton takes entire sidebar on selecting a real image/item; all siblings hidden while loading; section shared loading contract fills right panel too; controls restored on finish/reset; rapid 10, stale response, no stuck loading. READ_ONLY NO_CMS_WRITE NO_ASTRO_BUILD.
+2026-12-08 PSE right-panel full-size selection skeleton post-FTPS read-only QA retry.
+PHP release #47977205699 SUCCESS, source 9c491d46b75220676290c4a1e497fb70a391021c.
+Previous QA #47977490300: item full-panel PASS, section full-panel PASS, restoration PASS, rapid10/stale PASS; old test incorrectly asserted contextual toolbar visible while new full-panel loader was still active. QA corrected in b1585b04fa4a0d3968b771bc45d2f700b4ad1938 to assert AFTER latest load settles. NO CMS WRITE NO BUILD.
