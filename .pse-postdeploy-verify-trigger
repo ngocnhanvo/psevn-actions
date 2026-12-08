@@ -1,4 +1,6 @@
-verify=relative-page-urls
-cms_apply_run=47500027123
-build_request=a84070e1-a592-4c7d-bb43-d9f8ceb1ceb2
-requested=2026-12-05
+verify=PSE Visual Builder Astro release postdeploy SSR and public SEO smoke
+astro_sha=8e6f840fede252d5b797458e657add1216fea916
+php_sha=190001cad0e1e29b687633de3e440785b9ccd5f9
+trigger_run=47972330919
+requested=2026-12-08T09:41:00+07:00
+safety=READ_ONLY_NO_BUILD_NO_CMS_WRITE
