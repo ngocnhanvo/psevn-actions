@@ -199,16 +199,17 @@ try {
    if(row!==String(index)||!['label','title'].includes(field||''))
      throw Error('PSE_LATEST_NEWS_SOURCE=FAIL wrong physical coordinates '+JSON.stringify({index,row,field}));
    await tab.click();
-   await page.waitForFunction(({index,row,field})=>{
-     const tab=document.querySelector('.pse-news [data-pse-news-tab="'+index+'"]');
+   if(await tab.getAttribute('aria-selected')!=='true')
+     throw Error('PSE_LATEST_NEWS_TAB=FAIL native click did not activate tab '+index);
+   await page.waitForFunction(({row,field})=>{
      const panel=document.querySelector('#esc-vb-text-editor');
      const selected=document.querySelector('#esc-vb-edit-row');
      const visible=panel && getComputedStyle(panel).display!=='none';
-     return Boolean(tab && tab.getAttribute('aria-selected')==='true' &&
-       visible && selected?.value===row+':'+field);
-   },{index,row,field},{timeout:30000});
-   if(await newsTabs.filter({has:homeFrame.locator('[aria-selected="true"]')}).count()>1)
-     throw Error('Multiple news tabs simultaneously active');
+     return Boolean(visible && selected?.value===row+':'+field);
+   },{row,field},{timeout:30000});
+   const activeCount=await newsTabs.evaluateAll(nodes=>
+     nodes.filter(node=>node.getAttribute('aria-selected')==='true').length);
+   if(activeCount!==1)throw Error('News tab selected count mismatch: '+activeCount);
    const state=await homeFrame.locator('[data-pse-news-panel]').evaluateAll(
      nodes=>nodes.map(node=>({index:Number(node.getAttribute('data-pse-news-panel')),hidden:node.hidden})));
    if(state.filter(node=>!node.hidden).length!==1 ||
