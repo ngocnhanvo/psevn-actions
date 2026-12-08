@@ -210,6 +210,45 @@ try {
  }else{
    console.log('PSE_LATEST_NEWS_TAB_SOURCE=NOT_TESTED no published news tabs on current Page');
  }
+ // A PSE Footer heading is a localized WordPress Info scalar, not an
+ // automatically generated ESC Table row or a hard-coded Astro string.
+ // Read-only production QA: real click → protected REST → editor → draft
+ // visible in Preview → Cancel restores the original text. Never Save CMS.
+ for(const field of ['footer_title_company','footer_title_certifications','footer_title_verification']){
+   const title=homeFrame.locator('#footer-contact [data-esc-vb-footer-field="'+field+'"]');
+   await title.waitFor({state:'visible',timeout:25000});
+   const original=(await title.innerText()).trim();
+   if(!original)throw Error('PSE_FOOTER_TITLE=FAIL empty source heading '+field);
+   await title.click();
+   const editor=page.locator('#esc-vb-footer-editor');
+   await editor.waitFor({state:'visible',timeout:30000});
+   const textarea=page.locator('#esc-vb-footer-value');
+   await page.waitForFunction(expected=>{
+     const pane=document.getElementById('esc-vb-footer-editor');
+     const input=document.getElementById('esc-vb-footer-value');
+     const source=pane?.querySelector('.esc-vb-footer-note')?.textContent||'';
+     return Boolean(pane && getComputedStyle(pane).display!=='none' &&
+       input && !input.disabled && input.value===expected.original &&
+       source.includes('WordPress Info #'));
+   },{field,original},{timeout:25000});
+   const selected=await title.getAttribute('data-esc-vb-text-selected');
+   if(selected===null)throw Error('PSE_FOOTER_TITLE=FAIL missing verified source outline '+field);
+   const candidate=original+' — bản nháp kiểm thử';
+   await textarea.fill(candidate);
+   await homeFrame.locator('#footer-contact [data-esc-vb-footer-field="'+field+'"]').getByText(candidate,{exact:true})
+     .waitFor({state:'visible',timeout:10000});
+   // The draft is not persisted. Clicking Cancel leaves WordPress unchanged.
+   await page.getByRole('button',{name:'Hủy thay đổi'}).filter({visible:true}).last().click();
+   await page.waitForFunction(({field,original})=>{
+     const node=document.querySelector('#esc-vb-frame')?.contentWindow;
+     return true;
+   },{field,original},{timeout:1000});
+   await page.waitForFunction(()=>document.querySelector('#esc-vb-footer-editor textarea')?.value.length>0);
+   if((await title.innerText()).trim()!==original)
+     throw Error('PSE_FOOTER_TITLE=FAIL Cancel did not restore '+field);
+   console.log('PSE_FOOTER_TITLE_EDIT=PASS field='+field+
+     ' source=WordPress_Info verified=PASS draft=PASS cancel=PASS NO_CMS_WRITE=true');
+ }
  // Utility links are raw ESC Table S1 rows. Verify the physical row and
  // the exact source field on the displayed link; no external navigation.
  const utilityRows=homeFrame.locator('.pse-tools__links li[data-esc-builder-row]');
