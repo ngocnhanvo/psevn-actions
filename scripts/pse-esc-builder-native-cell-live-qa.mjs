@@ -219,18 +219,37 @@ try {
    await title.waitFor({state:'visible',timeout:25000});
    const original=(await title.innerText()).trim();
    if(!original)throw Error('PSE_FOOTER_TITLE=FAIL empty source heading '+field);
+   console.log('PSE_FOOTER_TITLE_CLICK field='+field+' text='+JSON.stringify(original));
    await title.click();
    const editor=page.locator('#esc-vb-footer-editor');
    await editor.waitFor({state:'visible',timeout:30000});
    const textarea=page.locator('#esc-vb-footer-value');
-   await page.waitForFunction(expected=>{
-     const pane=document.getElementById('esc-vb-footer-editor');
-     const input=document.getElementById('esc-vb-footer-value');
-     const source=pane?.querySelector('.esc-vb-footer-note')?.textContent||'';
-     return Boolean(pane && getComputedStyle(pane).display!=='none' &&
-       input && !input.disabled && input.value===expected.original &&
-       source.includes('WordPress Info #'));
-   },{field,original},{timeout:25000});
+   try{
+     await page.waitForFunction(expected=>{
+       const pane=document.getElementById('esc-vb-footer-editor');
+       const input=document.getElementById('esc-vb-footer-value');
+       const source=pane?.querySelector('.esc-vb-footer-note')?.textContent||'';
+       return Boolean(pane && getComputedStyle(pane).display!=='none' &&
+         input && !input.disabled && input.value===expected.original &&
+         source.includes('WordPress Info #'));
+     },{field,original},{timeout:9000});
+   }catch(error){
+     const state=await page.evaluate(expected=>{
+       const pane=document.getElementById('esc-vb-footer-editor');
+       const input=document.getElementById('esc-vb-footer-value');
+       const aside=document.querySelector('#esc-vb-layout .esc-vb-sidebar');
+       const desc=pane?.querySelector('.esc-vb-footer-note')?.textContent||'';
+       const status=pane?.querySelector('[role="status"]')?.textContent||'';
+       return {field:expected.field,source:desc.slice(0,160),status:status.slice(0,220),
+         found:!!pane,hidden:pane?.hidden,display:pane?getComputedStyle(pane).display:'',
+         inputDisabled:input?.disabled,inputMatches:input?.value===expected.original,
+         inputLength:input?.value.length,expectedLength:expected.original.length,
+         sidebarLoading:aside?.getAttribute('data-esc-vb-loading'),
+         selectedCount:document.querySelectorAll('[data-esc-vb-text-selected]').length};
+     },{field,original});
+     console.log('PSE_FOOTER_TITLE_SOURCE_DIAG='+JSON.stringify(state));
+     throw new Error('PSE_FOOTER_TITLE_READ=FAIL '+field+' '+error.message);
+   }
    const selected=await title.getAttribute('data-esc-vb-text-selected');
    if(selected===null)throw Error('PSE_FOOTER_TITLE=FAIL missing verified source outline '+field);
    const candidate=original+' — bản nháp kiểm thử';
