@@ -1,7 +1,3 @@
-2026-12-08 PSE Footer heading WordPress Info production read-only QA.
-BUILD_TRIGGER_RUN=47982900037 accepted one-time exact source release; exception cleaned at 22198c7e47f385e9be2a4bbf468e2128ecaad6a3.
-ASTRO_SHA=5ea20cddaa1df76bdabc7feaa2c0d52f0aed713a
-PHP_SHA=722b7c56d9f46949461bc8daebfd8ceba7b3fe06
-PHP_DEPLOY_RUN=47982656407 SUCCESS
-CHECK=signed VPS source SHA; Footer three localized headings each opens guarded WordPress Info editor; draft preview and cancel no CMS mutation; native click and existing Visual Builder regression.
-SAFETY=READ_ONLY_NO_SAVE_NO_CMS_WRITE_NO_BUILD
+2026-12-08 PSE Footer heading Inspector diagnostic read-only QA.
+Astro deployed and signed VPS revision verified in run #47983041976 (source 5ea20cddaa1df76bdabc7feaa2c0d52f0aed713a); initial QA failed waiting for editable Footer title source at script line 226.
+Diagnostics added to detect source REST status vs old/locale value vs hidden panel. NO BUILD NO CMS WRITE NO SAVE.
