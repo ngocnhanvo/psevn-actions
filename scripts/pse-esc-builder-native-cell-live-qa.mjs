@@ -217,7 +217,9 @@ try {
  for(const field of ['footer_title_company','footer_title_certifications','footer_title_verification']){
    const title=homeFrame.locator('#footer-contact [data-esc-vb-footer-field="'+field+'"]');
    await title.waitFor({state:'visible',timeout:25000});
-   const original=(await title.innerText()).trim();
+   // CSS text-transform: uppercase affects innerText but not the actual
+   // WordPress Info value. Compare the canonical DOM text node instead.
+   const original=(await title.textContent()||'').trim();
    if(!original)throw Error('PSE_FOOTER_TITLE=FAIL empty source heading '+field);
    console.log('PSE_FOOTER_TITLE_CLICK field='+field+' text='+JSON.stringify(original));
    await title.click();
@@ -250,8 +252,17 @@ try {
      console.log('PSE_FOOTER_TITLE_SOURCE_DIAG='+JSON.stringify(state));
      throw new Error('PSE_FOOTER_TITLE_READ=FAIL '+field+' '+error.message);
    }
-   const selected=await title.getAttribute('data-esc-vb-text-selected');
-   if(selected===null)throw Error('PSE_FOOTER_TITLE=FAIL missing verified source outline '+field);
+   await homeFrame.locator('#footer-contact [data-esc-vb-footer-field="'+field+'"][data-esc-vb-text-selected]')
+     .waitFor({state:'attached',timeout:6000})
+     .catch(async()=>{
+       const mark=await title.evaluate(node=>({
+         pending:node.hasAttribute('data-esc-vb-footer-pending'),
+         selected:node.hasAttribute('data-esc-vb-text-selected'),
+         candidate:node.getAttribute('data-esc-vb-footer-field'),
+         sourceText:node.textContent?.trim().slice(0,70)
+       }));
+       throw Error('PSE_FOOTER_TITLE=FAIL verified selection outline '+field+' '+JSON.stringify(mark));
+     });
    const candidate=original+' — bản nháp kiểm thử';
    await textarea.fill(candidate);
    const iframeHandle=await page.locator('#esc-vb-frame').elementHandle();
