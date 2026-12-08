@@ -1,5 +1,6 @@
-2026-12-08T09:31:00+07:00
+2026-12-08T09:38:00+07:00
 PURPOSE=release verified PSE Visual Builder selection feedback via existing WordPress VPS production pipeline
 ASTRO_SHA=8e6f840fede252d5b797458e657add1216fea916
 PHP_SHA=190001cad0e1e29b687633de3e440785b9ccd5f9
 PHP_RELEASE_RUN=47899510557
+AUTHORIZATION=one-time source-only release for this exact Astro/PHP pair
