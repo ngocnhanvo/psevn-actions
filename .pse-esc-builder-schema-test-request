@@ -1,4 +1,4 @@
-2026-12-08 PSE full-right-panel skeleton parity with Aqua.
-PHP master=9c491d46b75220676290c4a1e497fb70a391021c (full-size sidebar loading + updated mock ticket test).
-Previous schema CI #47976949667 failed ONLY in outdated DOM fixture: panel.closest is not a function, after PHP lint and all prior tests PASS. Fixture now exercises sidebar cover, scroll reset and finish restore.
-NO BUILD NO FTP NO CMS WRITE.
+2026-12-08 PSE Visual Builder Footer heading editability source CI.
+Three locale-bound WordPress Info footer_title_* fields, REST esc_footer_copy, Astro mapping, protected editor, preview draft/reset, unchanged legacy Footer/ESC assets.
+Read only / NO BUILD / NO FTP / NO CMS WRITE.
+Astro master=5ea20cddaa1df76bdabc7feaa2c0d52f0aed713a; PHP master=722b7c56d9f46949461bc8daebfd8ceba7b3fe06.
