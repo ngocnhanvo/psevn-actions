@@ -3,3 +3,5 @@
 Retry #1: prior run 47899741722 = startup_failure before any job (GitHub infra, not UI test); no CMS writes. Requeue identical READ-ONLY canonical-source browser QA after PHP FTPS #47899510557 PASS.
 
 2026-12-08 fresh runner recovery verification: PSE scheduled run #47949963610 completed SUCCESS using official Playwright v1.64.0-noble container, after startup_failure #47899741722. Request exactly one new authenticated read-only QA attempt on PSE current production (PHP released, Astro 8e6f840 still source-only). No WordPress Save/CMS write, no Astro build, no production workflow changes.
+
+2026-12-08 QA rerun after valid test fix 7c97e23dc7ca05080bdee6a5dabce77806864724: run #47969197362 executed and proved Contact/section/news/utilities PASS, but legacy assertion incorrectly expected second desktop mouse click to close a hover-open dropdown. QA now checks actual pointer-hover plus keyboard-Enter close. Re-run full authenticated READ-ONLY Visual Builder contract, NO_SAVE NO_CMS_WRITE NO_BUILD.
