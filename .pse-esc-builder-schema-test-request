@@ -1,2 +1,4 @@
-2026-12-08 Visual Builder PSE right-panel skeleton parity with Aqua (PHP 28b0334c1817f5393b2e704ee2d896c8d5377df5).
-Verify PHP syntax, source mapping and inspector contracts. Astro remains 8e6f840fede252d5b797458e657add1216fea916. NO BUILD NO CMS WRITE NO FTP.
+2026-12-08 PSE full-right-panel skeleton parity with Aqua.
+PHP master=9c491d46b75220676290c4a1e497fb70a391021c (full-size sidebar loading + updated mock ticket test).
+Previous schema CI #47976949667 failed ONLY in outdated DOM fixture: panel.closest is not a function, after PHP lint and all prior tests PASS. Fixture now exercises sidebar cover, scroll reset and finish restore.
+NO BUILD NO FTP NO CMS WRITE.
