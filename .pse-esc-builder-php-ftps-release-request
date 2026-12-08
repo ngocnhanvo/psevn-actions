@@ -1,4 +1,3 @@
-9c491d46b75220676290c4a1e497fb70a391021c
-PSE full-right-panel selection skeleton parity with Aqua.
-WordPress plugin only: .esc-vb-sidebar loading state hides all inspector controls, skeleton fills entire panel, restores on finish/reset. Existing 650ms perceptibility and stale-response guard retained.
-Source CI #47977073997 SUCCESS. PHP FTPS only; no Astro build or CMS content write.
+722b7c56d9f46949461bc8daebfd8ceba7b3fe06
+PSE Footer heading editor with localized WordPress Info post-meta source. Approved source-only PHP release after CI #47982530999 PASS.
+Deploy only plugin PHP through verified FTPS; NO ASTRO BUILD; NO CMS WRITE.
