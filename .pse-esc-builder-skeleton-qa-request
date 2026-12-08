@@ -1,2 +1,4 @@
 FOCUSED_SKELETON
-2026-12-08 Verified PHP source 190001cad0e1e29b687633de3e440785b9ccd5f9, FTPS run #47899510557 SUCCESS. Fresh authenticated read-only production Builder G1 skeleton, cache/rapid-click, draft-cancel QA after runner recovered (#47969197362 executed browser tests). No WordPress Save/CMS write, no Astro build. Astro 8e6f840fede252d5b797458e657add1216fea916 remains unverified on production.
+2026-12-08 postrelease Visual Builder PSE regression QA after WordPress VPS trigger #47972330919 and production SSR smoke #47972713287 PASS.
+Target Astro=8e6f840fede252d5b797458e657add1216fea916 PHP=190001cad0e1e29b687633de3e440785b9ccd5f9.
+Check source-first Preview, readonly affordances, 10 rapid selections, stale response guard, skeleton and no fake UI. Strictly READ_ONLY NO_CMS_WRITE NO_ASTRO_BUILD.
