@@ -1,3 +1,5 @@
 2026-12-08 Post-FTPS Visual Builder authenticated READ-ONLY QA. PHP 190001cad0e1e29b687633de3e440785b9ccd5f9 released #47899510557 SUCCESS. Verify canonical source cells, image and text selection, preview tabs, section controls, no Save/CMS write. Astro selection enhancement 8e6f840fede252d5b797458e657add1216fea916 remains SOURCE ONLY until production build. Avoid claiming new Astro markup live.
 
 Retry #1: prior run 47899741722 = startup_failure before any job (GitHub infra, not UI test); no CMS writes. Requeue identical READ-ONLY canonical-source browser QA after PHP FTPS #47899510557 PASS.
+
+2026-12-08 fresh runner recovery verification: PSE scheduled run #47949963610 completed SUCCESS using official Playwright v1.64.0-noble container, after startup_failure #47899741722. Request exactly one new authenticated read-only QA attempt on PSE current production (PHP released, Astro 8e6f840 still source-only). No WordPress Save/CMS write, no Astro build, no production workflow changes.
