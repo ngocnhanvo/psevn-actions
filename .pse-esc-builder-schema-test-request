@@ -1,1 +1,2 @@
-2026-12-08 PSE Visual Builder exact text verification, first-click selection feedback, compact workspace toolbar. PHP 190001cad0e1e29b687633de3e440785b9ccd5f9; Astro 8e6f840fede252d5b797458e657add1216fea916. NO BUILD/FTP.
+2026-12-08 Visual Builder PSE right-panel skeleton parity with Aqua (PHP 28b0334c1817f5393b2e704ee2d896c8d5377df5).
+Verify PHP syntax, source mapping and inspector contracts. Astro remains 8e6f840fede252d5b797458e657add1216fea916. NO BUILD NO CMS WRITE NO FTP.
