@@ -1,3 +1,21 @@
+# PSE Visual Builder — Full-right-panel loading parity with Aqua
+
+- Checked: 2026-12-08 (Asia/Ho_Chi_Minh). Overall: **DONE** for this scoped skeleton/inspector UI change.
+- Source PSE PHP `ngocnhanvo/psevn-php@master` commit `9c491d46b75220676290c4a1e497fb70a391021c` (plugin code introduced at `28b0334c1817f5393b2e704ee2d896c8d5377df5`, fixture follow-up).
+- Aqua comparison was read-only: `ngocnhanvo/aquathanhxuan-php@master` `e9caba0e32a41ff4c550c82a342675a052ba8925`. Copied **behavior**, not full plugin or its unrelated contracts: while loading, sidebar marks `data-esc-vb-loading`, hides every sibling and fills content area with a white skeleton; after finish/reset restores Inspector controls. PSE's existing rapid-click sequence ID and 650ms visibility are preserved.
+- Source contract CI **#47977073997 SUCCESS** (initial CI #47976949667 failed due outdated test DOM fixture lacking `closest()`, then fixture was updated and passed).
+- Guarded PHP-only FTPS **#47977205699 SUCCESS**: `source_sha=9c491d46b75220676290c4a1e497fb70a391021c`, changed=1, checked=21, cleanup_pending=0, NO_ASTRO_BUILD=PASS, NO_CMS_WRITE=PASS.
+- First postdeploy QA **#47977490300 FAILURE** solely because an old assertion expected section actions to be visible **during** the new full-panel loading overlay. On that run, real item full-panel `322×669px` and shared section loader `322×669px` already passed. Actions test adjusted to wait for the latest load before asserting controls.
+- Final live read-only QA **#47977798091 SUCCESS**: `PSE_VB_FULL_PANEL_SKELETON=PASS kind=item dimensions=322x669 siblings_hidden=PASS`; `kind=section` same measurements (through shared section-loading API); `PSE_VB_FULL_PANEL_RESTORE=PASS`, `PSE_BUILDER_CLICK_TO_DISCLOSE=PASS after_latest_loading_settled=true`, `rapid_10=PASS`, `stale=PASS`, `stuck_loading=NONE`, Footer rapid-click PASS.
+- Existing Astro `8e6f840fede252d5b797458e657add1216fea916` unchanged and no new website build needed.
+- No CMS source Save performed, no extra WordPress records created.
+
+Evidence: https://github.com/ngocnhanvo/psevn-actions/actions/runs/47977073997
+FTPS: https://github.com/ngocnhanvo/psevn-actions/actions/runs/47977205699
+Live Playwright: https://github.com/ngocnhanvo/psevn-actions/actions/runs/47977798091
+
+---
+
 # PSE Visual Builder — verified release checkpoint
 
 - Checked: 2026-12-08 (Asia/Ho_Chi_Minh).
