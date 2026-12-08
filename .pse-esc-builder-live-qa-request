@@ -1,3 +1,3 @@
-2026-12-08 PSE Footer heading Inspector diagnostic read-only QA.
-Astro deployed and signed VPS revision verified in run #47983041976 (source 5ea20cddaa1df76bdabc7feaa2c0d52f0aed713a); initial QA failed waiting for editable Footer title source at script line 226.
-Diagnostics added to detect source REST status vs old/locale value vs hidden panel. NO BUILD NO CMS WRITE NO SAVE.
+2026-12-08 PSE Footer heading production QA retry, confirmed previous failure was CSS uppercase innerText vs canonical WordPress Title case.
+Signed Astro source 5ea20cddaa1df76bdabc7feaa2c0d52f0aed713a verified #47983436113.
+QA now compares textContent, checks actual blue selection in iframe, draft/cancel for three headings; no CMS writes, no build.
