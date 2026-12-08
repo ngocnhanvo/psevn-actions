@@ -385,23 +385,6 @@ try {
   const heroImage=hero.locator('img[data-esc-builder-image-row][data-esc-builder-image-field]:visible').first();
   await heroImage.waitFor({state:'visible',timeout:25000});
   await heroImage.click({force:true});
-  // Every writable banner row must reveal the real item manager inside the
-  // same scrollable WordPress inspector, not below the closed admin workspace.
-  await page.waitForFunction(()=>{
-    const sidebar=document.querySelector('#esc-vb-layout .esc-vb-sidebar');
-    const panel=document.getElementById('esc-vb-item-panel');
-    const section=document.getElementById('esc-vb-section-order-panel');
-    const ids=['esc-vb-item-new','esc-vb-item-duplicate',
-      'esc-vb-item-delete','esc-vb-item-sort-open'];
-    return Boolean(sidebar&&panel&&section&&!panel.hidden&&
-      sidebar.contains(panel)&&sidebar.contains(section)&&
-      ids.every(id=>{
-        const el=document.getElementById(id);
-        return el&&!el.hidden&&!el.disabled&&
-          getComputedStyle(el).display!=='none';
-      }));
-  },null,{timeout:8000});
-  console.log('PSE_BUILDER_BANNER_ITEM_ACTIONS=PASS add=PASS duplicate=PASS delete=PASS swap=PASS within_inspector=PASS NO_CMS_WRITE=PASS');
   // A real editable image click must visibly show the loading skeleton;
   // invoking the loading functions directly is not sufficient evidence.
   try{
@@ -440,6 +423,50 @@ try {
     throw Error('Real editable image click does not show perceptible skeleton: '+
       JSON.stringify(imageClickSkeleton));
   console.log('PSE_BUILDER_REAL_IMAGE_CLICK_SKELETON=PASS visible_after_320ms=PASS inside_inspector=PASS');
+  const assertFullPanel=async kind=>{
+    const state=await page.evaluate(()=>{
+      const sidebar=document.querySelector('#esc-vb-layout .esc-vb-sidebar');
+      const skeleton=document.getElementById('esc-vb-selection-skeleton');
+      const a=sidebar.getBoundingClientRect(),r=skeleton.getBoundingClientRect();
+      const style=getComputedStyle(sidebar);
+      const expectedHeight=a.height-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom)-2;
+      const expectedWidth=a.width-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-2;
+      const visibleControls=[...sidebar.children].filter(n=>n!==skeleton &&
+        getComputedStyle(n).display!=='none');
+      return {loading:sidebar.getAttribute('data-esc-vb-loading'),
+        sidebarBusy:sidebar.getAttribute('aria-busy'),
+        panelBusy:skeleton.getAttribute('aria-busy'),
+        panelHidden:skeleton.hidden,scrollTop:sidebar.scrollTop,
+        panelWidth:Math.round(r.width),panelHeight:Math.round(r.height),
+        expectedWidth:Math.round(expectedWidth),expectedHeight:Math.round(expectedHeight),
+        visibleSiblings:visibleControls.length};
+    });
+    if(state.loading!=='true'||state.sidebarBusy!=='true'||state.panelBusy!=='true'||
+       state.panelHidden||state.scrollTop>1||state.visibleSiblings!==0||
+       state.panelWidth<state.expectedWidth-3||state.panelHeight<state.expectedHeight-3)
+      throw Error(kind+' skeleton does not occupy the full right inspector: '+JSON.stringify(state));
+    console.log('PSE_VB_FULL_PANEL_SKELETON=PASS kind='+kind+
+      ' dimensions='+state.panelWidth+'x'+state.panelHeight+
+      ' siblings_hidden=PASS READ_ONLY=true');
+  };
+  await assertFullPanel('item');
+  // Every writable banner row must reveal the real item manager inside the
+  // same scrollable WordPress inspector, not below the closed admin workspace.
+  await page.waitForFunction(()=>{
+    const sidebar=document.querySelector('#esc-vb-layout .esc-vb-sidebar');
+    const panel=document.getElementById('esc-vb-item-panel');
+    const section=document.getElementById('esc-vb-section-order-panel');
+    const ids=['esc-vb-item-new','esc-vb-item-duplicate',
+      'esc-vb-item-delete','esc-vb-item-sort-open'];
+    return Boolean(sidebar&&panel&&section&&!panel.hidden&&
+      sidebar.contains(panel)&&sidebar.contains(section)&&
+      ids.every(id=>{
+        const el=document.getElementById(id);
+        return el&&!el.hidden&&!el.disabled&&
+          getComputedStyle(el).display!=='none';
+      }));
+  },null,{timeout:8000});
+  console.log('PSE_BUILDER_BANNER_ITEM_ACTIONS=PASS add=PASS duplicate=PASS delete=PASS swap=PASS within_inspector=PASS NO_CMS_WRITE=PASS');
   // Slider navigation is view-only. It must not select another WordPress
   // source or restart the selection skeleton. Inspect real Preview clicks.
   await page.waitForFunction(()=>{
@@ -632,6 +659,24 @@ try {
      sectionAfterRepeat.busy!=='false')
     throw Error('Repeated same-section click reloaded the inspector: '+JSON.stringify(sectionAfterRepeat));
   console.log('PSE_BUILDER_REPEAT_SECTION_SELECTION=PASS no_loading=PASS inspector_unchanged=PASS NO_CMS_WRITE=PASS');
+  // Select a section using the shared loading API to verify its *own*
+  // full-right-panel behavior even when the real source is cached.
+  const sectionTicket=await page.evaluate(()=>{
+    const fn=window.escVBSelectionBegin;
+    if(typeof fn!=='function')throw Error('No canonical section loader');
+    return fn('section','Đang tải section từ WordPress');
+  });
+  await assertFullPanel('section');
+  await page.evaluate(ticket=>window.escVBSelectionReset(),sectionTicket);
+  const resetState=await page.evaluate(()=>{
+    const sidebar=document.querySelector('#esc-vb-layout .esc-vb-sidebar');
+    const skeleton=document.getElementById('esc-vb-selection-skeleton');
+    return {loading:sidebar.hasAttribute('data-esc-vb-loading'),
+      busy:sidebar.getAttribute('aria-busy'),hidden:skeleton.hidden};
+  });
+  if(resetState.loading||resetState.busy!=='false'||!resetState.hidden)
+    throw Error('Section skeleton failed to restore inspector after reset: '+JSON.stringify(resetState));
+  console.log('PSE_VB_FULL_PANEL_RESTORE=PASS kind=section');
 
   // S1 useful links: public and unselected Builder must show the SAME
   // physical links, with URL controls hidden in the context editor only.
