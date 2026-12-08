@@ -196,9 +196,20 @@ try {
  await toggle.click();
  if(await toggle.getAttribute('aria-expanded')!=='true')
    throw Error('Wave1 Builder intercepted dropdown open');
- await toggle.click();
+ // Desktop hover intentionally keeps an open dropdown expanded on mouse
+ // clicks. Verify the pointer contract, then keyboard Enter must close it.
+ const hoverPointer=await toggle.evaluate(() =>
+   window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+ if(hoverPointer){
+   await toggle.click();
+   if(await toggle.getAttribute('aria-expanded')!=='true')
+     throw Error('Wave1 Builder pointer click unexpectedly closed hovered dropdown');
+ }
+ await toggle.focus();
+ await toggle.press('Enter');
  if(await toggle.getAttribute('aria-expanded')!=='false')
-   throw Error('Wave1 Builder intercepted dropdown close');
+   throw Error('Wave1 Builder keyboard dropdown close failed');
+ console.log('PSE_WAVE1_MENU_CLOSE=PASS desktop_hover='+hoverPointer+' keyboard_enter=PASS');
  await toggle.click({modifiers:['Alt']});
  await page.locator('#esc-vb-menu-editor').waitFor({state:'visible',timeout:25000});
  if(await page.locator('#esc-vb-frame').getAttribute('src')!==previewUrl)
