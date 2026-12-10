@@ -1,0 +1,61 @@
+name: PSE public sitemap non-post release readback (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths: [.pse-sitemap-public-qa-request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'ngocnhanvo/psevn-actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+    steps:
+      - name: Compare published sitemap against signed WordPress SEO Save (read only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os,time,urllib.request,xml.etree.ElementTree as ET
+          from urllib.parse import urlsplit
+          vals={}
+          for line in os.environ.get('ENV_FILE','').splitlines():
+              line=line.strip()
+              if line.startswith(('WC_URL=','WC_URL_CLIENT=')):
+                  k,v=line.split('=',1);vals[k]=v.strip().strip('"').strip("'")
+          wp=urlsplit(vals['WC_URL']);front=urlsplit(vals['WC_URL_CLIENT'])
+          if front.scheme!='https' or front.hostname!='pse.vn' or wp.scheme!='https' or wp.hostname=='pse.vn':
+              raise RuntimeError('Unexpected PSE production target')
+          site='https://'+front.hostname
+          ns='{http://www.sitemaps.org/schemas/sitemap/0.9}'
+          def fetch(url):
+              req=urllib.request.Request(url,headers={'Accept':'application/json, application/xml, text/xml','Cache-Control':'no-cache','User-Agent':'PSE-sitemap-public-QA/1.0'})
+              with urllib.request.urlopen(req,timeout=20) as r:return r.read()
+          def links(content):
+              if b'<!DOCTYPE' in content or b'<!ENTITY' in content:raise RuntimeError('DOCTYPE forbidden')
+              root=ET.fromstring(content)
+              if root.tag!=ns+'urlset':raise RuntimeError('Not a standard sitemap urlset')
+              urls=[(u.find(ns+'loc').text or '').strip() for u in root.findall(ns+'url')]
+              if not urls or len(urls)!=len(set(urls)) or site+'/' not in urls:raise RuntimeError('Missing home/duplicate loc')
+              if any(urlsplit(u).scheme!='https' or urlsplit(u).netloc!='pse.vn' or urlsplit(u).query or urlsplit(u).fragment for u in urls):
+                  raise RuntimeError('Noncanonical sitemap URL')
+              return urls
+          meta=__import__('json').loads(fetch('https://'+wp.hostname+'/wp-json/esc-seo-files/v1/public'))
+          if meta.get('site')!=site or meta.get('sitemap',{}).get('mode')!='manual':
+              raise RuntimeError('WordPress sitemap source mismatch')
+          expected=links(meta['sitemap']['xml'].encode())
+          if len(expected)!=109:raise RuntimeError('Expected WordPress signed SEO save contains wrong URL count')
+          for attempt in range(1,19):
+              try:
+                  actual=links(fetch(site+'/sitemap.xml?verify='+str(attempt)))
+                  if set(actual)==set(expected) and len(actual)==109:
+                      print('PSE_SITEMAP_PUBLIC_QA=PASS; URLs=109; canonical_origin=pse.vn; duplicates=0; matches_wordpress=true; attempt='+str(attempt))
+                      break
+                  print('PSE_SITEMAP_PUBLIC_QA=PENDING attempt='+str(attempt)+' public='+str(len(actual))+' wordpress='+str(len(expected)))
+              except Exception as error:
+                  print('PSE_SITEMAP_PUBLIC_QA=PENDING attempt='+str(attempt)+' reason='+type(error).__name__)
+              if attempt==18:raise RuntimeError('Published sitemap did not match WordPress revision in time')
+              time.sleep(10)
+          PY
