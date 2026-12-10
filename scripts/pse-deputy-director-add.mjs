@@ -47,6 +47,59 @@ try {
   if (p.status!=="publish" || !raw || idx<0) throw Error("Unexpected Page state or missing director");
   console.log("PSE_DEPUTY_PAGE="+JSON.stringify({id:p.id,slug:p.slug,status:p.status,key:p.acf?.key,action:p.acf?.action,modified:p.modified,length:raw.length,positions}));
   console.log("PSE_DEPUTY_DIRECTOR_HTML="+JSON.stringify(raw.slice(Math.max(0,idx-700),Math.min(raw.length,idx+3000))));
-  if (!apply) {console.log("PSE_DEPUTY_AUDIT=PASS; wp_write=false");}
-  else {throw Error("Apply not enabled until HTML structure preflight is reviewed");}
+  if (p.acf?.action !== "PublicPage" || p.acf?.key !== "pse-company-ban-giam-doc") throw Error("Unexpected Page identity");
+  const memberRows = [...raw.matchAll(/<tr\\b[^>]*>[\\s\\S]*?<\\/tr>/gi)].map(m => ({html:m[0],index:m.index}));
+  const labels = ["Trịnh Văn Chương","Nguyễn Tiến Sỹ","Nguyễn Công Bằng"];
+  const correctStructure = memberRows.length===5
+    && memberRows[0].html.includes(labels[0]) && memberRows[0].html.includes("Giám đốc Công ty")
+    && memberRows[1].html.includes("&nbsp;") && !labels.some(n=>memberRows[1].html.includes(n))
+    && memberRows[2].html.includes(labels[1])
+    && memberRows[3].html.includes("&nbsp;") && !labels.some(n=>memberRows[3].html.includes(n))
+    && memberRows[4].html.includes(labels[2])
+    && labels.every(name=>occurrences(name)===1);
+  const name = "Hoàng Tuấn Vinh";
+  const newRow = `<tr>
+<td>
+<p>Ông</p>
+<p>Chức vụ</p>
+<p>Năm sinh</p>
+<p>Trình độ chuyên môn</p>
+</td>
+<td>
+<p><span style="color: #339966;"><strong>Hoàng Tuấn Vinh</strong></span></p>
+<p><span style="color: #ff6600;"><strong>Phó Giám đốc Công ty</strong></span></p>
+<p>1973</p>
+<p>Thạc sỹ Quản trị Kinh doanh</p>
+</td>
+</tr>`;
+  const spacer = `<tr>
+<td>&nbsp;</td>
+<td>&nbsp;</td>
+</tr>`;
+  const validAdded = rows => {
+    const positions = ["Trịnh Văn Chương",name,"Nguyễn Tiến Sỹ","Nguyễn Công Bằng"].map(n=>rows.indexOf(n));
+    return positions.every(n=>n>=0) && positions.every((n,i)=>i===0||positions[i-1]<n)
+      && rows.split(name).length===2 && rows.includes("Thạc sỹ Quản trị Kinh doanh")
+      && rows.includes("1973") && rows.includes("Phó Giám đốc Công ty");
+  };
+  if (occurrences(name)===1) {
+    if (!validAdded(raw)) throw Error("Existing deputy data does not match expected order");
+    console.log("PSE_DEPUTY_SKIP=already-current; wp_write=false");
+  } else if (!apply) {
+    if (!correctStructure) throw Error("Unexpected director table structure; audit aborted");
+    console.log("PSE_DEPUTY_AUDIT=PASS; wp_write=false");
+  } else {
+    if (occurrences(name)!==0 || !correctStructure) throw Error("Unexpected director table structure; refusing write");
+    const insertionPoint=memberRows[2].index;
+    const updated=raw.slice(0,insertionPoint)+newRow+"\\n"+spacer+"\\n"+raw.slice(insertionPoint);
+    if (!validAdded(updated)) throw Error("Insertion preflight failed");
+    const save=await api("/wp-json/wp/v2/pages/"+p.id,"POST",{content:updated});
+    if(save.http!==200||Number(save.data?.id)!==Number(p.id)) throw Error("WordPress save failed HTTP "+save.http);
+    const after=await api("/wp-json/wp/v2/pages/"+p.id+"?context=edit&_fields=id,slug,status,acf,content");
+    const saved=String(after.data?.content?.raw||"");
+    if(after.http!==200||after.data?.slug!==p.slug||after.data?.status!=="publish"
+      ||after.data?.acf?.action!=="PublicPage"||after.data?.acf?.key!=="pse-company-ban-giam-doc"
+      ||saved!==updated||!validAdded(saved)) throw Error("Saved Page readback mismatch");
+    console.log("PSE_DEPUTY_SAVED=PASS; page_id="+p.id+"; changed=1; skipped_unchanged=0; temporary_created=0; cleanup_remaining=0");
+  }
 } finally {await browser.close();}
