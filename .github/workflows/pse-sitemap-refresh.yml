@@ -27,7 +27,7 @@ jobs:
         run: |
           set -euo pipefail
           node --check scripts/pse-sitemap-refresh.mjs
-          node -e "const x=require('./.pse-sitemap-refresh-request'); if(!['inspect','apply'].includes(x.mode))process.exit(1)"
+          node -e "const x=JSON.parse(require('fs').readFileSync('.pse-sitemap-refresh-request','utf8')); if(!['inspect','apply'].includes(x.mode))process.exit(1)"
           command -v google-chrome
       - name: Install Playwright driver for runner Chrome
         run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
