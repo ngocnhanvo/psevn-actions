@@ -66,6 +66,9 @@ try {
         throw new Error(scenario.name + ' banner is cropped or distorted: ' +
           JSON.stringify(firstGeometry));
       }
+      if (output[0] && output[0].firstGeometry.imageSrc !== firstGeometry.imageSrc) {
+        throw new Error('Desktop and mobile resolved different WordPress banner sources');
+      }
       if (scenario.name === 'mobile' && firstGeometry.frameHeight > scenario.height * 0.85) {
         throw new Error('Mobile still renders a portrait-height landscape banner: ' +
           JSON.stringify(firstGeometry));
