@@ -10,7 +10,8 @@ const wp = new URL(config("WC_URL"));
 if (wp.protocol !== "https:" || wp.username || wp.password || !["", "/"].includes(wp.pathname) || wp.search || wp.hash) throw Error("Invalid WordPress origin");
 const apply = process.env.PSE_DEPUTY_APPLY === "1";
 const audit = process.env.PSE_DEPUTY_AUDIT === "1";
-if (!apply && !audit) throw Error("Explicit deputy-director mode required");
+const verify = process.env.PSE_DEPUTY_VERIFY === "1";
+if (!apply && !audit && !verify) throw Error("Explicit deputy-director mode required");
 
 const browser = await chromium.launch({headless:true});
 const context = await browser.newContext({viewport:{width:1440,height:900}});
@@ -101,5 +102,24 @@ try {
       ||after.data?.acf?.action!=="PublicPage"||after.data?.acf?.key!=="pse-company-ban-giam-doc"
       ||saved!==updated||!validAdded(saved)) throw Error("Saved Page readback mismatch");
     console.log("PSE_DEPUTY_SAVED=PASS; page_id="+p.id+"; changed=1; skipped_unchanged=0; temporary_created=0; cleanup_remaining=0");
+  }
+  if (verify) {
+    const front = new URL(config("WC_URL_CLIENT"));
+    if (front.protocol!=="https:" || front.username || front.password || !["","/"].includes(front.pathname) || front.search || front.hash) throw Error("Invalid frontend origin");
+    const publicPage=await context.newPage();
+    try {
+      const response=await publicPage.goto(new URL("/ban-giam-doc",front.origin).href,{waitUntil:"domcontentloaded",timeout:60000});
+      const body=(await publicPage.locator("body").innerText()).replace(/\\s+/g," ");
+      const order=["Trịnh Văn Chương","Hoàng Tuấn Vinh","Nguyễn Tiến Sỹ","Nguyễn Công Bằng"];
+      const indexes=order.map(n=>body.indexOf(n));
+      const nearby=body.slice(indexes[1],indexes[1]+250);
+      const ok=response?.status()===200 && indexes.every(n=>n>=0)
+        && indexes.every((n,i)=>i===0||indexes[i-1]<n)
+        && nearby.includes("Phó Giám đốc Công ty") && nearby.includes("1973")
+        && nearby.includes("Thạc sỹ Quản trị Kinh doanh");
+      console.log("PSE_DEPUTY_PUBLIC="+JSON.stringify({http:response?.status(),order,indexes,nearby,ok}));
+      if(!ok)throw Error("PSE deputy director production QA failed");
+      console.log("PSE_DEPUTY_PUBLIC_QA=PASS; no_write=true");
+    } finally {await publicPage.close();}
   }
 } finally {await browser.close();}
