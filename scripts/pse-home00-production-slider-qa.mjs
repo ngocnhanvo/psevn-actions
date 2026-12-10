@@ -18,6 +18,7 @@ try {
   for (const scenario of [
     {name:'desktop',width:1440,height:900},
     {name:'mobile',width:390,height:844},
+    {name:'small-mobile',width:320,height:720},
   ]) {
     const page = await browser.newPage({viewport:{width:scenario.width,height:scenario.height}, deviceScaleFactor:1});
     try {
@@ -59,6 +60,36 @@ try {
           expectedHeight: ratio > 0 ? frame.width / ratio : 0,
         };
       });
+      // Regression for the two exact Lighthouse Accessibility findings.
+      // Keep the physical controls keyboard reachable even when 14 dots
+      // cannot all fit on a 320px viewport.
+      const touchTargets = await slider.locator('[data-pse-dot]').evaluateAll(buttons =>
+        buttons.map(button => {
+          const box=button.getBoundingClientRect();
+          return {name:button.getAttribute('aria-label'),width:box.width,height:box.height};
+        }));
+      if (scenario.width < 768 && touchTargets.some(item => item.width < 24 || item.height < 24)) {
+        throw new Error(scenario.name + ' Lighthouse target-size FAIL: ' +
+          JSON.stringify(touchTargets.filter(item => item.width < 24 || item.height < 24)));
+      }
+      const launcher = page.locator('#pse-agent-open');
+      if (await launcher.count()) {
+        const visibleName = (await launcher.innerText()).trim().replace(/\\s+/g,' ');
+        const accessibleName = await launcher.getAttribute('aria-label') || '';
+        if (!visibleName || !accessibleName.includes(visibleName)) {
+          throw new Error('PSE agent accessible name must include visible label: ' +
+            JSON.stringify({visibleName,accessibleName}));
+        }
+      }
+      if (scenario.width === 320) {
+        const pagination = await slider.locator('.pse-hero__pagination').evaluate(el => ({
+          clientWidth:el.clientWidth,scrollWidth:el.scrollWidth,
+          overflowX:getComputedStyle(el).overflowX,
+        }));
+        if (pagination.scrollWidth <= pagination.clientWidth || pagination.overflowX !== 'auto') {
+          throw new Error('320px banner dot list must remain scrollable: '+JSON.stringify(pagination));
+        }
+      }
       const firstGeometry = await measureUncropped();
       if (firstGeometry.objectFit !== 'contain' ||
           firstGeometry.imageRatio <= 0 ||
