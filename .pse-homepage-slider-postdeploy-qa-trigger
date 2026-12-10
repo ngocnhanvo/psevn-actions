@@ -1,6 +1,6 @@
-2026-12-10 PSE new shared responsive banner postdeployment QA
-ASTRO_SHA=48abb36a7ecc939d6d1f3ebaaeaeeb4306c9b730
-WORDPRESS_BUILD_ACCEPTED_RUN=48477844969
-CHECK=desktop 1440px and mobile 390px same image source, full intrinsic ratio, no clipping
-CHECK=slide-change ratio, dots, arrows, preview autoplay
-READ_ONLY=1
+2026-12-10 PSE Accessibility postrelease read-only QA
+ASTRO_SHA=1dad7bcea75aaf8ebc9d559b82ec40591e31075f
+WORDPRESS_ACCEPTED_RUN=48482018472
+CHECK=390px, 320px, 1440px, touch targets >=24px, banner interactions, builder preserved
+NO_WP_WRITE=1
+NO_BUILD=1
