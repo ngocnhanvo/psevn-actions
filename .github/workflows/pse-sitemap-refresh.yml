@@ -1,0 +1,35 @@
+name: PSE public non-post sitemap via signed WordPress SEO Save
+on:
+  push:
+    branches: [main]
+    paths: [.pse-sitemap-refresh-request]
+permissions:
+  contents: read
+concurrency:
+  group: pse-wordpress-sitemap-single-writer
+  cancel-in-progress: false
+jobs:
+  sitemap:
+    if: github.repository == 'ngocnhanvo/psevn-actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Validate scoped sitemap implementation and request
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/pse-sitemap-refresh.mjs
+          node -e "const x=require('./.pse-sitemap-refresh-request'); if(!['inspect','apply'].includes(x.mode))process.exit(1)"
+          command -v google-chrome
+      - name: Install Playwright driver for runner Chrome
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Audit published frontend URLs, then sign WordPress SEO Save only in apply mode
+        run: node scripts/pse-sitemap-refresh.mjs
