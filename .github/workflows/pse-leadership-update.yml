@@ -30,7 +30,7 @@ jobs:
         with: {persist-credentials: false}
       - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
       - name: Export validated WordPress origin for status-only helper
-        if: env.PSE_LEADERSHIP_VERIFY == '1'
+        if: env.PSE_LEADERSHIP_VERIFY == '1' || env.PSE_DEPUTY_VERIFY == '1'
         shell: bash
         run: |
           set -euo pipefail
@@ -50,7 +50,7 @@ jobs:
           print('PSE_LEADERSHIP_WP_ORIGIN=VALIDATED')
           PY
       - name: Verify WordPress reports completed production build
-        if: env.PSE_LEADERSHIP_VERIFY == '1'
+        if: env.PSE_LEADERSHIP_VERIFY == '1' || env.PSE_DEPUTY_VERIFY == '1'
         env:
           PSE_WP_STATUS_ONLY: 'true'
           PSE_FORCE_BUILD_ONCE: 'false'
