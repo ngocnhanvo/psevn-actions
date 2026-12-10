@@ -1,1 +1,6 @@
-2026-10-28 PSE mobile no-click Lighthouse after sitewide zero-load Agent production source 3c99e3db; deployment #40639171016 PASS; verify SEO/accessibility/best practices and speed. Read-only, no Astro build.
+2026-12-10 PSE Accessibility postrelease read-only QA
+ASTRO_SHA=1dad7bcea75aaf8ebc9d559b82ec40591e31075f
+WORDPRESS_ACCEPTED_RUN=48482018472
+CHECK=mobile lighthouse 13.5.0; target-size=PASS; label-content-name-mismatch=PASS; Accessibility=100
+NO_WP_WRITE=1
+NO_BUILD=1
