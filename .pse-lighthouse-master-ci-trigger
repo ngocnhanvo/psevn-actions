@@ -1,2 +1,5 @@
-dd9e6b4fce7236680bd88718a8e0d5d81082fa25
-PSE Footer draft isolation, repeated typing, cancellation and link security.
+2026-12-10 PSE unified responsive homepage banner CI
+ASTRO_SHA=48abb36a7ecc939d6d1f3ebaaeaeeb4306c9b730
+TEST=pnpm exec vitest run
+EXPECT=one hero image reused on desktop/mobile, intrinsic aspect ratio, no cover crop
+NO_PRODUCTION_BUILD=1
