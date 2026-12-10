@@ -72,7 +72,7 @@ for(const root of catalog){
   const treeRoot=[...tax.values()].find(c=>Number(c.parent||0)===0&&c.slug===root.slug);
   for(const c of tax.values()){
     if(c.slug===root.slug||noindex(c))continue;
-    let belongs=!treeRoot&&catalog.length===1;
+    let belongs=!treeRoot; // Include each public taxonomy route when no root term exists; frontend probe rejects 404s.
     if(treeRoot){let node=c;const seen=new Set();while(node&&!seen.has(Number(node.id))){if(Number(node.id)===Number(treeRoot.id)){belongs=true;break}seen.add(Number(node.id));node=tax.get(Number(node.parent||0))}}
     if(belongs)add('/'+root.slug+'/'+c.slug,'product-category');
   }
@@ -102,7 +102,7 @@ const xml='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sit
 const previous=String(before.sitemap.xml||'');
 const old=[...previous.matchAll(/<loc>\s*([^<]+)\s*<\/loc>/g)].map(m=>m[1].trim());
 const counts={};for(const type of valid.values())counts[type]=(counts[type]||0)+1;
-console.log('PSE_SITEMAP_INVENTORY='+JSON.stringify({mode,site,proposed:proposed.length,verified:ordered.length,pages:published.length,postCategories:cats.length,productCategories:tax.size,products:products.length,groups:counts,rejected:bad.slice(0,18)}));
+console.log('PSE_SITEMAP_INVENTORY='+JSON.stringify({mode,site,proposed:proposed.length,verified:ordered.length,pages:published.length,postCategories:cats.length,productCategories:tax.size,products:products.length,productArchives:catalog.map(p=>p.slug),productTaxonomy:[...tax.values()].map(t=>({slug:t.slug,parent:t.parent})),groups:counts,rejected:bad.slice(0,18)}));
 console.log('PSE_SITEMAP_CHANGE='+JSON.stringify({oldMode:before.sitemap.mode,oldCount:old.length,newCount:ordered.length,added:ordered.filter(x=>!old.includes(x)).length,removed:old.filter(x=>!valid.has(x)).length,examples:ordered.slice(0,12)}));
 if(mode==='inspect'){console.log('PSE_SITEMAP_INSPECT_PASS=true; writes=0');process.exit(0)}
 if(before.sitemap.mode==='manual'&&previous.trim()===xml.trim()){console.log('PSE_SITEMAP_ALREADY_CURRENT=PASS');process.exit(0)}
