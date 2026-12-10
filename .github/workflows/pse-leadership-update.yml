@@ -24,6 +24,7 @@ jobs:
       PSE_LEADERSHIP_VERIFY: "${{ github.event.head_commit.message == 'qa(pse): verify leadership public pages' && '1' || '0' }}"
       PSE_DEPUTY_AUDIT: "${{ github.event.head_commit.message == 'qa(pse): audit deputy director insertion' && '1' || '0' }}"
       PSE_DEPUTY_APPLY: "${{ github.event.head_commit.message == 'cms(pse): add deputy director Hoang Tuan Vinh' && '1' || '0' }}"
+      PSE_DEPUTY_VERIFY: "${{ github.event.head_commit.message == 'qa(pse): verify deputy director live' && '1' || '0' }}"
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -56,5 +57,5 @@ jobs:
         run: node imported-eduresearch/scripts/wordpress-build-trigger-e2e.mjs
       - run: node --check scripts/pse-leadership-update.mjs && node scripts/pse-leadership-update.mjs
       - name: Audit or update exactly the Ban Giam Doc page
-        if: env.PSE_DEPUTY_AUDIT == '1' || env.PSE_DEPUTY_APPLY == '1'
+        if: env.PSE_DEPUTY_AUDIT == '1' || env.PSE_DEPUTY_APPLY == '1' || env.PSE_DEPUTY_VERIFY == '1'
         run: node --check scripts/pse-deputy-director-add.mjs && node scripts/pse-deputy-director-add.mjs
