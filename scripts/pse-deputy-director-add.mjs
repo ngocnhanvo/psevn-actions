@@ -109,7 +109,7 @@ try {
     const publicPage=await context.newPage();
     try {
       const response=await publicPage.goto(new URL("/ban-giam-doc",front.origin).href,{waitUntil:"domcontentloaded",timeout:60000});
-      const body=(await publicPage.locator("body").innerText()).replace(/\\s+/g," ");
+      const body=(await publicPage.locator("body").innerText()).replace(/\s+/g," ");
       const order=["Trịnh Văn Chương","Hoàng Tuấn Vinh","Nguyễn Tiến Sỹ","Nguyễn Công Bằng"];
       const indexes=order.map(n=>body.indexOf(n));
       const nearby=body.slice(indexes[1],indexes[1]+250);
