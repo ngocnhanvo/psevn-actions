@@ -1,5 +1,6 @@
-2026-12-10 PSE unified responsive homepage banner CI
-ASTRO_SHA=48abb36a7ecc939d6d1f3ebaaeaeeb4306c9b730
-TEST=pnpm exec vitest run
-EXPECT=one hero image reused on desktop/mobile, intrinsic aspect ratio, no cover crop
-NO_PRODUCTION_BUILD=1
+2026-12-10 PSE Lighthouse Accessibility 97-to-100 source validation
+ASTRO_SHA=1dad7bcea75aaf8ebc9d559b82ec40591e31075f
+CHECK=14 mobile hero dots minimum 24x24 target with small-viewport horizontal overflow
+CHECK=Hỏi PSE visible text matches accessible name
+CHECK=Astro full Vitest suite; unchanged banner source and Builder behavior
+NO_ASTRO_BUILD=1
