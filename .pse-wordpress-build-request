@@ -1,8 +1,9 @@
-2026-12-10 PSE Lighthouse Accessibility source-only release
-PURPOSE=fix WCAG target-size mobile hero buttons and accessible chat launcher label
-ASTRO_SHA=1dad7bcea75aaf8ebc9d559b82ec40591e31075f
-CI_RUN=48481843431
-AUTHORIZATION=owner requested Lighthouse Accessibility fixes
-TRIGGER=existing owner-approved WordPress Lighthouse SEO and accessibility exception
-NO_CMS_WRITE=1
+2026-12-10 PSE owner-approved complete sitemap excluding WordPress articles
+PURPOSE=publish WordPress SEO Files saved 109 verified public URLs
+SEO_CMS_SAVE_RUN=48483715421
+EXPECTED_URLS=109
+WP_SITEMAP_REVISION=changed-via-native-signed-save
+SOURCE_BRANCH=ngocnhanvo/psevn-astro/master
+BUILD_VIA=existing-WordPress-Build-Website
+NO_FORCE=1
 NO_PARALLEL_BUILD=1
