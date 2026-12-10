@@ -41,6 +41,36 @@ try {
         return Boolean(img?.complete && img.naturalWidth > 1 && !img.currentSrc.startsWith('data:'));
       }, null, {timeout:20000});
 
+      // The single CMS asset must be visible in full at both viewport widths.
+      // A 490px fixed mobile frame or object-fit: cover would fail this proof.
+      const measureUncropped = async () => slider.evaluate((root) => {
+        const slide = root.querySelector('[data-pse-slide].is-active');
+        const img = slide?.querySelector('img');
+        const frame = root.getBoundingClientRect();
+        const style = img ? getComputedStyle(img) : null;
+        const ratio = img?.naturalWidth && img?.naturalHeight
+          ? img.naturalWidth / img.naturalHeight : 0;
+        return {
+          objectFit: style?.objectFit || null,
+          frameWidth: frame.width,
+          frameHeight: frame.height,
+          imageRatio: ratio,
+          imageSrc: img?.getAttribute('src') || '',
+          expectedHeight: ratio > 0 ? frame.width / ratio : 0,
+        };
+      });
+      const firstGeometry = await measureUncropped();
+      if (firstGeometry.objectFit !== 'contain' ||
+          firstGeometry.imageRatio <= 0 ||
+          Math.abs(firstGeometry.frameHeight - firstGeometry.expectedHeight) > 4) {
+        throw new Error(scenario.name + ' banner is cropped or distorted: ' +
+          JSON.stringify(firstGeometry));
+      }
+      if (scenario.name === 'mobile' && firstGeometry.frameHeight > scenario.height * 0.85) {
+        throw new Error('Mobile still renders a portrait-height landscape banner: ' +
+          JSON.stringify(firstGeometry));
+      }
+
       await slider.locator('[data-pse-dot="1"]').click();
       await page.waitForFunction(() => {
         const slider = document.querySelector('[data-pse-slider]');
@@ -50,6 +80,12 @@ try {
           img?.complete && img.naturalWidth > 1 && !img.currentSrc.startsWith('data:'));
       }, null, {timeout:20000});
 
+      const changedGeometry = await measureUncropped();
+      if (changedGeometry.objectFit !== 'contain' || changedGeometry.imageRatio <= 0 ||
+          Math.abs(changedGeometry.frameHeight - changedGeometry.expectedHeight) > 4) {
+        throw new Error(scenario.name + ' second CMS banner crops after slide change: ' +
+          JSON.stringify(changedGeometry));
+      }
       const second = await items.nth(1).locator('img').evaluate(img => ({
         naturalWidth:img.naturalWidth,naturalHeight:img.naturalHeight,
         srcPath:(()=>{try{return new URL(img.currentSrc).pathname}catch{return ''}})(),
@@ -58,7 +94,11 @@ try {
       await page.waitForFunction(() => Boolean(
         document.querySelector('[data-pse-slider] [data-pse-slide]')?.classList.contains('is-active')
       ),null,{timeout:10000});
-      const check={scenario:scenario.name,count,first,deferred,second,prevWorks:true,origin:base.origin};
+      const secondGeometry = await measureUncropped();
+      // The active first image's original source is still the exact same
+      // WordPress image on mobile and desktop. Responsive srcset variants are allowed.
+      const check={scenario:scenario.name,count,first,deferred,second,prevWorks:true,
+        firstGeometry,secondGeometry,origin:base.origin};
       output.push(check);
       console.log('PSE_REAL_HERO_LIVE_QA='+JSON.stringify(check));
     } finally {
