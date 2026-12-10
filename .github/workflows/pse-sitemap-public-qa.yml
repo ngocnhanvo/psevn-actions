@@ -49,7 +49,7 @@ jobs:
           if len(expected)!=109:raise RuntimeError('Expected WordPress signed SEO save contains wrong URL count')
           for attempt in range(1,19):
               try:
-                  actual=links(fetch(site+'/sitemap.xml?verify='+str(attempt)))
+                  actual=links(fetch(site+'/sitemap.xml'))
                   if set(actual)==set(expected) and len(actual)==109:
                       print('PSE_SITEMAP_PUBLIC_QA=PASS; URLs=109; canonical_origin=pse.vn; duplicates=0; matches_wordpress=true; attempt='+str(attempt))
                       break
