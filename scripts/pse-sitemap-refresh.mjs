@@ -72,7 +72,7 @@ for(const root of catalog){
   const treeRoot=[...tax.values()].find(c=>Number(c.parent||0)===0&&c.slug===root.slug);
   for(const c of tax.values()){
     if(c.slug===root.slug||noindex(c))continue;
-    let belongs=!treeRoot; // Include each public taxonomy route when no root term exists; frontend probe rejects 404s.
+    let belongs=catalog.length===1||!treeRoot; // The single PSE catalog includes categories across Woo taxonomy roots; validate every public route.
     if(treeRoot){let node=c;const seen=new Set();while(node&&!seen.has(Number(node.id))){if(Number(node.id)===Number(treeRoot.id)){belongs=true;break}seen.add(Number(node.id));node=tax.get(Number(node.parent||0))}}
     if(belongs)add('/'+root.slug+'/'+c.slug,'product-category');
   }
