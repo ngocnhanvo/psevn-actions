@@ -11,7 +11,7 @@ if(base.protocol!=='https:'||!base.hostname||base.username||base.password||
   !['','/'].includes(base.pathname)||base.search||base.hash||base.port){
   throw new Error('Invalid configured PSE production origin');
 }
-const url=new URL('/trang-chu',base.origin).href;
+const url=new URL('/',base.origin).href;
 mkdirSync('artifacts/pse-lighthouse-mobile',{recursive:true});
 const path='artifacts/pse-lighthouse-mobile/homepage-mobile.json';
 const r=spawnSync('node_modules/.bin/lighthouse',[
@@ -29,8 +29,14 @@ const metrics=Object.fromEntries([
  ['lcp','largest-contentful-paint'],
  ['si','speed-index'],['tbt','total-blocking-time'],['cls','cumulative-layout-shift']
 ].map(([k,v])=>[k,a.audits[v]?.numericValue]));
-const verdict={path:new URL(a.finalUrl).pathname,scores,metrics};
+const problems=['target-size','label-content-name-mismatch'].map(id=>({
+  id,score:a.audits[id]?.score ?? null,
+  nodes:(a.audits[id]?.details?.items || []).slice(0,14)
+    .map(item=>item.node?.nodeLabel || item.node?.selector || 'unknown')
+})).filter(item=>item.score===0);
+const verdict={path:new URL(a.finalUrl).pathname,scores,metrics,problems};
 writeFileSync('artifacts/pse-lighthouse-mobile/summary.json',JSON.stringify(verdict,null,2)+'\n');
 console.log('PSE_HOMEPAGE_MOBILE_LIGHTHOUSE='+JSON.stringify(verdict));
+if(problems.length) throw Error('Accessibility unresolved: '+JSON.stringify(problems));
 if(scores.accessibility!==100||scores['best-practices']!==100||scores.seo!==100)
   throw Error('Mobile regression in SEO/BP/A11y scores');
