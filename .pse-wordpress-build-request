@@ -1,8 +1,7 @@
-2026-12-08 PSE Footer heading Visual Builder source release
-PURPOSE=publish three WordPress Info-owned Footer headings with exact Builder editability and preserved public labels
-ASTRO_SHA=5ea20cddaa1df76bdabc7feaa2c0d52f0aed713a
-PHP_SHA=722b7c56d9f46949461bc8daebfd8ceba7b3fe06
-PHP_RELEASE_RUN=47982656407
-CI_RUN=47982530999
-AUTHORIZATION=one-time source-only Footer heading editor release
+2026-12-10 PSE unified banner aspect-ratio production release
+PURPOSE=show the original homepage Pse_00 banner in full on desktop and mobile using one CMS image
+ASTRO_SHA=48abb36a7ecc939d6d1f3ebaaeaeeb4306c9b730
+CI_RUN=48477442002
+QA_SUITE=pse-homepage-slider-postdeploy-qa
+AUTHORIZATION=owner requested PSE desktop and mobile shared banner responsive behavior
 NO_CMS_WRITE=1
