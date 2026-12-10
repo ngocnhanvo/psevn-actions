@@ -1,7 +1,7 @@
-2026-12-10 PSE unified banner aspect-ratio production release
-PURPOSE=show the original homepage Pse_00 banner in full on desktop and mobile using one CMS image
+2026-12-10 PSE one-time shared responsive banner source release
+PURPOSE=show exact Pse_00 WordPress banner uncropped on mobile and desktop
 ASTRO_SHA=48abb36a7ecc939d6d1f3ebaaeaeeb4306c9b730
 CI_RUN=48477442002
-QA_SUITE=pse-homepage-slider-postdeploy-qa
-AUTHORIZATION=owner requested PSE desktop and mobile shared banner responsive behavior
+AUTHORIZATION=one-time shared responsive banner source release
 NO_CMS_WRITE=1
+NO_PARALLEL_BUILD=1
