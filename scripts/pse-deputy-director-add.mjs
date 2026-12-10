@@ -48,7 +48,7 @@ try {
   console.log("PSE_DEPUTY_PAGE="+JSON.stringify({id:p.id,slug:p.slug,status:p.status,key:p.acf?.key,action:p.acf?.action,modified:p.modified,length:raw.length,positions}));
   console.log("PSE_DEPUTY_DIRECTOR_HTML="+JSON.stringify(raw.slice(Math.max(0,idx-700),Math.min(raw.length,idx+3000))));
   if (p.acf?.action !== "PublicPage" || p.acf?.key !== "pse-company-ban-giam-doc") throw Error("Unexpected Page identity");
-  const memberRows = [...raw.matchAll(/<tr\\b[^>]*>[\\s\\S]*?<\\/tr>/gi)].map(m => ({html:m[0],index:m.index}));
+  const memberRows = [...raw.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)].map(m => ({html:m[0],index:m.index}));
   const labels = ["Trịnh Văn Chương","Nguyễn Tiến Sỹ","Nguyễn Công Bằng"];
   const correctStructure = memberRows.length===5
     && memberRows[0].html.includes(labels[0]) && memberRows[0].html.includes("Giám đốc Công ty")
@@ -91,7 +91,7 @@ try {
   } else {
     if (occurrences(name)!==0 || !correctStructure) throw Error("Unexpected director table structure; refusing write");
     const insertionPoint=memberRows[2].index;
-    const updated=raw.slice(0,insertionPoint)+newRow+"\\n"+spacer+"\\n"+raw.slice(insertionPoint);
+    const updated=raw.slice(0,insertionPoint)+newRow+"\n"+spacer+"\n"+raw.slice(insertionPoint);
     if (!validAdded(updated)) throw Error("Insertion preflight failed");
     const save=await api("/wp-json/wp/v2/pages/"+p.id,"POST",{content:updated});
     if(save.http!==200||Number(save.data?.id)!==Number(p.id)) throw Error("WordPress save failed HTTP "+save.http);
