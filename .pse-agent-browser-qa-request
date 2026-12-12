@@ -63,3 +63,4 @@ NO_ASTRO_BUILD=true
 2026-12-13 INVESTOR_LATEST_SIX_ARCHIVE_PARITY=required; compare real PSE Agent reply against first six archive URLs in exact order; QA_SCRIPT_COMMIT=bbbece0de8155ec834785571bdc10daf8d9eb16f; READ_ONLY=true; NO_DEPLOY=true; NO_CMS_WRITE=true
 2026-12-13 Investor archive parity diagnostic rerun after strict QA failure 49024000526; print public archive/Agent first six permalink paths; QA_SCRIPT_SHA=1a7c2136de5080b6d6a4d15e4d621fe009ce47f7; no CMS write or deploy.
 2026-12-13 independent shareholder-only parity before general browser regression; fixed dependency on prior LLM company synthesis; workflow_sha=0ab836b283a5aaf9e6de8755e35d379f3e07f333; exact live archive first-six paths, read_only=true, no_deploy=true.
+2026-12-13 diagnose public WordPress post dates, categories and metadata via read-only REST before shareholder parity QA; diag_commit=48802350b47b18b12d60ed4c9aac0585330050fe; no_wordpress_writes=true.
