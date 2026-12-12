@@ -1,0 +1,10 @@
+{
+  "project": "pse.vn",
+  "repo": "ngocnhanvo/psevn-php",
+  "branch": "master",
+  "scope": "native-provider-sse-six-files-only",
+  "php_sha": "07ff09d0cf6eccfa0b2d8258a9753b71bdc2a054",
+  "astro_sha": "3b053ec020efc839a5a9326d56f68f67f005d0d1",
+  "ci_run_id": 49012994458,
+  "mode": "preflight"
+}
