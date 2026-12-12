@@ -1,10 +1,11 @@
-2026-12-12 PSE Public Agent ESC parity synthetic live browser QA
+2026-12-13 PSE Public Agent viewport clamp production synthetic QA
 SOURCE_ASTRO=ngocnhanvo/psevn-astro/master
-SOURCE_SHA=4a82e5b78cf19ccb4483d24b8bd06a6bb5165a65
-SOURCE_QA_RUN=49001375428
-BUILD_TRIGGER_RUN=49001562751
+SOURCE_SHA=99d2f73a18fc03297082b21a2993eadb105f714f
+SOURCE_CI_RUN=49002410106
+SOURCE_CI_ATTEMPT=2
+BUILD_TRIGGER_RUN=49002758248
 BUILD_TRIGGER_ACCEPTED_BY_WORDPRESS=true
-QA=desktop+mobile+session+history+markdown+copy+suggestions+drag+resize+SSE
+QA=desktop+mobile+session+history+markdown+copy+suggestions+drag+resize+SSE+viewport_clamp+mobile_inline_reset
 STRICTLY_SYNTHETIC_READ_ONLY=true
 NO_ASTRO_BUILD=true
 NO_FTP=true
