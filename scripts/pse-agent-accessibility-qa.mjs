@@ -32,6 +32,18 @@ try {
       const dialog = page.locator("#pse-agent-dialog");
       await dialog.locator("[data-pse-agent-input]").waitFor({state:"visible", timeout: 25000});
       await dialog.locator(".pse-agent-history-skeleton").waitFor({state:"detached", timeout: 20000}).catch(() => {});
+      // Verify the real keyboard navigation contract before automated axe checks.
+      const input = dialog.locator("[data-pse-agent-input]");
+      await input.focus();
+      assert.equal(await input.evaluate((node) => node === document.activeElement), true,
+        "Chat input must accept keyboard focus");
+      await page.keyboard.press("Tab");
+      assert.equal(await dialog.locator("button[type=submit]").evaluate((node) => node === document.activeElement), true,
+        "Tab from textarea must reach Send");
+      await page.keyboard.press("Shift+Tab");
+      assert.equal(await input.evaluate((node) => node === document.activeElement), true,
+        "Shift+Tab from Send must return to textarea");
+      console.log("PSE_AGENT_A11Y_"+label+"_KEYBOARD_TAB_ORDER=PASS");
       await page.addScriptTag({content: axeSource});
       const results = await page.evaluate(async () => window.axe.run(
         document.querySelector("#pse-agent-dialog"),
@@ -51,6 +63,15 @@ try {
         if (await dialog.isVisible()) {
           console.error("PSE_AGENT_A11Y_"+label+"_FAIL=escape_does_not_close");
           failures++;
+        }
+        else {
+          const returned = await page.locator("#pse-agent-open").evaluate(
+            (node) => node === document.activeElement && node.getAttribute("aria-expanded") === "false"
+          );
+          if (!returned) {
+            console.error("PSE_AGENT_A11Y_"+label+"_FAIL=escape_does_not_restore_launcher_focus");
+            failures++;
+          } else console.log("PSE_AGENT_A11Y_"+label+"_ESCAPE_FOCUS_RESTORE=PASS");
         }
       }
     } finally {
