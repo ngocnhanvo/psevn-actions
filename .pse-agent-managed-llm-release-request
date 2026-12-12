@@ -2,7 +2,7 @@
   "site": "pse.vn",
   "repo": "ngocnhanvo/psevn-php",
   "branch": "master",
-  "sha": "52c4b2c1d5985b75e0003f175db04b61298b04a4",
+  "sha": "0bcf0ee750eb4f95c9139d07ccccf8ee5b7cc074",
   "scope": "managed-llm-only",
-  "note": "Update PSE Admin LLM manager to import actual live provider pool, including legacy key constants. Retain rollback and wp-config fallback."
+  "note": "Final guarded LLM admin release: 7 scoped files, supports OpenAI and existing PSE models, avoids extra hosting services, keeps legacy fallback."
 }
