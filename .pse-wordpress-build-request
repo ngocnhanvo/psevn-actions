@@ -1,12 +1,12 @@
-2026-12-13 PSE Agent ESC-style three bouncing dots and actual processing stage labels
+2026-12-13 PSE Agent PUB-020 skeleton during clear history and latest investor documents CTA
 SOURCE_REPO=ngocnhanvo/psevn-astro
 SOURCE_BRANCH=master
-SOURCE_SHA=62ce383e651c6cc0bb6b09d0ddb56a2a5f3e22f0
-SOURCE_CI_RUN=49020511163
-SOURCE_CI_RESULT=6_suites_34_tests_PASS_PHP_PASS
-CHANGE_SCOPE=sitewide_public_agent_inline_loading
+SOURCE_SHA=d6ecf93538d9838ff1d63743ee9cc4223d33296b
+SOURCE_CI_RUN=49022058303
+SOURCE_CI_RESULT=6_suites_37_tests_PASS_PHP_PASS
+CHANGE_SCOPE=sitewide_public_agent_history_clear_skeleton_and_investor_starter
 BUILD_VIA=existing-WordPress-Build-Website-to-VPS-worker
 OWNER_REQUESTED_CODE_MODE=auto-build
 NO_PARALLEL_BUILD=1
 NO_CMS_CONTENT_WRITE=1
-OWNER_AUTHORIZATION=implement_ESC_style_PSE_agent_loading
+OWNER_AUTHORIZATION=implement_PSE_agent_loading_and_investor_CTA
