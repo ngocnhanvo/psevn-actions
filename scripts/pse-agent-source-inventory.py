@@ -80,7 +80,7 @@ for typ in ("pages","posts"):
         if st!=200 or not isinstance(rows,list):break
         for row in rows:
             html=(row.get("content") or {}).get("rendered","")
-            ids=set(re.findall(r'(?:id=["\\\']tablepress-|\\[table\\s+id=["\\\']?)([a-zA-Z0-9_-]+)',html,re.I))
+            ids=set(re.findall(r'(?:id=["\x27]tablepress-|\[table\s+id=["\x27]?)([a-zA-Z0-9_-]+)',html,re.I))
             if ids:
                 placements.append({"type":typ,"id":row.get("id"),"slug":row.get("slug"),
                     "table_ids":sorted(ids),"page_link":row.get("link","")[:180]})
