@@ -11,3 +11,4 @@ No production deploy, no CMS writes.
 2026-12-13 extend source-only provider SSE protocol validation: require explicit STOP even if [DONE], reject frames after DONE, test boundaries at PHP master 3f9f748b7dd07fa819b522503484a0315bbf0d23. No deploy and do not expose provider stream in browser.
 2026-12-13 source-only WordPress native SSE true model deltas, protected REST route + Planner failover + one Agent persistence, PHP HEAD 71744266578228c6db4584ee700a37265c009f89; no deploy until CI passing.
 2026-12-13 source regression diagnose 49011986041 failover trace on test mock, PHP master 26eb1cfdae19a711366122725ad1100078d70bb2; no deploy.
+2026-12-13 PHP master a5122e3dd0e504756127a26ef93462855b55ff88 test fix native Gemini provider uses :streamGenerateContent?alt=sse rather than OpenAI stream:true. Revalidate WordPress callback and source-only streaming. NO_DEPLOY.
