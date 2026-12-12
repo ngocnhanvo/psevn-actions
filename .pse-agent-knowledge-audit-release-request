@@ -5,5 +5,6 @@
   "scope": "knowledge-audit-only",
   "php_sha": "b346045dc5d0648a631098059f8dbd0d60d4006d",
   "source_ci_run": 49007902646,
-  "reason": "Read-only TablePress canonical shortcode option mapping and potential chunk counts to locate missing RAG evidence; no CMS writes"
+  "reason": "Read-only TablePress canonical shortcode option mapping and potential chunk counts to locate missing RAG evidence; no CMS writes",
+  "retry_reason": "First run 49007987106 safely blocked at similarity 0.819. Script 7c53c494 now permits ONLY exact formerly deployed admin audit Git blob 2030577804d7bdb0fe2dc78b815f82b0ba3b86cd and verifies read-only markers. No generic drift bypass."
 }
