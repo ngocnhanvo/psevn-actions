@@ -4,5 +4,6 @@
   "source_branch": "master",
   "php_sha": "bb23347a226625fad3de12c585671d05eec8d785",
   "scope": "rag-only",
-  "objective": "Deploy lightweight ESC-parity BM25 conversational RAG, no semantic vectors, no external service, no Astro build."
+  "objective": "Deploy lightweight ESC-parity BM25 conversational RAG, no semantic vectors, no external service, no Astro build.",
+  "release_note": "Exact one-time baseline guard for local PSE RAG; generic remote drift safety stays active."
 }
