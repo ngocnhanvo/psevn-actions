@@ -55,6 +55,7 @@ try {
         console.log("PSE_AGENT_A11Y_"+label+"_REVIEW="+JSON.stringify({
           rule:item.id, impact:item.impact, nodes:item.nodes.length,
           targets:item.nodes.slice(0,6).map(n=>n.target.join(" ")),
+          checks:item.nodes.slice(0,3).flatMap(n=>[...(n.any||[]),...(n.all||[]),...(n.none||[])].map(c=>({id:c.id,message:String(c.message||"").slice(0,200),data:c.data}))).slice(0,6),
         }));
       }
       for (const item of results.violations) {
