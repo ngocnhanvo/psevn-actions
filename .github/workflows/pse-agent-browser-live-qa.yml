@@ -25,6 +25,12 @@ jobs:
           persist-credentials: false
       - name: Install pinned Playwright wrapper
         run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Verify latest shareholder Agent documents match live investor archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/pse-agent-shareholder-parity-live-qa.mjs
+          node scripts/pse-agent-shareholder-parity-live-qa.mjs
       - name: Check latest real published PSE news has dates and links but never product price
         shell: bash
         run: |
