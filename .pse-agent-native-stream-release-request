@@ -3,8 +3,8 @@
   "repo": "ngocnhanvo/psevn-php",
   "branch": "master",
   "scope": "native-provider-sse-six-files-only",
-  "php_sha": "07ff09d0cf6eccfa0b2d8258a9753b71bdc2a054",
-  "astro_sha": "3b053ec020efc839a5a9326d56f68f67f005d0d1",
-  "ci_run_id": 49012994458,
-  "mode": "deploy"
+  "php_sha": "37cd4bd05e83960029f19b8b006e40b067b617c0",
+  "astro_sha": "9b6a8538c108c1d7876cc3db59d0385b6a4e2f14",
+  "ci_run_id": 49014606090,
+  "mode": "preflight"
 }
