@@ -94,7 +94,7 @@ jobs:
           values=[l.split('=',1)[1].strip().strip("'\"") for l in os.environ['ENV_FILE'].splitlines() if l.strip().startswith('WC_URL=')]
           assert len(values)==1
           u=urlsplit(values[0])
-          assert u.scheme=='https' and u.hostname=='admin-pse.webnvn.com'
+          assert u.scheme=='https' and u.hostname in ('admin-pse.webnvn.com','admin.pse.vn')
           url=u.geturl().rstrip('/')+'/wp-json/esc/v1/chat-history?session_id=00000000-0000-4000-8000-000000000001'
           try:
               with urllib.request.urlopen(url, timeout=25) as result: status=result.status
