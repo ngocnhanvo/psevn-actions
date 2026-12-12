@@ -1,31 +1,22 @@
-# Kiểm tra khả năng hosting PSE chạy Hybrid RAG — 13/12/2026 (Asia/Ho_Chi_Minh)
+# PSE RAG — nâng cấp nhẹ theo ESC, nghiệm thu 13/12/2026
 
-Dự án pse.vn. Nguồn: ngocnhanvo/psevn-actions@main, WordPress Site Health authenticated và FTPS chỉ đọc.
-QA: https://github.com/ngocnhanvo/psevn-actions/actions/runs/49026669182 SUCCESS.
-Checkpoint: https://github.com/ngocnhanvo/psevn-actions/blob/main/docs/checkpoints/PSE_RAG_HOSTING_CAPACITY_2026-12-13.md
+Project: pse.vn. Backend: ngocnhanvo/psevn-php@master bb23347a226625fad3de12c585671d05eec8d785. Actions: ngocnhanvo/psevn-actions@main.
 
-## Kết quả gửi người dùng
+## Nội dung phản hồi cuối cùng gửi người dùng
 
-**Đã kiểm tra thực tế hosting PSE.** Hosting WordPress/Astro và VPS Build là hai vai trò khác nhau; tồn tại VPS build không chứng minh có tài nguyên dư cho dịch vụ AI.
+**Kết quả bổ sung sau phát hành:** bản nâng cấp RAG đã lên production và khớp **3/3 file PHP**, bảo vệ lịch sử chat HTTP **401**. CI đã PASS. Kiểm thử thật cũng xác nhận danh sách sáu tài liệu cổ đông đúng thứ tự, và một lượt tin mới nhất đúng ngày/link, không lẫn giá sản phẩm.
 
-| Mục | Thực đo |
-|---|---|
-| PHP | 8.3.37, Linux x86-64, PHP-FPM |
-| PHP memory_limit | 256 MB trên tiến trình |
-| PHP time_limit | 30 giây |
-| BM25 được lưu ở thư mục riêng ngoài webroot | 124 tài liệu, 267 chunks tiếng Việt, file nén 104.298 bytes (~102 KiB) |
-| WordPress/frontend FTPS roots | Cả hai đọc được |
-| Tổng RAM/vCPU/disk dư và SSH/Docker | Chưa xác định bằng FTPS và Site Health |
+Tuy nhiên, kiểm thử hồi quy chatbox toàn diện **chưa PASS**: một lượt bị timeout ở câu hỏi giới thiệu công ty, lượt tiếp theo bị timeout ở câu hỏi tin mới nhất.
 
-**Đánh giá:** Dữ liệu vector hiện nhỏ. 267 × 384 chiều float32 tương đương khoảng 0,39 MiB vector thô, không cần dựng Qdrant riêng để lưu/truy vấn với quy mô hiện tại. WordPress PHP đủ phù hợp BM25/hybrid fusion và chấm điểm vector đã tính sẵn. **Không nên chạy model embedding và reranker neural trực tiếp bên trong PHP request 256M/30s**. Chưa được kết luận hosting có đủ CPU/RAM vật lý để vận hành một inference daemon Python dài hạn.
+Tui đã kiểm tra log Agent production bằng quy trình **chỉ đọc, không gửi thêm yêu cầu AI**. Trong khoảng 3 giờ, có **8 lỗi hết quota, 7 lỗi rate limit, 36 sự kiện chuyển provider và 20 retry**. Điều này cho thấy giới hạn provider hiện có đang gây áp lực lên thời gian phản hồi, nhưng chưa đủ để khẳng định đó là nguyên nhân trực tiếp của từng timeout.
 
-**Cần cài gì:** Nếu làm semantic vector thật và reranker local, ưu tiên trên Linux VPS được xác nhận đủ tài nguyên: Python 3.10+, venv, ONNX Runtime hoặc FastEmbed, mô hình embedding đa ngôn ngữ, reranker ONNX tùy benchmark, dịch vụ API nội bộ có xác thực và process manager. Đồng bộ embeddings/chunks về WordPress và giữ BM25, locale, taxonomy, ngày công bố, citations/fallback. Vector index nhỏ có thể lưu file/SQLite, Qdrant chưa bắt buộc.
+**Không cài dịch vụ mới, không tăng phí hạ tầng, không thêm Semantic Search/Reranker.** Đã lưu checkpoint chi tiết ở `docs/checkpoints/PSE_RAG_ESC_LIGHTWEIGHT_2026-12-13.md`; không cần deploy lại PHP. Bước còn thiếu là nghiệm thu hồi quy chatbox trọn vẹn khi provider ổn định, hoặc truy vết lỗi SSE theo request nếu tiếp tục timeout. Tui không tự đổi nhà cung cấp hay gói AI trả phí.
 
-Nếu muốn **không cài runtime hay dịch vụ mới**, có thể dùng BM25 + LLM query rewrite/LLM rerank qua API hiện tại, nhưng đây **không phải semantic vector search** và có thể tăng token AI.
-
-**Chưa kiểm chứng:** Tổng RAM trống/CPU quota/ổ trống, khả năng SSH/Docker và chạy long-lived process của shared hosting/VPS Build. Cần read-only SSH hoặc trang quản trị hosting xác thực để đo, sau đó benchmark p95 độ trễ; không tự hứa phí hạ tầng bằng 0 nếu phải nâng cấp. Trước khi embed, kiểm tra lại tính đầy đủ của 124 records so với bài đã publish.
-
-Không cài đặt package hay sửa hosting/WordPress, không FTP write và không build Astro.
+Bằng chứng:
+- [CI PASS #49027438125](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49027438125)
+- [FTPS bảo mật PASS #49027824567](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49027824567)
+- [Browser QA PARTIAL #49027860760](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49027860760)
+- [Provider telemetry PASS #49028485382](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49028485382)
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
