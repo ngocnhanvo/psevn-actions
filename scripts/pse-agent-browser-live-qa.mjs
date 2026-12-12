@@ -289,6 +289,8 @@ try {
     const normalizePostPath = value => value.length > 1 && value.endsWith("/") ? value.slice(0, -1) : value;
     const expectedFirstSix = archiveUrls.slice(0, 6).map(normalizePostPath);
     const actualFirstSix = articleUrls.slice(0, 6).map(normalizePostPath);
+    console.log("PSE_INVESTOR_ARCHIVE_FIRST_SIX=" + JSON.stringify(expectedFirstSix));
+    console.log("PSE_INVESTOR_AGENT_FIRST_SIX=" + JSON.stringify(actualFirstSix));
     check(expectedFirstSix.length === 6 &&
       new Set(expectedFirstSix).size === 6 &&
       actualFirstSix.length === 6 &&
