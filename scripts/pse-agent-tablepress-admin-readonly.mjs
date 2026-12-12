@@ -159,6 +159,29 @@ try {
   console.log("PSE_TABLEPRESS_ADMIN_SHORTCODE_PLACEMENTS=" +
     JSON.stringify(result.shortcode_placements.slice(0, 70)));
   console.log("PSE_TABLEPRESS_ADMIN_CPT_ENTRIES=" + JSON.stringify(result.cpt_entries.slice(0, 70)));
+  // WordPress-only hidden Tools diagnostic: it must never be exposed by a
+  // public REST endpoint and must never modify the index as a side effect.
+  const auditPage = await page.goto(wp + "/wp-admin/admin.php?page=pse-agent-knowledge-audit",
+    {waitUntil:"domcontentloaded", timeout:65000});
+  assert.equal(auditPage?.status(), 200, "Authenticated knowledge audit must load");
+  assert(!page.url().includes("wp-login.php"), "Knowledge audit requires valid administrator session");
+  const indexAudit = await page.evaluate(() => {
+    const root = document.querySelector("#wpbody-content") || document.body;
+    const heading = root.querySelector("h1")?.textContent?.trim() || "";
+    const summary = [...root.querySelectorAll("p")].map(p => p.textContent?.trim() || "")
+      .filter(x => x.includes("Bảng đã xuất bản:"))[0] || "";
+    const rows = [...root.querySelectorAll("table.widefat tbody tr")].map(tr => {
+      const c = [...tr.querySelectorAll("td")].map(td => td.textContent?.trim() || "");
+      return {post_id:c[0],table_id:c[1],chunks:Number(c[2]),stale_empty:Number(c[3]),
+        indexed_urls:Number(c[4]),page_path:c[5]};
+    });
+    return {heading,summary,rows};
+  });
+  assert(indexAudit.heading.includes("Kiểm toán nguồn RAG PSE"), "Missing read-only WP audit title");
+  assert(indexAudit.rows.length > 0 && indexAudit.rows.length <= 500, "No published TablePress CPT provenance");
+  console.log("PSE_TABLEPRESS_INDEX_READONLY_SUMMARY="+JSON.stringify(indexAudit.summary));
+  console.log("PSE_TABLEPRESS_INDEX_READONLY_ROWS="+JSON.stringify(indexAudit.rows));
+  console.log("PSE_TABLEPRESS_INDEX_READONLY=PASS ADMIN_ONLY=true CMS_WRITES=0");
   console.log("PSE_TABLEPRESS_ADMIN_AUDIT=PASS REST_GET_ONLY=true CMS_WRITES=0 NO_DEPLOY=true");
 } finally {
   await browser.close();
