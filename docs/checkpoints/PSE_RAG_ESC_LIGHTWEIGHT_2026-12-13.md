@@ -29,6 +29,15 @@ Owner requested improved public PSE RAG based on the existing ESC local RAG, **w
 - The code/path-specific tests above are PASS and the 3/3 hash-verified PHP release is DONE. **Full chatbox browser regression is not yet PASS**, status LIVE_PARTIAL.
 - No further repeated model/LLM calls in this audit; next independent action: inspect server-side request telemetry/SSE error/end-status for both timed-out turns without exposing user text/secrets, then reproduce only after root-cause evidence. Keep live news/shareholder chronological guards.
 
+
+## Privacy-safe postrelease Agent telemetry
+
+- Existing live WordPress Agent's protected JSONL log was inspected via read-only FTPS with no new LLM calls or raw messages, in https://github.com/ngocnhanvo/psevn-actions/actions/runs/49028485382 — **SUCCESS**.
+- Last ~3h, 59 log files: 47 distinct request starts and 47 request ends; 44 request_end success, 3 error. Across 97 LLM response events, 75 were success, 8 quota_exceeded and 7 rate_limit. Also recorded 36 LLM failover events, 20 retries, 17 provider cooldown events (8 quota, 9 rate limit).
+- This provides **independent evidence of real provider quota/rate limiting and failover pressure** that can contribute to erratic completion times. It is aggregated, **not** a per-request trace linking either timed-out browser question to a precise provider error; no claim that BM25 caused the timeout.
+- No additional billable service, model provider or heavy hosting process has been installed. Avoid retrying real LLM browser conversations merely to make a flaky general suite green while rate-limit pressure persists.
+- **Next useful validation**: compare limited server-side request traces with the two browser run windows if available; monitor quota/failover and run one complete browser regression when the existing provider budget/limits allow. Do not change paid plan, provider or service architecture without user approval.
+
 ## Cost and limitations
 
 - Existing BM25 compressed file `search-vi.json.gz` had ~267 VI chunks / 124 docs on audited live hosting; PHP-FPM 256M/30s. Bounded local searches are low overhead but should be monitored at load.
