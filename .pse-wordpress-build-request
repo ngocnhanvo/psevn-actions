@@ -10,3 +10,6 @@ BACKEND_CHANGE=none
 BUILD_VIA=existing-WordPress-Build-Website-to-VPS-worker
 OWNER_REQUESTED_CODE_MODE=auto-build
 NO_PARALLEL_BUILD=1
+ONE_TIME_BUILD_EXCEPTION=source-only sitewide Agent UI fix; WordPress pending count 0
+OWNER_AUTHORIZATION=continue existing PSE Agent task under auto-build
+PRIOR_NORMAL_REQUEST_RUN=49002660925
