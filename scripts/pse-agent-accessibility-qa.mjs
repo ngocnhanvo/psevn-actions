@@ -33,6 +33,12 @@ try {
       await dialog.locator("[data-pse-agent-input]").waitFor({state:"visible", timeout: 25000});
       await dialog.locator(".pse-agent-history-skeleton").waitFor({state:"detached", timeout: 20000}).catch(() => {});
       // Verify the real keyboard navigation contract before automated axe checks.
+      const suggestions = dialog.locator(".pse-agent-suggestions");
+      if ((await suggestions.getAttribute("role")) !== "group" ||
+          (await suggestions.getAttribute("aria-label")) !== "Câu hỏi gợi ý") {
+        console.error("PSE_AGENT_A11Y_"+label+"_FAIL=suggestions_group_role");
+        failures++;
+      } else console.log("PSE_AGENT_A11Y_"+label+"_SUGGESTIONS_GROUP=PASS");
       const input = dialog.locator("[data-pse-agent-input]");
       await input.focus();
       assert.equal(await input.evaluate((node) => node === document.activeElement), true,
@@ -67,6 +73,12 @@ try {
         {runOnly: {type:"tag", values:["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]}}
       ));
       console.log("PSE_AGENT_A11Y_"+label+"_CHECKS="+results.passes.length);
+      // The role issue is a known real production accessibility defect and
+      // cannot be silently demoted to an axe incomplete warning.
+      if (results.incomplete.some(item => item.id === "aria-prohibited-attr")) {
+        console.error("PSE_AGENT_A11Y_"+label+"_FAIL=aria_prohibited_incomplete");
+        failures++;
+      }
       console.log("PSE_AGENT_A11Y_"+label+"_INCOMPLETE="+results.incomplete.length);
       for (const item of results.incomplete) {
         console.log("PSE_AGENT_A11Y_"+label+"_REVIEW="+JSON.stringify({
