@@ -1,0 +1,9 @@
+{
+  "project": "pse.vn",
+  "repo": "ngocnhanvo/psevn-php",
+  "branch": "master",
+  "scope": "tablepress-repair-only",
+  "php_sha": "8dae39bfe9338b33c3dd31b7065196cdad08efec",
+  "source_ci_run": 49008638376,
+  "reason": "Owner-requested restore of 11 missing published TablePress sources, authorized capability+CSRF and exact ID+expected counts. Stage only one temporary WP admin action, zero CMS data writes in FTPS step."
+}
