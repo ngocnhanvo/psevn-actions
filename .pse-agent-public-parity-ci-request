@@ -8,3 +8,9 @@ ASTRO_MASTER_SHA=d6ecf93538d9838ff1d63743ee9cc4223d33296b
 TESTS=clear_history_skeleton_success_failure_stale_get + investor_documents_CTA
 NO_ASTRO_BUILD=true
 NO_WORDPRESS_CONTENT_WRITE=true
+
+2026-12-13 PSE shareholder latest published documents source regression
+PHP_MASTER_SHA=107a0ed21c3248afb5239ea467d081479b64b450
+TESTS=shareholder_category_descendants_published_date_locales_urls + latest_news_stays_unchanged
+NO_ASTRO_BUILD=true
+NO_CMS_CONTENT_WRITE=true
