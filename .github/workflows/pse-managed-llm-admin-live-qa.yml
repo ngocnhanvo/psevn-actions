@@ -1,0 +1,34 @@
+name: PSE managed LLM Admin live read-only QA
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-managed-llm-admin-live-qa.yml
+      - .pse-managed-llm-admin-live-qa-request
+permissions:
+  contents: read
+jobs:
+  read-only-admin:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Playwright client
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Verify authorized PSE WordPress model manager without writes
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/pse-managed-llm-admin-live-qa.mjs
+          node scripts/pse-managed-llm-admin-live-qa.mjs
+          echo 'PSE_LLM_LIVE_ADMIN=PASS; CMS_WRITE=false; MODEL_CALLS=0'
