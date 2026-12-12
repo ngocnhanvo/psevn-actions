@@ -1,8 +1,8 @@
 {
   "project": "pse.vn",
   "scope": "one-authenticated-native-sse-origin-network-timing",
-  "php_release_run_id": 49013202846,
-  "reason": "test_Accept_Encoding_identity_to_bypass_Apache_mod_deflate_detected_run_49014110260",
+  "php_release_run_id": 49014815143,
+  "reason": "Post_Apache_FastCGI_comment_padding_and_no_gzip_PHP_FTPS_hash6_6",
   "no_wp_content_write": true,
-  "probe_variant": "direct-origin-identity-uncompressed"
+  "probe_variant": "direct-origin-identity-with-inert-SSE-comment-padding"
 }
