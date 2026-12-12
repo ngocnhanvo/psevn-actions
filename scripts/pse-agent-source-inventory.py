@@ -11,7 +11,7 @@ for line in os.environ.get("ENV_FILE","").splitlines():
         k,v=line.split("=",1)
         if k in ("WC_URL","WC_URL_CLIENT"):env[k]=v.strip().strip("'\"")
 url=urlsplit(env.get("WC_URL",""))
-assert url.scheme=="https" and url.hostname=="admin-pse.webnvn.com" and url.path in ("","/")
+assert url.scheme=="https" and url.hostname in ("admin-pse.webnvn.com","admin.pse.vn") and url.path in ("","/")
 base=url.geturl().rstrip("/")
 def get(path):
     req=Request(base+path,headers={"Accept":"application/json","User-Agent":"PSE-Source-Audit/1.0"})
@@ -62,3 +62,29 @@ for key in ("thong-tin-chung","thong_tin_chung"):
     st,rows,total=get("/wp-json/wp/v2/"+key+"?per_page=50&_fields=id,slug,title,status")
     print("PSE_SOURCE_LEGACY_CPT="+json.dumps({"type":key,"http":st,"total":total,
         "rows":[{"id":x.get("id"),"slug":x.get("slug"),"title":re.sub(r"<[^>]+>","",x.get("title",{}).get("rendered",""))[:90]} for x in rows[:20]] if isinstance(rows,list) else []},ensure_ascii=False))
+
+# TablePress audit: only public REST responses. These are candidate placements,
+# NOT proof of index DB parity or canonical production citations.
+print("PSE_TABLEPRESS_PUBLIC_AUDIT_BEGIN")
+for endpoint in ("tablepress_table", "tablepress_tables", "tablepress"):
+    st,rows,total=get("/wp-json/wp/v2/"+endpoint+"?per_page=100&_fields=id,slug,status,title,link")
+    print("PSE_TABLEPRESS_REST_PROBE="+json.dumps({
+        "endpoint":endpoint,"http":st,"total":total,
+        "public_rows":len(rows) if isinstance(rows,list) else 0,
+        "sample_ids":[x.get("id") for x in rows[:15]] if isinstance(rows,list) else [],
+    },ensure_ascii=False))
+placements=[]
+for typ in ("pages","posts"):
+    for page in range(1,11):
+        st,rows,total=get(f"/wp-json/wp/v2/{typ}?per_page=100&page={page}&_fields=id,slug,link,status,content")
+        if st!=200 or not isinstance(rows,list):break
+        for row in rows:
+            html=(row.get("content") or {}).get("rendered","")
+            ids=set(re.findall(r'(?:id=["\\\']tablepress-|\\[table\\s+id=["\\\']?)([a-zA-Z0-9_-]+)',html,re.I))
+            if ids:
+                placements.append({"type":typ,"id":row.get("id"),"slug":row.get("slug"),
+                    "table_ids":sorted(ids),"page_link":row.get("link","")[:180]})
+        if len(rows)<100:break
+print("PSE_TABLEPRESS_PUBLIC_PLACEMENT_COUNT="+str(len(placements)))
+print("PSE_TABLEPRESS_PUBLIC_PLACEMENTS="+json.dumps(placements[:80],ensure_ascii=False))
+print("PSE_TABLEPRESS_PUBLIC_AUDIT_END")
