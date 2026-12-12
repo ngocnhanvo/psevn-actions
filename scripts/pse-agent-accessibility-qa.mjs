@@ -96,7 +96,7 @@ try {
       // mobile. Separately assert the real computed foreground against the opaque
       // message-bubble parent, plus actual hit-testing at multiple text points.
       const parsedRgb = value => {
-        const m = String(value||"").match(/^rgb\\((\\d+),\\s*(\\d+),\\s*(\\d+)\\)$/);
+        const m = String(value||"").match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/);
         return m ? m.slice(1).map(Number) : null;
       };
       const luminance = rgb => rgb.reduce((sum,n,i) => {
