@@ -93,6 +93,17 @@ def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
                 "update_option(", "delete_option(", "rebuildAll(",
             ))
         )
+    # Exact one-time lineage guard for PSE latest-news WordPress retrieval.
+    # The old source is the previously deployed 150-line KnowledgeSearchSkill;
+    # the new 216-line module is pinned to its reviewed Git blob. This exception
+    # cannot authorize any other local/remote drift, file or future revision.
+    if str(rel) == "wp-content/mu-plugins/esc-agent/src/Skills/KnowledgeSearchSkill.php":
+        old_blob = "0f84223a757e27b2ec0b6da2a67425f98f8702fe"
+        new_blob = "230257852b930a75de938cd417a07c0a2bcfea72"
+        def blob_sha(raw: bytes) -> str:
+            canonical = raw.replace(b"\\r\\n", b"\\n")
+            return hashlib.sha1(b"blob " + str(len(canonical)).encode("ascii") + b"\\0" + canonical).hexdigest()
+        return blob_sha(live) == old_blob and blob_sha(candidate) == new_blob
     expected = audited_live_blobs.get(str(rel))
     if expected is None:
         return False
