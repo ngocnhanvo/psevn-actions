@@ -3,3 +3,4 @@
 2026-10-28 retry only after exact canonical source audit: read-only QA #40637996074 PASS; both audited Planner and AgentSynthesisPrompt remote blobs canonical_blob=true candidate_approved=true. Original #40637617213 failed with rollback PASS and zero writes; pinned LF-normalized snapshot reconciled by PR #22. PHP master remains e4e230ef. No independent Astro build.
 
 2026-10-29 Planner fail-closed backend contract release. Deploy reviewed psevn-php/master 71fafce4c46e85a6c9b22092b40b450ca6c1533c via guarded Agent-only FTPS. Preserve public sentinel compatibility; no Astro build.
+2026-12-13 release PSE public Agent latest news WordPress published date and product-price isolation, PHP master fda31e3da3567aeedddf07c913a17616e2e42a6b, source CI #49018657000 PASS; guarded existing six-file FTPS only, no Astro build, independent live QA required.
