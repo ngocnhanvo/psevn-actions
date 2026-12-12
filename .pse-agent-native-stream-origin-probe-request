@@ -1,8 +1,8 @@
 {
   "project": "pse.vn",
   "scope": "one-authenticated-native-sse-origin-network-timing",
-  "php_release_run_id": 49014815143,
-  "reason": "Post_Apache_FastCGI_comment_padding_and_no_gzip_PHP_FTPS_hash6_6",
+  "php_release_run_id": 49015358041,
+  "reason": "Post_8192_first_delta_4096_remaining_padding_FTPS_hash6_6",
   "no_wp_content_write": true,
-  "probe_variant": "direct-origin-identity-with-inert-SSE-comment-padding"
+  "probe_variant": "identity-native-first-delta-apache-flush"
 }
