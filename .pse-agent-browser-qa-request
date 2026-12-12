@@ -60,3 +60,4 @@ EXPECTED=published_category_taxonomy_recent_posts_real_links_no_example_dot_com
 CHROME_TEST=INVESTOR_REAL_CATEGORY_RESULT + INVESTOR_ARTICLE_LINKS_AND_ARCHIVE + INVESTOR_REAL_POST_PERMALINK_HTTP200
 NO_CMS_CONTENT_WRITE=true
 NO_ASTRO_BUILD=true
+2026-12-13 INVESTOR_LATEST_SIX_ARCHIVE_PARITY=required; compare real PSE Agent reply against first six archive URLs in exact order; QA_SCRIPT_COMMIT=bbbece0de8155ec834785571bdc10daf8d9eb16f; READ_ONLY=true; NO_DEPLOY=true; NO_CMS_WRITE=true
