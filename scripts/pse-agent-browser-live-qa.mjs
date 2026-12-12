@@ -287,6 +287,15 @@ try {
     await syntheticInput.fill("Câu hỏi thử cuộn");
     await syntheticInput.press("Enter");
     await delayedRequest;
+    const pendingBubble = syntheticPanel.locator(".pse-agent-provisional");
+    await pendingBubble.waitFor({ state: "visible", timeout: 5000 });
+    check(await pendingBubble.locator(".pse-agent-thinking-dot").count() === 3,
+      "ESC_THREE_BOUNCING_DOTS");
+    const stageLabel = await pendingBubble.locator(".pse-agent-thinking-label").innerText();
+    check(stageLabel.includes("Đang") && stageLabel.trim().length >= 12, "ESC_PROCESS_STAGE_LABEL");
+    const animationName = await pendingBubble.locator(".pse-agent-thinking-dot").first()
+      .evaluate(node => getComputedStyle(node).animationName);
+    check(animationName.includes("pse-agent-thinking-bounce"), "ESC_DOTS_ANIMATED");
     await scroller.evaluate(node => {
       node.scrollTop = 0;
       node.dispatchEvent(new WheelEvent("wheel", {deltaY:-140,bubbles:true}));
@@ -294,6 +303,8 @@ try {
     await syntheticPanel.locator(".pse-agent-bot").last().filter({
       hasText: "Câu trả lời kiểm thử",
     }).waitFor({state:"visible",timeout:15000});
+    check(await syntheticPanel.locator(".pse-agent-provisional").count() === 0,
+      "ESC_LOADING_REMOVED_ON_FINAL");
     const finalTop = await scroller.evaluate(node => node.scrollTop);
     check(finalTop === 0 && mockChat.length === 1 && mockChat[0] === "POST",
       "READER_SCROLL_NO_SNAP_ON_FINAL");
