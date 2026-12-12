@@ -14,3 +14,8 @@ PHP_MASTER_SHA=107a0ed21c3248afb5239ea467d081479b64b450
 TESTS=shareholder_category_descendants_published_date_locales_urls + latest_news_stays_unchanged
 NO_ASTRO_BUILD=true
 NO_CMS_CONTENT_WRITE=true
+
+2026-12-13 PSE shareholder docs CI test-fixture ordering correction
+PHP_MASTER_SHA=0cf86112d6cdbce39b0fdcf85b5dd5420b8530d0
+RECHECK=legacy_EN_news_locale + new_shareholder_citation_guards
+NO_DEPLOY=true
