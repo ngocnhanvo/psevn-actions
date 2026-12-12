@@ -50,3 +50,13 @@ CHROME_QA=clear_skeleton_pending_fail_restore_success_reset + investor_latest_do
 SYNTHETIC_CLEAR_INTERCEPTED_NO_REAL_HISTORY_DELETE_IN_PROBE=true
 NO_CMS_CONTENT_WRITE=true
 NO_ASTRO_BUILD=true
+
+2026-12-13 PSE shareholder documents real-production QA after PHP FTPS
+PHP_SHA=0cf86112d6cdbce39b0fdcf85b5dd5420b8530d0
+PHP_SOURCE_CI=49022916497_PASS
+PHP_FTPS_DEPLOY=49022996355_PASS_6_OF_6
+USER_PROMPT=Tài liệu mới nhất dành cho cổ đông
+EXPECTED=published_category_taxonomy_recent_posts_real_links_no_example_dot_com
+CHROME_TEST=INVESTOR_REAL_CATEGORY_RESULT + INVESTOR_ARTICLE_LINKS_AND_ARCHIVE + INVESTOR_REAL_POST_PERMALINK_HTTP200
+NO_CMS_CONTENT_WRITE=true
+NO_ASTRO_BUILD=true
