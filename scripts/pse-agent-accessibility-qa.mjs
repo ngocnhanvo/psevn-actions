@@ -44,6 +44,23 @@ try {
       assert.equal(await input.evaluate((node) => node === document.activeElement), true,
         "Shift+Tab from Send must return to textarea");
       console.log("PSE_AGENT_A11Y_"+label+"_KEYBOARD_TAB_ORDER=PASS");
+      // Ensure the first visible reply is not cut by the message area's scrolling
+      // boundary. Axe cannot compute contrast through a partially obscured node.
+      const firstReply = dialog.locator(".pse-agent-message-body").first();
+      if (await firstReply.count()) await firstReply.scrollIntoViewIfNeeded();
+      const geometry = await dialog.evaluate(root => {
+        const node = root.querySelector(".pse-agent-message-body");
+        const box = node?.getBoundingClientRect();
+        const scroller = root.querySelector(".pse-agent-messages");
+        const visible = scroller?.getBoundingClientRect();
+        return box && visible ? {
+          fullyInsideScroller: box.top >= visible.top && box.bottom <= visible.bottom,
+          nodeHeight: Math.round(box.height), scrollHeight: scroller.scrollHeight,
+          viewHeight: Math.round(visible.height),
+          computedColor: getComputedStyle(node).color,
+        } : null;
+      });
+      console.log("PSE_AGENT_A11Y_"+label+"_REPLY_GEOMETRY="+JSON.stringify(geometry));
       await page.addScriptTag({content: axeSource});
       const results = await page.evaluate(async () => window.axe.run(
         document.querySelector("#pse-agent-dialog"),
