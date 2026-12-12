@@ -147,6 +147,15 @@ try {
   check(Boolean(narrowed && narrowed.x >= 7 && narrowed.y >= 7 &&
     narrowed.x + narrowed.width <= 693 &&
     narrowed.y + narrowed.height <= 553), "DESKTOP_VIEWPORT_RESIZE_CLAMP");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(100);
+  const rotated = await panel.boundingBox();
+  const clearedMobileStyles = await panel.evaluate(node =>
+    !node.style.left && !node.style.top && !node.style.width && !node.style.height
+  );
+  check(Boolean(rotated && rotated.x >= -1 && rotated.x + rotated.width <= 392 &&
+    rotated.y >= -1 && rotated.y + rotated.height <= 846 &&
+    clearedMobileStyles), "DESKTOP_TO_MOBILE_GEOMETRY_RESET");
   await page.setViewportSize({ width: 1366, height: 900 });
 
   const countBefore = await panel.locator(".pse-agent-user").count();
