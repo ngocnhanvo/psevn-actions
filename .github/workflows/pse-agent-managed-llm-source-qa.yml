@@ -1,0 +1,36 @@
+name: PSE managed LLM Admin source and security QA (NO DEPLOY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-agent-managed-llm-source-qa.yml
+      - .pse-agent-managed-llm-source-qa-request
+permissions:
+  contents: read
+jobs:
+  php:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: master
+          path: php
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - name: Validate PSE-only model settings, sodium vault and legacy fallback
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C php rev-parse HEAD
+          php -m | grep -ix sodium
+          php -l php/wp-content/mu-plugins/pse-ai-key-vault.php
+          php -l php/wp-content/mu-plugins/pse-ai-llm-manager.php
+          php -l php/wp-content/mu-plugins/esc-agent/src/Core/LlmProviderConfig.php
+          php -l php/wp-content/mu-plugins/esc-agent/tests/pse-managed-llm.php
+          php php/wp-content/mu-plugins/esc-agent/tests/pse-managed-llm.php
+          php php/wp-content/mu-plugins/esc-agent/tests/llm-provider-config.php
+          php php/wp-content/mu-plugins/esc-agent/tests/llm-cloudflare-priority.php
+          echo 'PSE_MANAGED_LLM_CI=PASS; NO_NETWORK_LLM=PASS; NO_DEPLOY=PASS'
