@@ -1,1 +1,2 @@
 READ ONLY: compare WP native category post counts with lang=vi and lang=en before touching Astro source.
+2026-12-13 compare public WP language filter for IDs 82508,82480,82558 against ID 76977, no CMS writes or deploy.
