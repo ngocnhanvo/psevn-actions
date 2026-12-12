@@ -25,7 +25,7 @@ jobs:
           path: source-php
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
-      - name: Verify exact model manager release request, files, and tests
+      - name: Verify scoped model manager release request, files, and tests
         shell: bash
         run: |
           set -euo pipefail
@@ -43,6 +43,9 @@ jobs:
           python3 -m py_compile scripts/pse-agent-ftps-release.py
           php -l source-php/wp-content/mu-plugins/pse-ai-key-vault.php
           php -l source-php/wp-content/mu-plugins/pse-ai-llm-manager.php
+          php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/OpenAICompatibleProviderClient.php
+          php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/ProviderSseTransport.php
+          php source-php/wp-content/mu-plugins/esc-agent/tests/llm-provider-clients.php
           php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/LlmProviderConfig.php
           php source-php/wp-content/mu-plugins/esc-agent/tests/pse-managed-llm.php
           php source-php/wp-content/mu-plugins/esc-agent/tests/pse-managed-llm-legacy-constants.php
@@ -50,10 +53,10 @@ jobs:
           from pathlib import Path
           x=Path('scripts/pse-agent-ftps-release.py').read_text()
           block=x.split('elif args.managed_llm_only:',1)[1].split('elif args.',1)[0]
-          expected=['pse-ai-key-vault.php','pse-ai-llm-manager.php','LlmProviderConfig.php']
-          assert block.count('Path(')==3 and all(k in block for k in expected)
+          expected=['pse-ai-key-vault.php','pse-ai-llm-manager.php','LlmProviderConfig.php','OpenAICompatibleProviderClient.php','ProviderSseTransport.php']
+          assert block.count('Path(')==5 and all(k in block for k in expected)
           assert 'new_rag_files' in x
-          print('PSE_LLM_FTPS_FILE_SCOPE=PASS exact=3')
+          print('PSE_LLM_FTPS_FILE_SCOPE=PASS exact=5')
           PY
       - name: Preflight existing WordPress FTPS target without writes
         shell: bash
@@ -65,7 +68,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/pse-agent-ftps-release.py --managed-llm-only --check-only
-      - name: Publish exact three files, verify hashes and retain rollback
+      - name: Publish exact five files, verify hashes and retain rollback
         shell: bash
         env:
           ENV_FILE: ${{ secrets.ENV_FILE }}
