@@ -119,19 +119,8 @@ jobs:
           php -l php/wp-content/mu-plugins/esc-agent/src/Skills/KnowledgeSearchSkill.php
           php -l php/wp-content/mu-plugins/esc-agent/tests/pse-tablepress-citation.php
           php -l php/wp-content/mu-plugins/pse-agent-knowledge-audit.php
-          php -l php/wp-content/mu-plugins/pse-agent-tablepress-repair-once.php
-          python3 - <<'PY'
-          from pathlib import Path
-          s=Path('php/wp-content/mu-plugins/pse-agent-tablepress-repair-once.php').read_text()
-          required=['76956 => [', '82054 => [', 'pse_faq_vi', '16]', 'tablepress_tables',
-                    'current_user_can(\'manage_options\')', 'check_admin_referer',
-                    'KnowledgeIndex::reindexPost($id)', 'KnowledgeIndex::deleteSource(\'tablepress\', $id)']
-          assert all(v in s for v in required)
-          assert s.count('=> [')>=11
-          assert 'is_string($map)' in s and 'json_decode($map, true)' in s
-          assert 'rebuildAll(' not in s and 'DELETE FROM ' not in s
-          print('PSE_TABLEPRESS_SCOPED_REINDEX_GUARDS=PASS')
-          PY
+          test ! -e php/wp-content/mu-plugins/pse-agent-tablepress-repair-once.php
+          echo 'PSE_TABLEPRESS_TEMPORARY_REPAIR_SOURCE_RETIRED=PASS'
           php -l php/wp-content/mu-plugins/esc-agent/src/Core/ProviderSseDecoder.php
           php -l php/wp-content/mu-plugins/esc-agent/tests/pse-provider-sse-decoder.php
           php php/wp-content/mu-plugins/esc-agent/tests/pse-provider-sse-decoder.php
