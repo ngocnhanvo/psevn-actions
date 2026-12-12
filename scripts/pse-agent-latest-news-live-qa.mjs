@@ -70,9 +70,12 @@ try {
   assert(links.length >= rows.length,
     "Each news item must have a Markdown-rendered link");
   for (const href of links.slice(0, 3)) {
-    assert(href?.startsWith("/") && !href.startsWith("//"),
-      "Links must use verified internal public paths");
+    assert(typeof href === "string" && href.length > 0,
+      "Rendered published article URL must exist");
+    // The chat Markdown DOM renderer canonicalizes relative CMS paths to
+    // absolute HTTP(S) links. Validate same-origin, not the literal href shape.
     const url = new URL(href, origin.origin);
+    assert.equal(url.protocol, "https:", "Public article link must use HTTPS");
     assert.equal(url.hostname, "pse.vn", "No admin or foreign URL in news list");
     const linked = await page.request.get(url.toString(), {
       timeout: 25000, failOnStatusCode: false,
