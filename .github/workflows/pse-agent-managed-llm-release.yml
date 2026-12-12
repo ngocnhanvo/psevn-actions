@@ -1,0 +1,97 @@
+name: PSE Agent managed LLM admin guarded FTPS (NO ASTRO BUILD)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .pse-agent-managed-llm-release-request
+permissions:
+  contents: read
+concurrency:
+  group: pse-agent-wordpress-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: master
+          path: source-php
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - name: Verify exact model manager release request, files, and tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          r=json.loads(Path('.pse-agent-managed-llm-release-request').read_text())
+          assert r.get('site')=='pse.vn'
+          assert r.get('repo')=='ngocnhanvo/psevn-php'
+          assert r.get('branch')=='master'
+          assert r.get('scope')=='managed-llm-only'
+          assert r.get('sha')==subprocess.check_output(['git','-C','source-php','rev-parse','HEAD'],text=True).strip()
+          print('PSE_LLM_RELEASE_REQUEST=PASS')
+          PY
+          python3 -m py_compile scripts/pse-agent-ftps-release.py
+          php -l source-php/wp-content/mu-plugins/pse-ai-key-vault.php
+          php -l source-php/wp-content/mu-plugins/pse-ai-llm-manager.php
+          php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/LlmProviderConfig.php
+          php source-php/wp-content/mu-plugins/esc-agent/tests/pse-managed-llm.php
+          python3 - <<'PY'
+          from pathlib import Path
+          x=Path('scripts/pse-agent-ftps-release.py').read_text()
+          block=x.split('elif args.managed_llm_only:',1)[1].split('elif args.',1)[0]
+          expected=['pse-ai-key-vault.php','pse-ai-llm-manager.php','LlmProviderConfig.php']
+          assert block.count('Path(')==3 and all(k in block for k in expected)
+          assert 'new_rag_files' in x
+          print('PSE_LLM_FTPS_FILE_SCOPE=PASS exact=3')
+          PY
+      - name: Preflight existing WordPress FTPS target without writes
+        shell: bash
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          python3 scripts/pse-agent-ftps-release.py --managed-llm-only --check-only
+      - name: Publish exact three files, verify hashes and retain rollback
+        shell: bash
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          python3 scripts/pse-agent-ftps-release.py --managed-llm-only --deploy
+          python3 scripts/pse-agent-ftps-release.py --managed-llm-only --check-only
+          echo 'PSE_MANAGED_LLM_FTPS=PASS NO_NEW_SERVICE=PASS NO_ASTRO_BUILD=PASS'
+      - name: Verify protected public Agent history is still private
+        shell: bash
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os,urllib.request,urllib.error
+          from urllib.parse import urlsplit
+          values=[x.split('=',1)[1].strip().strip("'\"") for x in os.environ['ENV_FILE'].splitlines() if x.startswith('WC_URL=')]
+          assert len(values)==1
+          p=urlsplit(values[0]); assert p.scheme=='https' and p.hostname in ('admin.pse.vn','admin-pse.webnvn.com')
+          u=p.geturl().rstrip('/')+'/wp-json/esc/v1/chat-history?session_id=00000000-0000-4000-8000-000000000001'
+          try:
+              with urllib.request.urlopen(u,timeout=20) as r:status=r.status
+          except urllib.error.HTTPError as e:status=e.code
+          assert status in (401,403), 'Public history authentication weakened'
+          print('PSE_LLM_HISTORY_AUTH=PASS')
+          PY
