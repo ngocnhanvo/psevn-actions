@@ -32,6 +32,7 @@ try {
       const wire = {
         events: [], firstDeltaMs: null, firstDoneMs: null, draftObserved: false,
         draftPainted: false, fetchCount: 0, finished: false, invalid: false,
+        readChunks: 0, firstStatusMs: null, lastDeltaMs: null, deltaCount: 0,
       };
       window.__pseNativeStreamQA = wire;
       const observer = new MutationObserver(records => {
@@ -64,6 +65,7 @@ try {
           try {
             while (true) {
               const next = await reader.read();
+              if (!next.done) wire.readChunks++;
               buffer += next.done ? decoder.decode() : decoder.decode(next.value, { stream: true });
               buffer = buffer.replace(/\r\n/g, "\n");
               if (buffer.length > 150000) throw new Error("Exceeded SSE test limit");
@@ -75,7 +77,12 @@ try {
                 if (event) {
                   const elapsed = performance.now();
                   wire.events.push(event);
-                  if (event === "delta" && wire.firstDeltaMs === null) wire.firstDeltaMs = elapsed;
+                  if (event === "status" && wire.firstStatusMs === null) wire.firstStatusMs = elapsed;
+                  if (event === "delta") {
+                    wire.deltaCount++;
+                    wire.lastDeltaMs = elapsed;
+                    if (wire.firstDeltaMs === null) wire.firstDeltaMs = elapsed;
+                  }
                   if (event === "done" && wire.firstDoneMs === null) wire.firstDoneMs = elapsed;
                 }
                 split = buffer.indexOf("\n\n");
@@ -118,6 +125,10 @@ try {
         draftObserved: info.draftObserved,
         draftPainted: info.draftPainted,
         invalid: info.invalid,
+        readChunks: info.readChunks, deltaCount: info.deltaCount,
+        deltaLeadMs: info.firstDeltaMs !== null && info.firstDoneMs !== null ? Math.round(info.firstDoneMs - info.firstDeltaMs) : null,
+        lastDeltaLeadMs: info.lastDeltaMs !== null && info.firstDoneMs !== null ? Math.round(info.firstDoneMs - info.lastDeltaMs) : null,
+        statusToFirstDeltaMs: info.firstStatusMs !== null && info.firstDeltaMs !== null ? Math.round(info.firstDeltaMs - info.firstStatusMs) : null,
         provisionalRemaining: document.querySelectorAll(".pse-agent-provisional").length,
       };
     });
@@ -127,6 +138,9 @@ try {
         diagnostics.firstDoneMs !== null && diagnostics.firstDeltaMs < diagnostics.firstDoneMs,
       draftObserved: diagnostics.draftObserved, draftPainted: diagnostics.draftPainted,
       invalid: diagnostics.invalid, provisionalRemaining: diagnostics.provisionalRemaining,
+      readChunks: diagnostics.readChunks, modelDeltaCount: diagnostics.deltaCount,
+      firstToDoneMs: diagnostics.deltaLeadMs, lastToDoneMs: diagnostics.lastDeltaLeadMs,
+      statusToDeltaMs: diagnostics.statusToFirstDeltaMs,
     }));
 
     assert.equal(diagnostics.fetchCount, 1, "Must issue one Agent request only");
