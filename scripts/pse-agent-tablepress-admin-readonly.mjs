@@ -183,6 +183,27 @@ try {
   console.log("PSE_TABLEPRESS_INDEX_READONLY_SUMMARY="+JSON.stringify(indexAudit.summary));
   console.log("PSE_TABLEPRESS_INDEX_READONLY_ROWS="+JSON.stringify(indexAudit.rows));
   console.log("PSE_TABLEPRESS_INDEX_READONLY=PASS ADMIN_ONLY=true CMS_WRITES=0");
+  // Read the protected one-time repair preflight. No POST here, ever.
+  const recovery = await page.goto(wp + "/wp-admin/admin.php?page=pse-agent-tablepress-repair-once",
+    { waitUntil: "domcontentloaded", timeout: 65000 });
+  const recoveryInfo = await page.evaluate(() => {
+    const root = document.querySelector("#wpbody-content") || document.body;
+    const text = root.textContent || "";
+    const match = text.match(/Chặn thao tác:\s*([^.(]{1,100})(?:\s*\(ID\s*(\d+)\))?/);
+    const count = text.match(/Đang thiếu\s*(\d+)\s*nguồn\s*\/\s*(\d+)\s*chunk/);
+    return { title: root.querySelector("h1")?.textContent?.trim() || "",
+      denied_reason: match?.[1]?.trim() || "",
+      source_id: match?.[2] || "",
+      missing_sources: count ? Number(count[1]) : null,
+      missing_chunks: count ? Number(count[2]) : null,
+      form_count: root.querySelectorAll('form[action*="admin-post.php"] input[name="confirm_scope"]').length,
+      has_nonce: !!root.querySelector('input[name="_wpnonce"]'),
+      php_error: !!document.querySelector("#error-page,.wp-die-message"),
+    };
+  });
+  console.log("PSE_TABLEPRESS_REPAIR_PREFLIGHT_HTTP="+(recovery?.status()||0));
+  console.log("PSE_TABLEPRESS_REPAIR_PREFLIGHT_READONLY="+JSON.stringify(recoveryInfo));
+  console.log("PSE_TABLEPRESS_REPAIR_PREFLIGHT_CMS_WRITES=0");
   console.log("PSE_TABLEPRESS_ADMIN_AUDIT=PASS REST_GET_ONLY=true CMS_WRITES=0 NO_DEPLOY=true");
 } finally {
   await browser.close();
