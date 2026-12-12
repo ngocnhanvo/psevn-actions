@@ -6,5 +6,5 @@
   "php_sha": "37cd4bd05e83960029f19b8b006e40b067b617c0",
   "astro_sha": "9b6a8538c108c1d7876cc3db59d0385b6a4e2f14",
   "ci_run_id": 49014606090,
-  "mode": "preflight"
+  "mode": "deploy"
 }
