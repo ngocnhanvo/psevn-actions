@@ -92,6 +92,32 @@ try {
         return {styles,samples};
       });
       console.log("PSE_AGENT_A11Y_"+label+"_CONTRAST_PROBE="+JSON.stringify(probe));
+      // Axe cannot always infer an inherited transparent foreground surface on
+      // mobile. Separately assert the real computed foreground against the opaque
+      // message-bubble parent, plus actual hit-testing at multiple text points.
+      const parsedRgb = value => {
+        const m = String(value||"").match(/^rgb\\((\\d+),\\s*(\\d+),\\s*(\\d+)\\)$/);
+        return m ? m.slice(1).map(Number) : null;
+      };
+      const luminance = rgb => rgb.reduce((sum,n,i) => {
+        const v=n/255;
+        const linear=v <= 0.04045 ? v/12.92 : ((v+0.055)/1.055)**2.4;
+        return sum+linear*[0.2126,0.7152,0.0722][i];
+      },0);
+      const foreground=parsedRgb(probe.styles?.[0]?.color);
+      const background=parsedRgb(probe.styles?.[1]?.background);
+      const clearSamples=probe.samples?.length===3&&probe.samples.every(
+        sample=>sample.insideViewport && sample.atop?.[0]?.isMessage===true
+      );
+      const contrast=foreground&&background
+        ? (Math.max(luminance(foreground),luminance(background))+0.05)/
+          (Math.min(luminance(foreground),luminance(background))+0.05)
+        : 0;
+      if (!clearSamples || contrast<4.5) {
+        console.error("PSE_AGENT_A11Y_"+label+"_FAIL=message_text_contrast_or_visual_overlap " +
+          JSON.stringify({contrast:Number(contrast.toFixed(2)),clearSamples}));
+        failures++;
+      } else console.log("PSE_AGENT_A11Y_"+label+"_MESSAGE_TEXT_CONTRAST=PASS ratio="+contrast.toFixed(2));
       await page.addScriptTag({content: axeSource});
       const results = await page.evaluate(async () => window.axe.run(
         document.querySelector("#pse-agent-dialog"),
