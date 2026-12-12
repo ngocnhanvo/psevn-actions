@@ -1,0 +1,72 @@
+name: PSE Agent read-only RAG audit scoped FTPS release
+on:
+  push:
+    branches: [main]
+    paths: [.pse-agent-knowledge-audit-release-request]
+permissions:
+  contents: read
+concurrency:
+  group: pse-agent-wordpress-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: master
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: source-php
+      - name: Verify exact source and read-only one-file scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-agent-ftps-release.py
+          python3 - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          req=json.loads(Path('.pse-agent-knowledge-audit-release-request').read_text())
+          assert req.get('project')=='pse.vn'
+          assert req.get('repo')=='ngocnhanvo/psevn-php'
+          assert req.get('branch')=='master'
+          assert req.get('scope')=='knowledge-audit-only'
+          sha=subprocess.check_output(['git','-C','source-php','rev-parse','HEAD'],text=True).strip()
+          assert req.get('php_sha')==sha, 'PHP HEAD changed'
+          src=Path('scripts/pse-agent-ftps-release.py').read_text()
+          scope=src.split('if args.knowledge_audit_only:',1)[1].split('elif args.tablepress_citations_only:',1)[0]
+          assert scope.count('Path(')==1
+          assert 'wp-content/mu-plugins/pse-agent-knowledge-audit.php' in scope
+          diag=Path('source-php/wp-content/mu-plugins/pse-agent-knowledge-audit.php').read_text()
+          assert "current_user_can('manage_options')" in diag
+          assert "add_submenu_page(null" in diag
+          assert all(x not in diag for x in ('->insert(', '->update(', '->delete(', 'update_option(', 'rebuildAll('))
+          print('PSE_KNOWLEDGE_AUDIT_RELEASE=PASS exact_source='+sha+' one_file=true')
+          PY
+          php -l source-php/wp-content/mu-plugins/pse-agent-knowledge-audit.php
+      - name: Read-only FTPS identity and difference preflight
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          python3 scripts/pse-agent-ftps-release.py --knowledge-audit-only --check-only
+      - name: Atomic publish and remote hash readback
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          python3 scripts/pse-agent-ftps-release.py --knowledge-audit-only --deploy
+          python3 scripts/pse-agent-ftps-release.py --knowledge-audit-only --check-only
+          echo 'PSE_KNOWLEDGE_AUDIT_FTPS=PASS NO_CMS_WRITE=PASS NO_ASTRO_BUILD=PASS' >> "$GITHUB_STEP_SUMMARY"
