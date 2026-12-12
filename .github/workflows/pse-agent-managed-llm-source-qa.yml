@@ -32,6 +32,10 @@ jobs:
           php -l php/wp-content/mu-plugins/esc-agent/tests/pse-managed-llm.php
           php php/wp-content/mu-plugins/esc-agent/tests/pse-managed-llm.php
           php php/wp-content/mu-plugins/esc-agent/tests/pse-managed-llm-legacy-constants.php
+          php -l php/wp-content/mu-plugins/esc-agent/src/Core/OpenAICompatibleProviderClient.php
+          php -l php/wp-content/mu-plugins/esc-agent/src/Core/ProviderSseTransport.php
+          php php/wp-content/mu-plugins/esc-agent/tests/llm-provider-clients.php
+          php php/wp-content/mu-plugins/esc-agent/tests/pse-provider-sse-transport.php
           php php/wp-content/mu-plugins/esc-agent/tests/llm-provider-config.php
           php php/wp-content/mu-plugins/esc-agent/tests/llm-cloudflare-priority.php
           echo 'PSE_MANAGED_LLM_CI=PASS; NO_NETWORK_LLM=PASS; NO_DEPLOY=PASS'
