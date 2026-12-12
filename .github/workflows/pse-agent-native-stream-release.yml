@@ -1,0 +1,134 @@
+name: PSE native model SSE guarded WordPress FTPS release (NO ASTRO BUILD)
+on:
+  push:
+    branches: [main]
+    paths: [.pse-agent-native-stream-release-request]
+permissions:
+  contents: read
+concurrency:
+  group: pse-agent-wordpress-release
+  cancel-in-progress: false
+jobs:
+  native-stream:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: master
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: source-php
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-astro
+          ref: master
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: source-astro
+      - name: Pin exact source and previously passing parity CI
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,subprocess,urllib.request
+          from pathlib import Path
+          data=json.loads(Path('.pse-agent-native-stream-release-request').read_text(encoding='utf-8'))
+          assert data.get('project')=='pse.vn'
+          assert data.get('repo')=='ngocnhanvo/psevn-php'
+          assert data.get('branch')=='master'
+          assert data.get('scope')=='native-provider-sse-six-files-only'
+          assert data.get('mode') in ('preflight','deploy')
+          php=subprocess.check_output(['git','-C','source-php','rev-parse','HEAD'],text=True).strip()
+          astro=subprocess.check_output(['git','-C','source-astro','rev-parse','HEAD'],text=True).strip()
+          assert data.get('php_sha')==php, 'PHP HEAD drift'
+          assert data.get('astro_sha')==astro, 'Astro HEAD drift'
+          run_id=int(data.get('ci_run_id',0))
+          assert run_id>=49000000000
+          url=f'https://api.github.com/repos/ngocnhanvo/psevn-actions/actions/runs/{run_id}'
+          req=urllib.request.Request(url,headers={
+              'Authorization':'Bearer '+os.environ['GH_TOKEN'],
+              'Accept':'application/vnd.github+json',
+              'User-Agent':'pse-guarded-native-stream'
+          })
+          with urllib.request.urlopen(req,timeout=25) as res: run=json.load(res)
+          assert run.get('conclusion')=='success' and run.get('status')=='completed'
+          assert run.get('name')=='PSE public Agent harness source parity CI (NO DEPLOY)'
+          assert run.get('head_branch')=='main'
+          script=Path('scripts/pse-agent-ftps-release.py').read_text(encoding='utf-8')
+          block=script.split('if args.native_stream_only:',1)[1].split('elif args.knowledge_audit_only:',1)[0]
+          assert block.count('Path(')==6, 'Native stream deployment must have exactly six files'
+          required=[
+            'wp-content/mu-plugins/esc-agent/src/Core/ProviderSseDecoder.php',
+            'wp-content/mu-plugins/esc-agent/src/Core/ProviderSseTransport.php',
+            'wp-content/mu-plugins/esc-agent/src/Core/TelemetryPlanner.php',
+            'wp-content/mu-plugins/esc-agent/src/Core/KnowledgeAwarePlanner.php',
+            'wp-content/mu-plugins/esc-agent/src/Core/Agent.php',
+            'wp-content/mu-plugins/esc-agent.php',
+          ]
+          assert all(repr(p) in block or ('"'+p+'"') in block for p in required)
+          assert script.index('Path("wp-content/mu-plugins/esc-agent.php")',script.index('if args.native_stream_only:')) < script.index('elif args.knowledge_audit_only:')
+          print('PSE_NATIVE_STREAM_SOURCE_PIN=PASS php='+php+' astro='+astro+' ci_run='+str(run_id)+' mode='+data['mode'])
+          PY
+          python3 -m py_compile scripts/pse-agent-ftps-release.py
+          for p in \
+            wp-content/mu-plugins/esc-agent/src/Core/ProviderSseDecoder.php \
+            wp-content/mu-plugins/esc-agent/src/Core/ProviderSseTransport.php \
+            wp-content/mu-plugins/esc-agent/src/Core/TelemetryPlanner.php \
+            wp-content/mu-plugins/esc-agent/src/Core/KnowledgeAwarePlanner.php \
+            wp-content/mu-plugins/esc-agent/src/Core/Agent.php \
+            wp-content/mu-plugins/esc-agent.php; do
+              php -l "source-php/$p"
+          done
+          php source-php/wp-content/mu-plugins/esc-agent/tests/pse-provider-sse-decoder.php
+          php source-php/wp-content/mu-plugins/esc-agent/tests/pse-provider-sse-transport.php
+          php source-php/wp-content/mu-plugins/esc-agent/tests/pse-planner-stream-integration.php
+      - name: Read-only PSE WordPress FTPS production drift preflight
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/pse-agent-ftps-release.py --native-stream-only --check-only
+      - name: Guarded six-file WordPress publish plus independent hash readback
+        if: contains(github.event.head_commit.message, 'release(pse): approved six-file native provider SSE publish')
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          req=json.loads(Path('.pse-agent-native-stream-release-request').read_text())
+          assert req.get('mode')=='deploy', 'Deploy requires explicit matching release mode'
+          PY
+          python3 scripts/pse-agent-ftps-release.py --native-stream-only --deploy
+          python3 scripts/pse-agent-ftps-release.py --native-stream-only --check-only | tee /tmp/pse-agent-stream-readback.txt
+          grep -q 'PSE_AGENT_FTPS_PREFLIGHT=PASS matched=6 mismatched_or_missing=0 missing=0 writes=0' /tmp/pse-agent-stream-readback.txt
+          echo "PSE_NATIVE_STREAM_PHP_DEPLOY=PASS; EXACT_FILES=6; HASH_READBACK=PASS; NO_ASTRO_BUILD=PASS; NO_CMS_WRITE=PASS" >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify read-only preflight authorization is not a deploy
+        if: "!contains(github.event.head_commit.message, 'release(pse): approved six-file native provider SSE publish')"
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          req=json.loads(Path('.pse-agent-native-stream-release-request').read_text())
+          assert req.get('mode')=='preflight'
+          print('PSE_NATIVE_STREAM_PREFLIGHT=PASS; WRITES=0; PHP_NOT_DEPLOYED')
+          PY
