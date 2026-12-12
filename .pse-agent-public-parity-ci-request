@@ -1,22 +1,6 @@
-2026-12-13 PSE public Agent independent source-only QA
-Astro ref: master
-PHP ref: master
-Test: PSE TablePress published source provenance
-No production deploy, no CMS writes.
-2026-12-13 PSE Astro accessible suggestion group role source SHA 310e747a542178fb553e4e73309c45a1877ecc6d; verify regression, no deploy.
-2026-12-13 PSE PHP read-only index diagnostics correct TablePress canonical ID -> post ID mapping, SSE decoder-only protocol CI; PHP_HEAD=b346045dc5d0648a631098059f8dbd0d60d4006d NO_DEPLOY NO_CMS_WRITE.
-2026-12-13 verify canonical TablePress option table_post source-ID to public Page citation mapping; PHP source HEAD 6a4488d1187d519cd69674e6085402e8dd5efe8b; no deploy. Auth read-only audit run 49008337806 discovered 11 missing sources with 70 recoverable chunks.
-2026-12-13 scoped recover exactly 11 missing, 70 candidate chunks using nonce/capability/immutable IDs; PHP HEAD 8dae39bfe9338b33c3dd31b7065196cdad08efec, test source no CMS writes/no deploy; canonical TablePress resolver test.
-2026-12-13 recheck source-only native provider SSE transport regression. Prior #49010798476 failed due test using ?? on intentionally null success hard_error, PHP test corrected in 9f0bafb2dcac822dd5cace846a3775cba16ad175. No deploy, no WordPress writes.
-2026-12-13 extend source-only provider SSE protocol validation: require explicit STOP even if [DONE], reject frames after DONE, test boundaries at PHP master 3f9f748b7dd07fa819b522503484a0315bbf0d23. No deploy and do not expose provider stream in browser.
-2026-12-13 source-only WordPress native SSE true model deltas, protected REST route + Planner failover + one Agent persistence, PHP HEAD 71744266578228c6db4584ee700a37265c009f89; no deploy until CI passing.
-2026-12-13 source regression diagnose 49011986041 failover trace on test mock, PHP master 26eb1cfdae19a711366122725ad1100078d70bb2; no deploy.
-2026-12-13 PHP master a5122e3dd0e504756127a26ef93462855b55ff88 test fix native Gemini provider uses :streamGenerateContent?alt=sse rather than OpenAI stream:true. Revalidate WordPress callback and source-only streaming. NO_DEPLOY.
-2026-12-13 full PSE true streaming integration source gate; Astro d8bfdb8778bd50bb3aaedfe14a30fb7b474e7092 and PHP 80a64648dfbe66bf1bf6af332f305d9b345225da; enforce genuine native provider deltas, exactly-once final, failover reset and source-only validation. NO DEPLOY.
-2026-12-13 investigate tenant reset test failure in #49012483642 with safe event kind/length only diagnostic PHP SHA 3186326d880bc96bc2c21b3ce8798a887fcc084b; no deploy.
-2026-12-13 follow-up true SSE integration: test fixes Astro dbe64650e2b52f31f68f059d78fe838a19d88e2a, PHP 07ff09d0cf6eccfa0b2d8258a9753b71bdc2a054; validate previously failing tenant cooldown + real SSE fixtures + exact UI bridge; no deployment.
-2026-12-13 final pre-release parity CI: Astro master 3b053ec020efc839a5a9326d56f68f67f005d0d1 (75s browser timeout aligned) PHP master 07ff09d0cf6eccfa0b2d8258a9753b71bdc2a054, verify native end-to-end model token handlers and no deploy.
-2026-12-13 Apache origin gzip/buffer SSE fix: PHP master 8ba3c7c4cfedeb7d140375b310fb60576bdc0da4. 8192-byte SSE startup comment, 1024-byte per-native-delta inert comment and Apache no-gzip guard; direct origin originally one chunk gzip run 49014110260 and identity one chunk run 49014205723. CI SOURCE ONLY; NO DEPLOY.
-2026-12-13 source CI retry: literal PHP event guard regression fix php 37cd4bd05e83960029f19b8b006e40b067b617c0; Apache inert comment padding and Astro Accept-Encoding identity 9b6a8538c108c1d7876cc3db59d0385b6a4e2f14. No deploy.
-2026-12-13 revised Apache SSE first-delta 8192 plus 4096 per subsequent delta bounded to first 100 native chunks after origin run 49015130043 observed 11ms delta-before-done. PHP master cfd0be615b15aafbaa2fa71bd2f629b86c934e27, Astro 9b6a8538c108c1d7876cc3db59d0385b6a4e2f14. NO_DEPLOY.
-2026-12-13 PSE latest public news price isolation + chronological WordPress list + locale / URL regression. PHP_SHA=fda31e3da3567aeedddf07c913a17616e2e42a6b; NO_DEPLOY; NO_CMS_WRITE.
+PSE public Agent ESC-style animated stage loading source QA
+2026-12-13
+Astro master SHA: 7cff9059947197df3ab035668f9d93d403640519
+PHP master: fda31e3da3567aeedddf07c913a17616e2e42a6b
+Run focused Vitest edge, stream, launcher, parity and TypeScript parse checks.
+NO DEPLOY; NO CMS WRITES.
