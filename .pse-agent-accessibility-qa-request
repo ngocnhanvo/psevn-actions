@@ -5,3 +5,4 @@ No WordPress content writes. No deployment.
 2026-12-13 identify specific incomplete axe-core checks for desktop and mobile, read-only PSE browser QA, no CMS writes.
 2026-12-13 follow-up: collect axe incomplete check IDs/check metadata only for source remediation; NO_CMS_WRITE, NO_DEPLOY.
 2026-12-13 mobile color-contrast incomplete independent visibility scroller diagnostic (read only), check if fully visible first bot reply eliminates overlap, no deploy.
+2026-12-13 post-release accessibility acceptance: Astro build request run 49006985826, require actual production role group/aria-label and axe aria-prohibited-attr cleared desktop/mobile; no CMS writes, no deploy.
