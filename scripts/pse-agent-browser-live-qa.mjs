@@ -193,8 +193,99 @@ try {
   check(await mobile.isHidden(), "KEYBOARD_ESCAPE");
   check(errors.length === 0, "NO_PAGE_ERRORS");
   check(secureCookie, "SECURE_COOKIE");
-  console.log("PSE_AGENT_BROWSER_QA=PASS desktop_mobile_global_history_clear");
+
+  // Exercise IME guards in real Chromium without submitting a second backend
+  // question. Intercept requestSubmit only for this synchronous keyboard probe.
+  const imeSubmissionCount = await mobile.evaluate(dialog => {
+    const form = dialog.querySelector("form");
+    const textarea = dialog.querySelector("textarea");
+    const original = form.requestSubmit;
+    let sent = 0;
+    form.requestSubmit = () => { sent += 1; };
+    try {
+      textarea.dispatchEvent(new KeyboardEvent("keydown", {
+        key: "Enter", isComposing: true, bubbles: true, cancelable: true
+      }));
+      textarea.dispatchEvent(new KeyboardEvent("keydown", {
+        key: "Enter", shiftKey: true, bubbles: true, cancelable: true
+      }));
+      return sent;
+    } finally {
+      form.requestSubmit = original;
+    }
+  });
+  check(imeSubmissionCount === 0, "CHROME_IME_COMPOSITION_GUARD");
+  console.log("PSE_AGENT_BROWSER_MAIN_SESSION=PASS");
   await context.close();
+
+  // Isolated synthetic browser session: route mocks are restricted to this
+  // context; no fake content is written into PSE WordPress or public history.
+  const isolated = await browser.newContext({ viewport: { width: 1150, height: 780 } });
+  try {
+    const probe = await isolated.newPage();
+    const hostile = '<img src=x onerror=alert(1)> [unsafe](javascript:alert(1)) [PSE](https://pse.vn/) **An toàn**';
+    const rows = Array.from({ length: 26 }, (_, index) => ({
+      sender: index % 2 ? "bot" : "user",
+      message: index === 1 ? hostile : "Nội dung kiểm thử hội thoại " + index,
+    }));
+    await probe.route("**/api/agent/history", route => route.fulfill({
+      status: 200, contentType: "application/json", body: JSON.stringify(rows),
+    }));
+    const mockChat = [];
+    await probe.route("**/api/agent/chat-stream", async route => {
+      mockChat.push(route.request().method());
+      await new Promise(resolve => setTimeout(resolve, 850));
+      await route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body: 'event: status\\ndata: {"text":"Đang tra cứu"}\\n\\nevent: done\\ndata: {"reply":"Câu trả lời kiểm thử"}\\n\\n',
+      });
+    });
+    const syntheticHome = await probe.goto(base + "/", {waitUntil:"domcontentloaded",timeout:60000});
+    check(syntheticHome?.status() === 200, "ISOLATED_PROBE_HOME");
+    await probe.locator("#pse-agent-open").click();
+    const syntheticPanel = probe.locator("#pse-agent-dialog");
+    const firstBot = syntheticPanel.locator(".pse-agent-bot").first();
+    await firstBot.waitFor({ state: "visible", timeout: 15000 });
+    const botContent = await firstBot.textContent();
+    const safeUrls = await firstBot.locator("a").evaluateAll(links => links.map(link => link.href));
+    check(Boolean(botContent?.includes("<img src=x onerror=alert(1)>") &&
+      safeUrls.length === 1 && safeUrls[0] === "https://pse.vn/" &&
+      (await firstBot.locator("img,script,iframe").count()) === 0 &&
+      (await firstBot.locator("strong").count()) === 1), "HOSTILE_MARKDOWN_SAFE_DOM");
+
+    const scroller = syntheticPanel.locator(".pse-agent-messages");
+    const scrollable = await scroller.evaluate(node => node.scrollHeight > node.clientHeight + 100);
+    check(scrollable, "SCROLL_PROBE_FIXTURE");
+    const syntheticInput = syntheticPanel.locator("textarea");
+    const minHeight = await syntheticInput.evaluate(node => node.getBoundingClientRect().height);
+    await syntheticInput.fill("Dòng 1\\nDòng 2\\nDòng 3\\nDòng 4\\nDòng 5");
+    const expandedHeight = await syntheticInput.evaluate(node => node.getBoundingClientRect().height);
+    check(expandedHeight > minHeight && expandedHeight <= 114, "CHROME_TEXTAREA_AUTOGROW");
+
+    const delayedRequest = probe.waitForRequest(req =>
+      new URL(req.url()).pathname === "/api/agent/chat-stream", {timeout:15000});
+    await syntheticInput.fill("Câu hỏi thử cuộn");
+    await syntheticInput.press("Enter");
+    await delayedRequest;
+    await scroller.evaluate(node => {
+      node.scrollTop = 0;
+      node.dispatchEvent(new WheelEvent("wheel", {deltaY:-140,bubbles:true}));
+    });
+    await syntheticPanel.locator(".pse-agent-bot").last().filter({
+      hasText: "Câu trả lời kiểm thử",
+    }).waitFor({state:"visible",timeout:15000});
+    const finalTop = await scroller.evaluate(node => node.scrollTop);
+    check(finalTop === 0 && mockChat.length === 1 && mockChat[0] === "POST",
+      "READER_SCROLL_NO_SNAP_ON_FINAL");
+    check(await syntheticPanel.getAttribute("role") === "dialog" &&
+      await syntheticPanel.locator('[role="log"]').count() === 1 &&
+      await syntheticPanel.locator('textarea[aria-label]').count() === 1,
+      "BASIC_AGENT_ACCESSIBLE_SEMANTICS");
+  } finally {
+    await isolated.close();
+  }
+  console.log("PSE_AGENT_BROWSER_QA=PASS desktop_mobile_global_history_clear_and_isolated_edge_probes");
 } finally {
   await browser.close();
 }
