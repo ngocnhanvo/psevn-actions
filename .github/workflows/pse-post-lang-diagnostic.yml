@@ -19,3 +19,4 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: 22}
       - run: node --check scripts/pse-post-lang-diagnostic.mjs && node scripts/pse-post-lang-diagnostic.mjs
+      - run: node --check scripts/pse-shareholder-source-diagnostic.mjs && node scripts/pse-shareholder-source-diagnostic.mjs
