@@ -1,0 +1,6 @@
+{
+  "site": "pse.vn",
+  "operation": "import-and-activate-legacy",
+  "source_repo": "ngocnhanvo/psevn-php",
+  "php_sha": "0bcf0ee750eb4f95c9139d07ccccf8ee5b7cc074"
+}
