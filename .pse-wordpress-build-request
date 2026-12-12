@@ -1,15 +1,13 @@
-2026-12-13 PSE approved public Agent viewport edge fix release request
+2026-12-13 PSE public Agent accessibility role correction production build
 SOURCE_REPO=ngocnhanvo/psevn-astro
 SOURCE_BRANCH=master
-SOURCE_SHA=99d2f73a18fc03297082b21a2993eadb105f714f
-SOURCE_CI_RUN=49002410106
-SOURCE_CI_ATTEMPT=2
-SOURCE_CI_RESULT=6_suites_28_tests_PASS_and_4_typescript_parse_PASS
-CHANGE_SCOPE=public_agent_chatbox_desktop_viewport_resize_clamp_and_mobile_geometry_reset
-BACKEND_CHANGE=none
+SOURCE_SHA=310e747a542178fb553e4e73309c45a1877ecc6d
+SOURCE_CI_RUN=49006650458
+SOURCE_CI_RESULT=6_suites_29_tests_PASS_4_TypeScript_parse_PASS
+CHANGE_SCOPE=public_agent_accessible_suggested_questions
+BACKEND_CHANGE=TablePress_citation_PHP_already_deployed_run_49006808730
 BUILD_VIA=existing-WordPress-Build-Website-to-VPS-worker
 OWNER_REQUESTED_CODE_MODE=auto-build
 NO_PARALLEL_BUILD=1
-ONE_TIME_BUILD_EXCEPTION=source-only sitewide Agent UI fix; WordPress pending count 0
+ONE_TIME_BUILD_EXCEPTION=source-only accessibility correction
 OWNER_AUTHORIZATION=continue existing PSE Agent task under auto-build
-PRIOR_NORMAL_REQUEST_RUN=49002660925
