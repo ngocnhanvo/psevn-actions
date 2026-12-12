@@ -1,0 +1,1 @@
+Test PSE admin model management, encrypted vault, independent planner/synthesis ordering and legacy fallback. PHP HEAD 630312654ba2fccb11f89a9d9402943156fbe2e0. No model calls, no deploy.
