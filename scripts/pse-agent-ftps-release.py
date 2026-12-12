@@ -178,7 +178,7 @@ for line in os.environ.get("ENV_FILE", "").splitlines():
         wp_origins.append(line.split("=", 1)[1].strip().strip("\"'"))
 assert len(wp_origins) == 1, "Expected exactly one WordPress origin"
 wp = urlsplit(wp_origins[0])
-assert (wp.scheme == "https" and wp.hostname == "admin-pse.webnvn.com"
+assert (wp.scheme == "https" and wp.hostname in ("admin-pse.webnvn.com", "admin.pse.vn")
         and wp.port in (None, 443) and wp.path in ("", "/")
         and not wp.query and not wp.fragment and not wp.username and not wp.password), "Unexpected PSE production target"
 root = f"/domains/{wp.hostname}/public_html"
