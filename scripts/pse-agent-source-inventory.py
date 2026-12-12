@@ -80,11 +80,46 @@ for typ in ("pages","posts"):
         if st!=200 or not isinstance(rows,list):break
         for row in rows:
             html=(row.get("content") or {}).get("rendered","")
-            ids=set(re.findall(r'(?:id=["\x27]tablepress-|\[table\s+id=["\x27]?)([a-zA-Z0-9_-]+)',html,re.I))
+            ids=set(re.findall(r'<table\b[^>]*\bid=["\x27]tablepress-([a-zA-Z0-9_-]+)',html,re.I))
             if ids:
                 placements.append({"type":typ,"id":row.get("id"),"slug":row.get("slug"),
                     "table_ids":sorted(ids),"page_link":row.get("link","")[:180]})
         if len(rows)<100:break
 print("PSE_TABLEPRESS_PUBLIC_PLACEMENT_COUNT="+str(len(placements)))
 print("PSE_TABLEPRESS_PUBLIC_PLACEMENTS="+json.dumps(placements[:80],ensure_ascii=False))
+
+# A WordPress admin permalink is NOT a public frontend citation. Verify both
+# the exact public page and that its HTML actually carries the same table ID.
+client=urlsplit(env.get("WC_URL_CLIENT",""))
+verified=[]
+unverified=[]
+if client.scheme=="https" and client.hostname in ("pse.vn","www.pse.vn"):
+    frontend=client.scheme+"://"+client.netloc
+    for placement in placements:
+        raw_path=urlsplit(placement["page_link"]).path or "/"
+        path="/" if placement["slug"]=="trang-chu" else raw_path
+        candidate=frontend+path
+        observed=[]
+        status=0
+        try:
+            req=Request(candidate,headers={"Accept":"text/html","User-Agent":"PSE-TablePress-ReadOnly-Audit/1.0"})
+            with urlopen(req,timeout=18) as response:
+                status=response.status
+                if urlsplit(response.url).hostname not in ("pse.vn","www.pse.vn"):
+                    raise ValueError("Unexpected redirect")
+                html=response.read(3000000).decode("utf8","replace")
+                observed=sorted(set(re.findall(r'<table\b[^>]*\bid=["\x27]tablepress-([a-zA-Z0-9_-]+)',html,re.I)))
+        except (HTTPError,ValueError,TimeoutError,OSError) as e:
+            if isinstance(e,HTTPError):status=e.code
+        matching=sorted(set(placement["table_ids"]) & set(observed))
+        result={"page_id":placement["id"],"url":candidate,"http":status,
+                "candidate_table_ids":placement["table_ids"],
+                "matched_table_ids":matching}
+        (verified if matching and status==200 else unverified).append(result)
+else:
+    print("PSE_TABLEPRESS_PUBLIC_FRONTEND_AUDIT=SKIPPED invalid or absent WC_URL_CLIENT")
+print("PSE_TABLEPRESS_FRONTEND_VERIFIED="+json.dumps(verified,ensure_ascii=False))
+print("PSE_TABLEPRESS_FRONTEND_UNVERIFIED="+json.dumps(unverified,ensure_ascii=False))
+print("PSE_TABLEPRESS_VERIFIED_PAGE_COUNT="+str(len(verified)))
+
 print("PSE_TABLEPRESS_PUBLIC_AUDIT_END")
