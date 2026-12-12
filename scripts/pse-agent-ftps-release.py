@@ -32,6 +32,7 @@ parser.add_argument("--rag-only", action="store_true", help="Publish only PSE lo
 parser.add_argument("--tablepress-chunker-only", action="store_true", help="Publish only PSE KnowledgeChunker.php with FTPS rollback")
 parser.add_argument("--tablepress-citations-only", action="store_true", help="Release only PSE TablePress citation resolver and KnowledgeSearchSkill")
 parser.add_argument("--knowledge-audit-only", action="store_true", help="Publish only PSE admin read-only knowledge audit diagnostic")
+parser.add_argument("--native-stream-only", action="store_true", help="Publish only PSE six-file native model streaming WordPress route")
 args = parser.parse_args()
 
 source = Path("source-php")
@@ -133,8 +134,19 @@ def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
 
 
 assert len(files) == 6 and len(files) == len(set(files))
-assert sum((args.security_only, args.tenant_fix_only, args.full_source_fix_only, args.contact_source_only, args.company_history_only, args.llm_diagnostics_only, args.rag_only, args.tablepress_chunker_only, args.tablepress_citations_only, args.knowledge_audit_only)) <= 1
-if args.knowledge_audit_only:
+assert sum((args.security_only, args.tenant_fix_only, args.full_source_fix_only, args.contact_source_only, args.company_history_only, args.llm_diagnostics_only, args.rag_only, args.tablepress_chunker_only, args.tablepress_citations_only, args.knowledge_audit_only, args.native_stream_only)) <= 1
+if args.native_stream_only:
+    # Dependency order: model decoders/transports/planner first, Agent next,
+    # bootstrapping REST stream route last; no WordPress schema or CMS edits.
+    files = [
+        Path("wp-content/mu-plugins/esc-agent/src/Core/ProviderSseDecoder.php"),
+        Path("wp-content/mu-plugins/esc-agent/src/Core/ProviderSseTransport.php"),
+        Path("wp-content/mu-plugins/esc-agent/src/Core/TelemetryPlanner.php"),
+        Path("wp-content/mu-plugins/esc-agent/src/Core/KnowledgeAwarePlanner.php"),
+        Path("wp-content/mu-plugins/esc-agent/src/Core/Agent.php"),
+        Path("wp-content/mu-plugins/esc-agent.php"),
+    ]
+elif args.knowledge_audit_only:
     files = [Path("wp-content/mu-plugins/pse-agent-knowledge-audit.php")]
 elif args.tablepress_citations_only:
     files = [
@@ -188,6 +200,10 @@ new_rag_files = {
     Path("wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php"),
     Path("wp-content/mu-plugins/pse-agent-rag.php"),
 } if args.rag_only else (
+    {
+        Path("wp-content/mu-plugins/esc-agent/src/Core/ProviderSseDecoder.php"),
+        Path("wp-content/mu-plugins/esc-agent/src/Core/ProviderSseTransport.php"),
+    } if args.native_stream_only else
     {Path("wp-content/mu-plugins/esc-agent/src/Knowledge/KnowledgeCitationResolver.php")}
     if args.tablepress_citations_only else
     ({Path("wp-content/mu-plugins/pse-agent-knowledge-audit.php")}
