@@ -29,6 +29,7 @@ parser.add_argument("--contact-source-only", action="store_true", help="Release 
 parser.add_argument("--company-history-only", action="store_true", help="Release only verified PSE CompanySkill history ESC Table fix")
 parser.add_argument("--llm-diagnostics-only", action="store_true", help="Publish only two reviewed LLM diagnostic PHP files")
 parser.add_argument("--rag-only", action="store_true", help="Publish only PSE local RAG PHP files")
+parser.add_argument("--tablepress-chunker-only", action="store_true", help="Publish only PSE KnowledgeChunker.php with FTPS rollback")
 args = parser.parse_args()
 
 source = Path("source-php")
@@ -109,8 +110,10 @@ def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
 
 
 assert len(files) == 6 and len(files) == len(set(files))
-assert sum((args.security_only, args.tenant_fix_only, args.full_source_fix_only, args.contact_source_only, args.company_history_only, args.llm_diagnostics_only, args.rag_only)) <= 1
-if args.rag_only:
+assert sum((args.security_only, args.tenant_fix_only, args.full_source_fix_only, args.contact_source_only, args.company_history_only, args.llm_diagnostics_only, args.rag_only, args.tablepress_chunker_only)) <= 1
+if args.tablepress_chunker_only:
+    files = [Path("wp-content/mu-plugins/esc-agent/src/Knowledge/KnowledgeChunker.php")]
+elif args.rag_only:
     files = [
         Path("wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php"),
         Path("wp-content/mu-plugins/esc-agent/src/Core/Agent.php"),
