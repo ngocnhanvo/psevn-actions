@@ -286,7 +286,7 @@ try {
       .filter(node => (node.textContent || "").trim().toLocaleLowerCase("vi-VN") === "xem chi tiết")
       .map(node => new URL(node.href, location.href).pathname)
     );
-    const normalizePostPath = value => value.replace(/\\/+$/, "") || "/";
+    const normalizePostPath = value => value.length > 1 && value.endsWith("/") ? value.slice(0, -1) : value;
     const expectedFirstSix = archiveUrls.slice(0, 6).map(normalizePostPath);
     const actualFirstSix = articleUrls.slice(0, 6).map(normalizePostPath);
     check(expectedFirstSix.length === 6 &&
