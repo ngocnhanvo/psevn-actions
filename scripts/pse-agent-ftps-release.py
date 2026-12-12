@@ -191,6 +191,8 @@ elif args.managed_llm_only:
         Path("wp-content/mu-plugins/pse-ai-key-vault.php"),
         Path("wp-content/mu-plugins/pse-ai-llm-manager.php"),
         Path("wp-content/mu-plugins/esc-agent/src/Core/LlmProviderConfig.php"),
+        Path("wp-content/mu-plugins/esc-agent/src/Core/OpenAICompatibleProviderClient.php"),
+        Path("wp-content/mu-plugins/esc-agent/src/Core/ProviderSseTransport.php"),
     ]
 elif args.llm_diagnostics_only:
     files = [
