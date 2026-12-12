@@ -72,6 +72,17 @@ assert all(re.fullmatch(r"[0-9a-f]{40}", digest) for digest in audited_live_blob
 
 
 def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
+    # Exact one-time audited upgrade of PSE's local RAG module: only the
+    # verified production BM25 baseline may be replaced by this reviewed blob.
+    # The 85% similarity rule remains unchanged for every other revision/file.
+    if args.rag_only and str(rel) == "wp-content/mu-plugins/pse-agent-rag.php":
+        def git_blob(raw: bytes) -> str:
+            canonical = raw.replace(b"\r\n", b"\n")
+            return hashlib.sha1(b"blob " + str(len(canonical)).encode("ascii") + bytes([0]) + canonical).hexdigest()
+        return (
+            git_blob(live) == "bff47b6252abc9d9f30a15816e1c803786bd247b"
+            and git_blob(candidate) == "a2fe2f647ee541ab0b79575013048ab279359d46"
+        )
     # One-time exact-baseline exception for PSE's administrator-only diagnostic,
     # deployed by run 49007496048; do not weaken general drift similarity guards.
     if args.knowledge_audit_only and str(rel) == "wp-content/mu-plugins/pse-agent-knowledge-audit.php":
