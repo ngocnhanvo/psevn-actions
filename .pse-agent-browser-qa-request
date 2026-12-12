@@ -61,3 +61,4 @@ CHROME_TEST=INVESTOR_REAL_CATEGORY_RESULT + INVESTOR_ARTICLE_LINKS_AND_ARCHIVE +
 NO_CMS_CONTENT_WRITE=true
 NO_ASTRO_BUILD=true
 2026-12-13 INVESTOR_LATEST_SIX_ARCHIVE_PARITY=required; compare real PSE Agent reply against first six archive URLs in exact order; QA_SCRIPT_COMMIT=bbbece0de8155ec834785571bdc10daf8d9eb16f; READ_ONLY=true; NO_DEPLOY=true; NO_CMS_WRITE=true
+2026-12-13 Investor archive parity diagnostic rerun after strict QA failure 49024000526; print public archive/Agent first six permalink paths; QA_SCRIPT_SHA=1a7c2136de5080b6d6a4d15e4d621fe009ce47f7; no CMS write or deploy.
