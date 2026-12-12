@@ -1,0 +1,8 @@
+{
+  "project": "pse.vn",
+  "repo": "ngocnhanvo/psevn-php",
+  "branch": "master",
+  "scope": "tablepress-chunker-only",
+  "php_sha": "e8732934f22bae4afd7ea1e3a2d07f9156b59cef",
+  "reason": "fix empty TablePress [] becoming bogus indexed evidence; source regression PASS run 49003864951"
+}
