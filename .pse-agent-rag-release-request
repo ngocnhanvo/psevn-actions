@@ -5,5 +5,5 @@
   "php_sha": "bb23347a226625fad3de12c585671d05eec8d785",
   "scope": "rag-only",
   "objective": "Deploy lightweight ESC-parity BM25 conversational RAG, no semantic vectors, no external service, no Astro build.",
-  "release_note": "Exact one-time baseline guard for local PSE RAG; generic remote drift safety stays active."
+  "release_note": "Confirm 3/3 deployed file hashes and protected history route with both verified PSE WordPress hostnames. No write if already identical."
 }
