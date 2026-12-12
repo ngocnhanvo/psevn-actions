@@ -115,4 +115,8 @@ jobs:
           echo "PSE_PHP_TESTED_SHA=$(git -C php rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
           php -l php/wp-content/mu-plugins/esc-agent/tests/pse-tablepress-provenance.php
           php php/wp-content/mu-plugins/esc-agent/tests/pse-tablepress-provenance.php
-          echo 'PSE_TABLEPRESS_SOURCE_REGRESSION=PASS; NO_DEPLOY=PASS' >> "$GITHUB_STEP_SUMMARY"
+          php -l php/wp-content/mu-plugins/esc-agent/src/Knowledge/KnowledgeCitationResolver.php
+          php -l php/wp-content/mu-plugins/esc-agent/src/Skills/KnowledgeSearchSkill.php
+          php -l php/wp-content/mu-plugins/esc-agent/tests/pse-tablepress-citation.php
+          php php/wp-content/mu-plugins/esc-agent/tests/pse-tablepress-citation.php
+          echo 'PSE_TABLEPRESS_SOURCE_AND_CITATION_REGRESSION=PASS; NO_DEPLOY=PASS' >> "$GITHUB_STEP_SUMMARY"
