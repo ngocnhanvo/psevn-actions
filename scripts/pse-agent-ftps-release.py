@@ -71,6 +71,27 @@ assert all(re.fullmatch(r"[0-9a-f]{40}", digest) for digest in audited_live_blob
 
 
 def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
+    # One-time exact-baseline exception for PSE's administrator-only diagnostic,
+    # deployed by run 49007496048; do not weaken general drift similarity guards.
+    if args.knowledge_audit_only and str(rel) == "wp-content/mu-plugins/pse-agent-knowledge-audit.php":
+        canonical = live.replace(b"\r\n", b"\n")
+        git_blob = hashlib.sha1(
+            b"blob " + str(len(canonical)).encode("ascii") + bytes([0]) + canonical
+        ).hexdigest()
+        if git_blob != "2030577804d7bdb0fe2dc78b815f82b0ba3b86cd":
+            return False
+        text = candidate.decode("utf-8", errors="strict")
+        return (
+            "current_user_can('manage_options')" in text
+            and "add_submenu_page(null" in text
+            and "get_option('tablepress_tables'" in text
+            and "table_post" in text
+            and "SELECT source_id" in text
+            and all(s not in text for s in (
+                "->insert(", "->update(", "->delete(", "->query(",
+                "update_option(", "delete_option(", "rebuildAll(",
+            ))
+        )
     expected = audited_live_blobs.get(str(rel))
     if expected is None:
         return False
