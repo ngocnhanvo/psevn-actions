@@ -1,1 +1,1 @@
-PSE production model manager read-only acceptance after final seven-file verified release #49031117013. Expect accessible protected page, import available for configured legacy pool, no secrets exposed. No writes or LLM calls.
+PSE managed LLM production read-only readback after authenticated encrypted legacy import run #49031474209: expect active true, two nonempty priority queues, model profiles with masked keys, no CMS/model calls.
