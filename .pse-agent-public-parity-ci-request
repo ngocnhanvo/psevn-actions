@@ -5,3 +5,4 @@ Test: PSE TablePress published source provenance
 No production deploy, no CMS writes.
 2026-12-13 PSE Astro accessible suggestion group role source SHA 310e747a542178fb553e4e73309c45a1877ecc6d; verify regression, no deploy.
 2026-12-13 PSE PHP read-only index diagnostics correct TablePress canonical ID -> post ID mapping, SSE decoder-only protocol CI; PHP_HEAD=b346045dc5d0648a631098059f8dbd0d60d4006d NO_DEPLOY NO_CMS_WRITE.
+2026-12-13 verify canonical TablePress option table_post source-ID to public Page citation mapping; PHP source HEAD 6a4488d1187d519cd69674e6085402e8dd5efe8b; no deploy. Auth read-only audit run 49008337806 discovered 11 missing sources with 70 recoverable chunks.
