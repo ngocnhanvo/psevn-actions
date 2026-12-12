@@ -1,0 +1,23 @@
+{
+  "project": "pse.vn",
+  "scope": "11_PUBLISHED_70_CHUNKS_20261213",
+  "php_sha": "8dae39bfe9338b33c3dd31b7065196cdad08efec",
+  "source_ci_run": 49008638376,
+  "staging_ftps_run": 49008774297,
+  "expected_post_ids": [
+    76956,
+    76962,
+    80912,
+    80922,
+    80926,
+    81818,
+    82019,
+    82022,
+    82030,
+    82033,
+    82054
+  ],
+  "expected_missing_chunks": 70,
+  "write_scope": "esc_agent_knowledge tablepress sources only",
+  "cleanup_required": true
+}
