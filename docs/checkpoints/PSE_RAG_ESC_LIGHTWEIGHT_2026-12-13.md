@@ -24,9 +24,10 @@ Owner requested improved public PSE RAG based on the existing ESC local RAG, **w
 
 ## Browser QA
 
-- Real production independent desktop/mobile/news/shareholder QA run https://github.com/ngocnhanvo/psevn-actions/actions/runs/49027860760 — IN_PROGRESS at checkpoint creation.
-- Await run completion and inspect log markers. If it fails, isolate failures before declaring full acceptance.
-- Update PSE Astro `docs/pse-agent-harness/FEATURE_MATRIX.md` with PUB-022 and prepend `checkpoints/CURRENT.md` after browser outcome.
+- Real production independent QA #49027860760 — **PARTIAL** (overall failure): shareholder archive and Agent's exact 6 URL/ordering PASS; latest PSE news dated links/no product price PASS; desktop chat first answer `công ty làm về gì` timed out waiting for rendered bot text at 35s despite HTTP 200 SSE.
+- One guarded rerun #49028109935 — **FAIL** at the latest-news step: independent shareholder six-link parity again PASS, but the news response did not render within the 75s wait. Earlier production news pass is recorded in #49027860760. Since failures hit two different conversational turns without an error trace, do not attribute them to BM25 or assert provider outage; analyze model/SSE server latency before further live claims.
+- The code/path-specific tests above are PASS and the 3/3 hash-verified PHP release is DONE. **Full chatbox browser regression is not yet PASS**, status LIVE_PARTIAL.
+- No further repeated model/LLM calls in this audit; next independent action: inspect server-side request telemetry/SSE error/end-status for both timed-out turns without exposing user text/secrets, then reproduce only after root-cause evidence. Keep live news/shareholder chronological guards.
 
 ## Cost and limitations
 
