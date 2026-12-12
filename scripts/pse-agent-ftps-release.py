@@ -31,7 +31,6 @@ parser.add_argument("--llm-diagnostics-only", action="store_true", help="Publish
 parser.add_argument("--rag-only", action="store_true", help="Publish only PSE local RAG PHP files")
 parser.add_argument("--tablepress-chunker-only", action="store_true", help="Publish only PSE KnowledgeChunker.php with FTPS rollback")
 parser.add_argument("--tablepress-citations-only", action="store_true", help="Release only PSE TablePress citation resolver and KnowledgeSearchSkill")
-parser.add_argument("--tablepress-repair-only", action="store_true", help="Deploy PSE one-time scoped TablePress index recovery action")
 parser.add_argument("--knowledge-audit-only", action="store_true", help="Publish only PSE admin read-only knowledge audit diagnostic")
 args = parser.parse_args()
 
@@ -134,10 +133,8 @@ def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
 
 
 assert len(files) == 6 and len(files) == len(set(files))
-assert sum((args.security_only, args.tenant_fix_only, args.full_source_fix_only, args.contact_source_only, args.company_history_only, args.llm_diagnostics_only, args.rag_only, args.tablepress_chunker_only, args.tablepress_citations_only, args.knowledge_audit_only, args.tablepress_repair_only)) <= 1
-if args.tablepress_repair_only:
-    files = [Path("wp-content/mu-plugins/pse-agent-tablepress-repair-once.php")]
-elif args.knowledge_audit_only:
+assert sum((args.security_only, args.tenant_fix_only, args.full_source_fix_only, args.contact_source_only, args.company_history_only, args.llm_diagnostics_only, args.rag_only, args.tablepress_chunker_only, args.tablepress_citations_only, args.knowledge_audit_only)) <= 1
+if args.knowledge_audit_only:
     files = [Path("wp-content/mu-plugins/pse-agent-knowledge-audit.php")]
 elif args.tablepress_citations_only:
     files = [
@@ -194,9 +191,7 @@ new_rag_files = {
     {Path("wp-content/mu-plugins/esc-agent/src/Knowledge/KnowledgeCitationResolver.php")}
     if args.tablepress_citations_only else
     ({Path("wp-content/mu-plugins/pse-agent-knowledge-audit.php")}
-     if args.knowledge_audit_only else
-     ({Path("wp-content/mu-plugins/pse-agent-tablepress-repair-once.php")}
-      if args.tablepress_repair_only else set()))
+     if args.knowledge_audit_only else set())
 )
 assert all((source / p).is_file() and (source / p).stat().st_size > 0 for p in files)
 
