@@ -3,3 +3,4 @@ Astro ref: master
 PHP ref: master
 Test: PSE TablePress published source provenance
 No production deploy, no CMS writes.
+2026-12-13 PSE Astro accessible suggestion group role source SHA 310e747a542178fb553e4e73309c45a1877ecc6d; verify regression, no deploy.
