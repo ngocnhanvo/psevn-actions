@@ -139,6 +139,16 @@ try {
     const resized = await panel.boundingBox();
     check(Boolean(resized && resized.width > beforeResize.width + 10), "DESKTOP_RESIZE");
   }
+  // Regression: a chat moved/resized at a large desktop width must remain
+  // entirely reachable after a narrower browser window or device rotation.
+  await page.setViewportSize({ width: 700, height: 560 });
+  await page.waitForTimeout(100);
+  const narrowed = await panel.boundingBox();
+  check(Boolean(narrowed && narrowed.x >= 7 && narrowed.y >= 7 &&
+    narrowed.x + narrowed.width <= 693 &&
+    narrowed.y + narrowed.height <= 553), "DESKTOP_VIEWPORT_RESIZE_CLAMP");
+  await page.setViewportSize({ width: 1366, height: 900 });
+
   const countBefore = await panel.locator(".pse-agent-user").count();
   check(countBefore === 1, "USER_TURN_RENDERED");
   await page.goto(base + "/tin-tuc-su-kien", { waitUntil: "domcontentloaded", timeout: 60000 });
