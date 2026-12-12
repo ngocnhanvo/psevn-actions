@@ -34,6 +34,9 @@ jobs:
           php php/wp-content/mu-plugins/esc-agent/tests/pse-managed-llm-legacy-constants.php
           php -l php/wp-content/mu-plugins/esc-agent/src/Core/OpenAICompatibleProviderClient.php
           php -l php/wp-content/mu-plugins/esc-agent/src/Core/ProviderSseTransport.php
+          php -l php/wp-content/mu-plugins/esc-agent/src/Core/LlmTelemetry.php
+          php -l php/wp-content/mu-plugins/esc-agent/src/Core/ProviderSseDecoder.php
+          php php/wp-content/mu-plugins/esc-agent/tests/pse-provider-sse-decoder.php
           php php/wp-content/mu-plugins/esc-agent/tests/llm-provider-clients.php
           php php/wp-content/mu-plugins/esc-agent/tests/pse-provider-sse-transport.php
           php php/wp-content/mu-plugins/esc-agent/tests/llm-provider-config.php
