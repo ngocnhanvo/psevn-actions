@@ -3,7 +3,8 @@
   "repo": "ngocnhanvo/psevn-php",
   "branch": "master",
   "scope": "tablepress-repair-only",
-  "php_sha": "8dae39bfe9338b33c3dd31b7065196cdad08efec",
-  "source_ci_run": 49008638376,
-  "reason": "Owner-requested restore of 11 missing published TablePress sources, authorized capability+CSRF and exact ID+expected counts. Stage only one temporary WP admin action, zero CMS data writes in FTPS step."
+  "php_sha": "d7da2e20677d1269ee36ed7e49a8130d344ba888",
+  "source_ci_run": 49009174800,
+  "reason": "Owner-requested restore of 11 missing published TablePress sources, authorized capability+CSRF and exact ID+expected counts. Stage only one temporary WP admin action, zero CMS data writes in FTPS step.",
+  "retry_reason": "Read-only admin diagnosis: WordPress option tablepress_tables returned JSON text; previous plugin expected a PHP array and displayed no form. Updated source decodes JSON as audited. Prior recoveries 49008864299 and 49009026469 stopped before POST. Reupload only the same reviewed one-file admin repair with FTPS rollback and hash readback."
 }
