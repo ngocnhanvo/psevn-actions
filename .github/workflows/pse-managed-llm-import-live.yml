@@ -1,0 +1,36 @@
+name: PSE model config secure legacy import via WordPress Admin
+on:
+  push:
+    branches: [main]
+    paths:
+      - .pse-agent-managed-llm-migrate-request
+permissions:
+  contents: read
+concurrency:
+  group: pse-agent-wordpress-admin-model-migration
+  cancel-in-progress: false
+jobs:
+  migrate:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned browser client
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Import only available PSE legacy model keys into Sodium vault and activate queued models
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/pse-managed-llm-import-legacy-live.mjs
+          node scripts/pse-managed-llm-import-legacy-live.mjs
+          echo 'PSE_LLM_ADMIN_IMPORT=PASS no_LLM_requests=true no_new_service=true'
