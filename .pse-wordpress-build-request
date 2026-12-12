@@ -1,8 +1,12 @@
-2026-12-10 PSE owner request publish Ban Giam Doc addition
-CMS_PAGE_ID=79273
-CMS_UPDATE_RUN=48495337836
-EXPECTED_NEW_PERSON=Hoang Tuan Vinh
-SOURCE_BRANCH=ngocnhanvo/psevn-astro/master
-BUILD_VIA=existing-WordPress-Build-Website
-NO_FORCE=1
+2026-12-12 PSE owner request public Agent ESC UX parity with durable harness
+SOURCE_REPO=ngocnhanvo/psevn-astro
+SOURCE_BRANCH=master
+SOURCE_SHA=4a82e5b78cf19ccb4483d24b8bd06a6bb5165a65
+SOURCE_CI_RUN=49001375428
+SOURCE_CI_TESTED_SHA=8d2e5d44bf40d605c580ad82adcc6493a51dd8b1
+SOURCE_CI_RESULT=5_files_24_tests_PASS
+CHANGE_SCOPE=public_agent_chatbox_ux_and_same_origin_sse_progress
+BACKEND_CHANGE=none
+BUILD_VIA=existing-WordPress-Build-Website-to-VPS-worker
+OWNER_REQUESTED_CODE_MODE=auto-build
 NO_PARALLEL_BUILD=1
