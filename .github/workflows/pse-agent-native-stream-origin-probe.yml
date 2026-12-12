@@ -34,15 +34,15 @@ jobs:
           req=json.loads(Path('.pse-agent-native-stream-origin-probe-request').read_text())
           assert req.get('project')=='pse.vn'
           assert req.get('scope')=='one-authenticated-native-sse-origin-network-timing'
-          assert req.get('php_release_run_id')==49013202846
-          url='https://api.github.com/repos/ngocnhanvo/psevn-actions/actions/runs/49013202846'
+          assert req.get('php_release_run_id')==49014815143
+          url='https://api.github.com/repos/ngocnhanvo/psevn-actions/actions/runs/49014815143'
           http=urllib.request.Request(url,headers={
             'Authorization':'Bearer '+os.environ['GH_TOKEN'],
             'Accept':'application/vnd.github+json'
           })
           with urllib.request.urlopen(http,timeout=25) as res:data=json.load(res)
           assert data.get('conclusion')=='success'
-          assert data.get('head_sha')=='59abe9ef1dd93999df79c40d624d34a8938b5aa1'
+          assert data.get('head_sha')=='705cb70007ba3c3af9a50dca5ee184c96300c29f'
           print('PSE_ORIGIN_SSE_PROBE_SCOPE=PASS; one_qa_chat=true; no_page_or_post_writes=true')
           PY
           node --check scripts/pse-agent-native-stream-origin-probe.mjs
