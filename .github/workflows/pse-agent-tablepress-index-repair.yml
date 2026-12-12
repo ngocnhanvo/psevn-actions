@@ -39,8 +39,8 @@ jobs:
           req=json.loads(Path('.pse-agent-tablepress-index-repair-request').read_text())
           assert req['project']=='pse.vn'
           assert req['scope']=='11_PUBLISHED_70_CHUNKS_20261213'
-          assert req['php_sha']=='8dae39bfe9338b33c3dd31b7065196cdad08efec'
-          assert req['source_ci_run']==49008638376
+          assert req['php_sha']=='d7da2e20677d1269ee36ed7e49a8130d344ba888'
+          assert req['source_ci_run']==49009174800
           staged=req['staging_ftps_run']
           assert isinstance(staged,int) and staged>0
           def read(url,token):
@@ -53,7 +53,7 @@ jobs:
           run=read(f'https://api.github.com/repos/ngocnhanvo/psevn-actions/actions/runs/{staged}',os.environ['${{ github.token }}'])
           assert run.get('conclusion')=='success'
           assert run.get('name')=='PSE TablePress one-time index repair staged FTPS release'
-          source_run=read('https://api.github.com/repos/ngocnhanvo/psevn-actions/actions/runs/49008638376',os.environ['${{ github.token }}'])
+          source_run=read('https://api.github.com/repos/ngocnhanvo/psevn-actions/actions/runs/49009174800',os.environ['${{ github.token }}'])
           assert source_run.get('conclusion')=='success'
           print('PSE_TABLEPRESS_REPAIR_PREFLIGHT=PASS scoped_data_sources=11 expected_chunks=70')
           PY
