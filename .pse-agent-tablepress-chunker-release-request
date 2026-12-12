@@ -4,5 +4,6 @@
   "branch": "master",
   "scope": "tablepress-chunker-only",
   "php_sha": "e8732934f22bae4afd7ea1e3a2d07f9156b59cef",
-  "reason": "fix empty TablePress [] becoming bogus indexed evidence; source regression PASS run 49003864951"
+  "reason": "fix empty TablePress [] becoming bogus indexed evidence; source regression PASS run 49003864951",
+  "retry_reason": "2026-12-13 scoped run 49004013289 refused at pinned legacy WordPress hostname; update allows only old verified or admin.pse.vn and retains exact target checks"
 }
