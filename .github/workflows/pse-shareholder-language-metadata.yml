@@ -1,0 +1,42 @@
+name: PSE shareholder latest-docs WordPress language metadata (GUARDED)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .pse-agent-shareholder-meta-request
+permissions:
+  contents: read
+concurrency:
+  group: pse-shareholder-language-meta
+  cancel-in-progress: false
+jobs:
+  verify-or-repair:
+    if: github.repository == 'ngocnhanvo/psevn-actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Playwright
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Guard post identities, audit metadata or repair only the three missing fields
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/pse-shareholder-lang-metadata-repair.mjs
+          node scripts/pse-shareholder-lang-metadata-repair.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pse-shareholder-language-metadata
+          path: artifacts/pse-shareholder-lang/report.json
+          if-no-files-found: warn
+          retention-days: 14
