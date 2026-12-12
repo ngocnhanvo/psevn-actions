@@ -1,0 +1,3 @@
+PSE RAG lightweight ESC parity regression
+PHP master source commit: 06b4b5808dc44fa575849038c893e18bda25060b
+Scope: BM25 analytical context, conversational fallback, no embedding, no service, no deploy
