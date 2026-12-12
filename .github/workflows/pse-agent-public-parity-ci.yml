@@ -1,0 +1,95 @@
+name: PSE public Agent harness source parity CI (NO DEPLOY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-agent-public-parity-ci.yml
+      - .pse-agent-public-parity-ci-request
+permissions:
+  contents: read
+concurrency:
+  group: pse-public-agent-source-parity
+  cancel-in-progress: false
+jobs:
+  source:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Checkout only PSE Astro production source
+        uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-astro
+          ref: master
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: source
+      - name: Pin and report tested source SHA
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C source branch --show-current)" = master
+          echo "PSE_AGENT_TESTED_SHA=$(git -C source rev-parse HEAD)" >> "$GITHUB_ENV"
+          test -f source/docs/pse-agent-harness/FEATURE_MATRIX.md
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: source/pnpm-lock.yaml
+      - name: Install frozen dependencies
+        working-directory: source
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Execute PSE Agent focused regression and legacy guards
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm exec vitest run \
+            src/lib/pseAgentStream.test.ts \
+            src/astro/components/Tool/PseAgentParity.test.ts \
+            src/astro/components/Tool/PseAgentLauncher.test.ts \
+            src/astro/components/Tool/ContactWidget.agentCompat.test.ts \
+            src/lib/pseAgentSession.test.ts
+      - name: Compile Astro and TypeScript source without production build
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          import ts from 'typescript';
+          const files = [
+            'src/lib/pseAgentStream.ts',
+            'src/lib/pseAgentExperience.ts',
+            'src/astro/components/Tool/pseAgentPanel.ts',
+            'src/pages/api/agent/chat-stream.ts',
+          ];
+          for(const file of files) {
+            const source=readFileSync(file,'utf8');
+            const out=ts.transpileModule(source, {
+              fileName:file,
+              compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext},
+              reportDiagnostics:true,
+            });
+            const errors=(out.diagnostics||[]).filter(x=>x.category===ts.DiagnosticCategory.Error);
+            if(errors.length) {
+              for(const err of errors) console.error(file, ts.flattenDiagnosticMessageText(err.messageText,' '));
+              process.exitCode=1;
+            } else if(!out.outputText) {
+              throw new Error('Empty transpile: '+file);
+            } else console.log('TYPESCRIPT_PARSE_PASS '+file);
+          }
+          NODE
+      - name: Record successful non-production source acceptance
+        if: success()
+        shell: bash
+        run: |
+          echo "PSE_AGENT_SOURCE_SHA=$PSE_AGENT_TESTED_SHA" >> "$GITHUB_STEP_SUMMARY"
+          echo "PSE_AGENT_SOURCE_CI=PASS; NO_BUILD=PASS; NO_FTP=PASS; NO_WORDPRESS_WRITE=PASS" >> "$GITHUB_STEP_SUMMARY"
