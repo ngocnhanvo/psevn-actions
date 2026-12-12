@@ -1,6 +1,4 @@
-PSE public Agent ESC-style animated stage loading source QA
+PSE public Agent three-dot pending stages source CI recheck after escaped newlines fixture fix.
 2026-12-13
-Astro master SHA: 7cff9059947197df3ab035668f9d93d403640519
-PHP master: fda31e3da3567aeedddf07c913a17616e2e42a6b
-Run focused Vitest edge, stream, launcher, parity and TypeScript parse checks.
-NO DEPLOY; NO CMS WRITES.
+Astro master SHA: 62ce383e651c6cc0bb6b09d0ddb56a2a5f3e22f0
+No deploy and no WordPress/CMS writes.
