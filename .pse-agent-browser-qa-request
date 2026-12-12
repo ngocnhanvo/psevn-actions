@@ -32,3 +32,12 @@ QA_SYNTHETIC_READONLY=true
 2026-12-13 full PSE public Agent production regression after native SSE Apache origin flush release 49015358041 and Astro WordPress build request 49015654913; independent true-stream painted QA 49015756842 PASS 57 real deltas; verify desktop/mobile cross-route history, cookies, copy, drag/resizing, single LLM and no content writes.
 2026-12-13 latest published PSE news exact-question independent live QA after PHP FTPS #49019106261 hash readback PASS 6/6, source CI #49018657000 PASS; ensure chronological dates, real link, no price, history once, no CMS edits.
 2026-12-13 retry production browser QA with URL canonicalization fix: first #49019405096 verified date/no-price checks but link assertion expected raw relative URL; frontend intentionally absolutizes safe links. PHP FTP exact hashes and auth security PASS #49019418371, no new deploy.
+
+2026-12-13 PSE Agent inline ESC-style animated dots and stage labels postbuild browser QA
+PRODUCTION_BUILD_REQUEST=49020634883
+PSE_ASTRO_SHA=62ce383e651c6cc0bb6b09d0ddb56a2a5f3e22f0
+SOURCE_CI=49020511163_PASS_34_OF_34
+QA_DESKTOP_THREE_BOUNCING_DOTS=required
+QA_REAL_SSE_STATUS_AND_FINAL=required
+QA_MOBILE_AND_EXISTING_HISTORY=required
+NO_CMS_CONTENT_WRITES=true
