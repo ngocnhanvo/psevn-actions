@@ -65,3 +65,4 @@ NO_ASTRO_BUILD=true
 2026-12-13 independent shareholder-only parity before general browser regression; fixed dependency on prior LLM company synthesis; workflow_sha=0ab836b283a5aaf9e6de8755e35d379f3e07f333; exact live archive first-six paths, read_only=true, no_deploy=true.
 2026-12-13 diagnose public WordPress post dates, categories and metadata via read-only REST before shareholder parity QA; diag_commit=48802350b47b18b12d60ed4c9aac0585330050fe; no_wordpress_writes=true.
 2026-12-13 POST_FIX shareholder language field native WordPress writer PASS run=49025203214 repaired_ids=82508,82480,82558; verify exact first six public archive parity and existing Agent tests; STRICT_READONLY_QA=true.
+2026-12-13 PSE LOCAL_RAG_ESC_PARITY postdeploy regression. PHP_SHA=bb23347a226625fad3de12c585671d05eec8d785; verify news/shareholder chronological guarantees, real PSE chat/history/cookies/desktop/mobile, read-only content and no Astro deploy.
