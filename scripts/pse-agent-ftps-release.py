@@ -29,6 +29,7 @@ parser.add_argument("--contact-source-only", action="store_true", help="Release 
 parser.add_argument("--company-history-only", action="store_true", help="Release only verified PSE CompanySkill history ESC Table fix")
 parser.add_argument("--llm-diagnostics-only", action="store_true", help="Publish only two reviewed LLM diagnostic PHP files")
 parser.add_argument("--rag-only", action="store_true", help="Publish only PSE local RAG PHP files")
+parser.add_argument("--managed-llm-only", action="store_true", help="Publish only PSE encrypted LLM admin manager files")
 parser.add_argument("--tablepress-chunker-only", action="store_true", help="Publish only PSE KnowledgeChunker.php with FTPS rollback")
 parser.add_argument("--tablepress-citations-only", action="store_true", help="Release only PSE TablePress citation resolver and KnowledgeSearchSkill")
 parser.add_argument("--knowledge-audit-only", action="store_true", help="Publish only PSE admin read-only knowledge audit diagnostic")
@@ -156,7 +157,7 @@ def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
 
 
 assert len(files) == 6 and len(files) == len(set(files))
-assert sum((args.security_only, args.tenant_fix_only, args.full_source_fix_only, args.contact_source_only, args.company_history_only, args.llm_diagnostics_only, args.rag_only, args.tablepress_chunker_only, args.tablepress_citations_only, args.knowledge_audit_only, args.native_stream_only)) <= 1
+assert sum((args.security_only, args.tenant_fix_only, args.full_source_fix_only, args.contact_source_only, args.company_history_only, args.llm_diagnostics_only, args.rag_only, args.managed_llm_only, args.tablepress_chunker_only, args.tablepress_citations_only, args.knowledge_audit_only, args.native_stream_only)) <= 1
 if args.native_stream_only:
     # Dependency order: model decoders/transports/planner first, Agent next,
     # bootstrapping REST stream route last; no WordPress schema or CMS edits.
@@ -182,6 +183,14 @@ elif args.rag_only:
         Path("wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php"),
         Path("wp-content/mu-plugins/esc-agent/src/Core/Agent.php"),
         Path("wp-content/mu-plugins/pse-agent-rag.php"),
+    ]
+elif args.managed_llm_only:
+    # New MU plugins are installed before the LlmProviderConfig bridge.
+    # This uses the SAME guarded FTPS / private rollback / hash readback contract.
+    files = [
+        Path("wp-content/mu-plugins/pse-ai-key-vault.php"),
+        Path("wp-content/mu-plugins/pse-ai-llm-manager.php"),
+        Path("wp-content/mu-plugins/esc-agent/src/Core/LlmProviderConfig.php"),
     ]
 elif args.llm_diagnostics_only:
     files = [
@@ -219,6 +228,9 @@ elif args.security_only:
 assert len(files) == len(set(files))
 # Only these two newly introduced modules may be absent from production.
 new_rag_files = {
+    Path("wp-content/mu-plugins/pse-ai-key-vault.php"),
+    Path("wp-content/mu-plugins/pse-ai-llm-manager.php"),
+} if args.managed_llm_only else {
     Path("wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php"),
     Path("wp-content/mu-plugins/pse-agent-rag.php"),
 } if args.rag_only else (
