@@ -5,3 +5,4 @@
 2026-10-29 Planner fail-closed backend contract release. Deploy reviewed psevn-php/master 71fafce4c46e85a6c9b22092b40b450ca6c1533c via guarded Agent-only FTPS. Preserve public sentinel compatibility; no Astro build.
 2026-12-13 release PSE public Agent latest news WordPress published date and product-price isolation, PHP master fda31e3da3567aeedddf07c913a17616e2e42a6b, source CI #49018657000 PASS; guarded existing six-file FTPS only, no Astro build, independent live QA required.
 2026-12-13 guarded FTP retry: CI #49018657000 PASS, one-time KnowledgeSearchSkill exact old/new Git blob lineage pin; prior run #49018847138 FAILED before writes, rollback PASS. PHP fda31e3da3567aeedddf07c913a17616e2e42a6b.
+2026-12-13 post-deploy repeat exact six-file hash check and WordPress auth history smoke after PHP upload #49019106261 (6/6 remote hash PASS); workflow legacy-host smoke updated for admin.pse.vn; no further changes expected.
