@@ -39,6 +39,10 @@ allowed={"request_start","request_end","llm_request","llm_response","llm_failove
          "llm_retry","llm_candidate_skipped","llm_provider_cooldown",
          "planner_failed","synthesis_failed","plan_validated","plan_rejected"}
 counts=collections.Counter()
+# Correlate bounded events in memory, but never print request IDs or message text.
+traces={}
+qa_start=dt.datetime(2026,12,12,21,22,tzinfo=dt.timezone.utc)
+qa_end=dt.datetime(2026,12,12,21,27,tzinfo=dt.timezone.utc)
 errors=collections.Counter()
 request_starts=set()
 request_ends=set()
@@ -90,6 +94,22 @@ try:
                     if kind not in allowed:continue
                     counts[kind]+=1
                     rid=e.get("request_id")
+                    if isinstance(rid,str) and re.fullmatch(r"req_[a-f0-9]{24}",rid):
+                        trace=traces.setdefault(rid,{"start":None,"end":None,"result":None,
+                           "duration_ms":None,"errors":collections.Counter(),
+                           "failovers":0,"retries":0,"llm_requests":0})
+                        if kind=="request_start":trace["start"]=ts.astimezone(dt.timezone.utc)
+                        if kind=="request_end":
+                            trace["end"]=ts.astimezone(dt.timezone.utc)
+                            if e.get("result") in ("success","error"):trace["result"]=e["result"]
+                            if isinstance(e.get("duration_ms"),int) and 0<=e["duration_ms"]<=600000:
+                                trace["duration_ms"]=e["duration_ms"]
+                        if kind=="llm_request":trace["llm_requests"]+=1
+                        if kind=="llm_failover":trace["failovers"]+=1
+                        if kind=="llm_retry":trace["retries"]+=1
+                        if kind=="llm_response" and e.get("error_type") in ("quota_exceeded","rate_limit","timeout","http_5xx"):
+                            trace["errors"][e["error_type"]]+=1
+                    rid=e.get("request_id")
                     if isinstance(rid,str) and len(rid)<80:
                         if kind=="request_start":request_starts.add(rid)
                         if kind=="request_end":request_ends.add(rid)
@@ -104,6 +124,28 @@ try:
     print("PSE_LLM_AUDIT_LAST_3H_STATUSES="+json.dumps(dict(sorted(errors.items())),sort_keys=True))
     print("PSE_LLM_AUDIT_REQUEST_STARTS="+str(len(request_starts))+" ENDS="+str(len(request_ends))+
           " WITHOUT_END="+str(len(request_starts-request_ends)))
+    completed=[t for t in traces.values() if t["duration_ms"] is not None]
+    sorted_ms=sorted(t["duration_ms"] for t in completed)
+    if sorted_ms:
+        n=len(sorted_ms)
+        summary={"n":n,"p50":sorted_ms[(n-1)//2],"p90":sorted_ms[(9*(n-1))//10],
+                 "max":sorted_ms[-1],"over_35s":sum(x>35000 for x in sorted_ms),
+                 "over_75s":sum(x>75000 for x in sorted_ms)}
+        print("PSE_LLM_AUDIT_LATENCY_MS="+json.dumps(summary,sort_keys=True))
+    active_qa=[t for t in traces.values() if (t["start"] and qa_start<=t["start"]<=qa_end)]
+    if active_qa:
+        durations=[t["duration_ms"] for t in active_qa if t["duration_ms"] is not None]
+        qerrors=collections.Counter()
+        for t in active_qa:qerrors.update(t["errors"])
+        print("PSE_LLM_AUDIT_QA_WINDOW_UTC="+json.dumps({
+            "from":"2026-12-12T21:22Z","to":"2026-12-12T21:27Z",
+            "starts":len(active_qa),"end":len(durations),
+            "max_duration_ms":max(durations) if durations else None,
+            "over_35s":sum(x>35000 for x in durations),
+            "over_75s":sum(x>75000 for x in durations),
+            "failovers":sum(t["failovers"] for t in active_qa),
+            "retries":sum(t["retries"] for t in active_qa),
+            "provider_errors":dict(qerrors)},sort_keys=True))
     print("PSE_LLM_AUDIT=READ_ONLY NO_MESSAGE_CONTENT NO_IDENTIFIERS NO_LLM_REQUESTS")
 finally:
     try:ftp.quit()
