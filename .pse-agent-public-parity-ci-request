@@ -13,3 +13,4 @@ No production deploy, no CMS writes.
 2026-12-13 source regression diagnose 49011986041 failover trace on test mock, PHP master 26eb1cfdae19a711366122725ad1100078d70bb2; no deploy.
 2026-12-13 PHP master a5122e3dd0e504756127a26ef93462855b55ff88 test fix native Gemini provider uses :streamGenerateContent?alt=sse rather than OpenAI stream:true. Revalidate WordPress callback and source-only streaming. NO_DEPLOY.
 2026-12-13 full PSE true streaming integration source gate; Astro d8bfdb8778bd50bb3aaedfe14a30fb7b474e7092 and PHP 80a64648dfbe66bf1bf6af332f305d9b345225da; enforce genuine native provider deltas, exactly-once final, failover reset and source-only validation. NO DEPLOY.
+2026-12-13 investigate tenant reset test failure in #49012483642 with safe event kind/length only diagnostic PHP SHA 3186326d880bc96bc2c21b3ce8798a887fcc084b; no deploy.
