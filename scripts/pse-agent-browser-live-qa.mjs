@@ -272,6 +272,30 @@ try {
       articleUrls.every(url => url.startsWith("/") && !url.startsWith("//")) &&
       investorUrls.includes("/tin-tuc-su-kien/thong-tin-co-dong"),
       "INVESTOR_ARTICLE_LINKS_AND_ARCHIVE");
+
+    // Independent production oracle: the public shareholder archive is the
+    // source of truth for the current first page and ordering, not the Agent
+    // reply, a hardcoded 2026 fixture or the RAG index under test.
+    const archivePage = await investorContext.newPage();
+    const archiveResponse = await archivePage.goto(
+      base + "/tin-tuc-su-kien/thong-tin-co-dong",
+      { waitUntil: "domcontentloaded", timeout: 60000 }
+    );
+    check(archiveResponse?.status() === 200, "INVESTOR_ARCHIVE_HTTP200");
+    const archiveUrls = await archivePage.locator("a").evaluateAll(nodes => nodes
+      .filter(node => (node.textContent || "").trim().toLocaleLowerCase("vi-VN") === "xem chi tiết")
+      .map(node => new URL(node.href, location.href).pathname)
+    );
+    const normalizePostPath = value => value.replace(/\\/+$/, "") || "/";
+    const expectedFirstSix = archiveUrls.slice(0, 6).map(normalizePostPath);
+    const actualFirstSix = articleUrls.slice(0, 6).map(normalizePostPath);
+    check(expectedFirstSix.length === 6 &&
+      new Set(expectedFirstSix).size === 6 &&
+      actualFirstSix.length === 6 &&
+      expectedFirstSix.every((url, index) => url === actualFirstSix[index]),
+      "INVESTOR_LATEST_SIX_ARCHIVE_PARITY");
+    await archivePage.close();
+
     const years = [...investorText.matchAll(/^-\s+(\d{2})\/(\d{2})\/(\d{4}):/gm)].map(match => Number(match[3]));
     check(years.length >= 2 && years.every(year => year >= 2026),
       "INVESTOR_PUBLISHED_DATES");
