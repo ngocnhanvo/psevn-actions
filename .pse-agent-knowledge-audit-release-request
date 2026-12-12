@@ -1,0 +1,9 @@
+{
+  "project": "pse.vn",
+  "repo": "ngocnhanvo/psevn-php",
+  "branch": "master",
+  "scope": "knowledge-audit-only",
+  "php_sha": "e1d50c39061345f8a229018af71f95c2cdccd375",
+  "source_ci_run": 49007416870,
+  "reason": "read-only authenticated TablePress CPT/index provenance census, no CMS writes"
+}
