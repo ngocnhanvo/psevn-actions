@@ -1,0 +1,9 @@
+{
+  "project": "pse.vn",
+  "repo": "ngocnhanvo/psevn-php",
+  "branch": "master",
+  "scope": "tablepress-citations-only",
+  "php_sha": "5e70081a0cbf4ba7e45825ac68840cf1e793ab4b",
+  "source_ci_run": 49006650458,
+  "reason": "Published Page shortcode-only citation mapping and stale [] evidence guard; one new resolver plus existing KnowledgeSearchSkill, no CMS edits, no Astro build."
+}
