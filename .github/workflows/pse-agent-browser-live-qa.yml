@@ -25,6 +25,13 @@ jobs:
           persist-credentials: false
       - name: Install pinned Playwright wrapper
         run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Check latest real published PSE news has dates and links but never product price
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/pse-agent-latest-news-live-qa.mjs
+          node scripts/pse-agent-latest-news-live-qa.mjs
+          echo 'PSE_LATEST_NEWS_LIVE_QA=PASS; NO_CMS_CONTENT_WRITE=PASS; NO_DEPLOY=PASS' >> "$GITHUB_STEP_SUMMARY"
       - name: Check actual PSE chat on desktop/mobile and cross-route synthetic session
         shell: bash
         run: |
