@@ -336,10 +336,10 @@ jobs:
           from pathlib import Path
           req=Path('.pse-wordpress-build-request').read_text(encoding='utf8')
           sha_astro='9b6a8538c108c1d7876cc3db59d0385b6a4e2f14'
-          sha_php='37cd4bd05e83960029f19b8b006e40b067b617c0'
-          ci_id=49014606090
-          release_id=49014815143
-          release_commit='705cb70007ba3c3af9a50dca5ee184c96300c29f'
+          sha_php='cfd0be615b15aafbaa2fa71bd2f629b86c934e27'
+          ci_id=49015281892
+          release_id=49015358041
+          release_commit='acf0c87ef3ada8bba7aedc24ba7104127360791d'
           for item in [
             'SOURCE_REPO=ngocnhanvo/psevn-astro',
             'SOURCE_BRANCH=master',
