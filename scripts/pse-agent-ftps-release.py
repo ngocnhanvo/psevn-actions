@@ -101,8 +101,8 @@ def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
         old_blob = "0f84223a757e27b2ec0b6da2a67425f98f8702fe"
         new_blob = "230257852b930a75de938cd417a07c0a2bcfea72"
         def blob_sha(raw: bytes) -> str:
-            canonical = raw.replace(b"\\r\\n", b"\\n")
-            return hashlib.sha1(b"blob " + str(len(canonical)).encode("ascii") + b"\\0" + canonical).hexdigest()
+            canonical = raw.replace(b"\r\n", b"\n")
+            return hashlib.sha1(b"blob " + str(len(canonical)).encode("ascii") + bytes([0]) + canonical).hexdigest()
         return blob_sha(live) == old_blob and blob_sha(candidate) == new_blob
     expected = audited_live_blobs.get(str(rel))
     if expected is None:
