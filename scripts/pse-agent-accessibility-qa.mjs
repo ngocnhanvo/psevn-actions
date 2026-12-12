@@ -51,6 +51,12 @@ try {
       ));
       console.log("PSE_AGENT_A11Y_"+label+"_CHECKS="+results.passes.length);
       console.log("PSE_AGENT_A11Y_"+label+"_INCOMPLETE="+results.incomplete.length);
+      for (const item of results.incomplete) {
+        console.log("PSE_AGENT_A11Y_"+label+"_REVIEW="+JSON.stringify({
+          rule:item.id, impact:item.impact, nodes:item.nodes.length,
+          targets:item.nodes.slice(0,6).map(n=>n.target.join(" ")),
+        }));
+      }
       for (const item of results.violations) {
         const targets = item.nodes.slice(0,5).map(n => n.target.join(" ")).join(" | ");
         console.error("PSE_AGENT_A11Y_"+label+"_FAIL="+JSON.stringify({
