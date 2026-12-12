@@ -124,5 +124,8 @@ jobs:
           php -l php/wp-content/mu-plugins/esc-agent/src/Core/ProviderSseDecoder.php
           php -l php/wp-content/mu-plugins/esc-agent/tests/pse-provider-sse-decoder.php
           php php/wp-content/mu-plugins/esc-agent/tests/pse-provider-sse-decoder.php
+          php -l php/wp-content/mu-plugins/esc-agent/src/Core/ProviderSseTransport.php
+          php -l php/wp-content/mu-plugins/esc-agent/tests/pse-provider-sse-transport.php
+          php php/wp-content/mu-plugins/esc-agent/tests/pse-provider-sse-transport.php
           php php/wp-content/mu-plugins/esc-agent/tests/pse-tablepress-citation.php
           echo 'PSE_TABLEPRESS_SOURCE_AND_CITATION_REGRESSION=PASS; NO_DEPLOY=PASS' >> "$GITHUB_STEP_SUMMARY"
