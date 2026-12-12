@@ -160,7 +160,26 @@ try {
 
   const countBefore = await panel.locator(".pse-agent-user").count();
   check(countBefore === 1, "USER_TURN_RENDERED");
-  await page.goto(base + "/tin-tuc-su-kien", { waitUntil: "domcontentloaded", timeout: 60000 });
+  // Retry ONLY a transient browser transport failure on a read-only
+  // navigation. The earlier real model request and stored conversation
+  // are never repeated, preventing duplicate history or quota usage.
+  let newsLoaded = false;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const response = await page.goto(base + "/tin-tuc-su-kien", {
+        waitUntil: "domcontentloaded", timeout: 60000,
+      });
+      if (!response?.ok()) throw new Error("News page HTTP " + String(response?.status()));
+      newsLoaded = true;
+      break;
+    } catch (error) {
+      const transient = /net::ERR_HTTP2_PROTOCOL_ERROR|net::ERR_CONNECTION_RESET|net::ERR_NETWORK_CHANGED/.test(String(error));
+      if (!transient || attempt === 3) throw error;
+      console.log("PSE_AGENT_BROWSER_NEWS_TRANSIENT_RETRY=" + attempt);
+      await page.waitForTimeout(attempt * 600);
+    }
+  }
+  check(newsLoaded, "NEWS_ROUTE_READINESS");
   check((await page.locator("#pse-agent-open").count()) === 1, "GLOBAL_LAUNCHER_NEWS");
   await page.locator("#pse-agent-open").click();
   const restored = page.locator("#pse-agent-dialog .pse-agent-user");
