@@ -69,6 +69,8 @@ try {
   console.log("PSE_AGENT_BROWSER_INITIAL_HISTORY_HTTP=" + history.status());
   check(agentRequests > 0, "ONCLICK_ONLY_API");
   check((await panel.locator(".pse-agent-suggestions button").count()) === 3, "STARTER_PROMPTS");
+  check((await panel.locator(".pse-agent-suggestions button").last().innerText()).trim() ===
+    "Tài liệu mới nhất dành cho cổ đông", "INVESTOR_LATEST_DOCS_CTA");
   check(await panel.locator(".pse-agent-resize-handle").isVisible(), "DESKTOP_RESIZE_HANDLE");
   const textInput = panel.locator("[data-pse-agent-input]");
   await textInput.fill("Thử");
@@ -312,6 +314,43 @@ try {
       await syntheticPanel.locator('[role="log"]').count() === 1 &&
       await syntheticPanel.locator('textarea[aria-label]').count() === 1,
       "BASIC_AGENT_ACCESSIBLE_SEMANTICS");
+
+    // Synthetic-only DELETE: mock a slow HTTP failure, verify skeleton and
+    // restoration, then mock success. No real visitor history is touched here.
+    let clearAttempts = 0;
+    await probe.route("**/api/agent/history-clear", async route => {
+      clearAttempts++;
+      await new Promise(resolve => setTimeout(resolve, 1100));
+      await route.fulfill({
+        status: clearAttempts === 1 ? 503 : 200,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: clearAttempts > 1 }),
+      });
+    });
+    const clearButton = syntheticPanel.locator('.pse-agent-actions button[title="Xóa lịch sử trò chuyện"]');
+    probe.once("dialog", dialog => dialog.accept());
+    await clearButton.click();
+    await syntheticPanel.locator(".pse-agent-history-skeleton").waitFor({ state: "visible", timeout: 5000 });
+    check(await syntheticPanel.locator(".pse-agent-messages").getAttribute("aria-busy") === "true" &&
+      (await syntheticPanel.locator(".pse-agent-status").innerText()).includes("Đang xóa lịch sử") &&
+      await syntheticPanel.locator("[data-pse-agent-input]").isDisabled(), "CLEAR_HISTORY_PENDING_SKELETON");
+    await syntheticPanel.locator(".pse-agent-status").getByText("Không thể xóa lịch sử", { exact: false })
+      .waitFor({ state: "visible", timeout: 10000 });
+    check(await syntheticPanel.locator(".pse-agent-history-skeleton").count() === 0 &&
+      await syntheticPanel.locator(".pse-agent-messages").getAttribute("aria-busy") === null &&
+      (await syntheticPanel.locator(".pse-agent-messages").innerText()).includes("Nội dung kiểm thử hội thoại 0") &&
+      await clearButton.isEnabled(), "CLEAR_HISTORY_FAILURE_RESTORES_TURNS");
+
+    probe.once("dialog", dialog => dialog.accept());
+    await clearButton.click();
+    await syntheticPanel.locator(".pse-agent-history-skeleton").waitFor({ state: "visible", timeout: 5000 });
+    await syntheticPanel.locator(".pse-agent-history-skeleton").waitFor({ state: "detached", timeout: 10000 });
+    check(clearAttempts === 2 &&
+      await syntheticPanel.locator(".pse-agent-messages").getAttribute("aria-busy") === null &&
+      !(await syntheticPanel.locator(".pse-agent-messages").innerText()).includes("Nội dung kiểm thử hội thoại 0") &&
+      (await syntheticPanel.locator(".pse-agent-messages").innerText()).includes("Xin chào!") &&
+      (await syntheticPanel.locator(".pse-agent-suggestions button").last().innerText()).trim() ===
+      "Tài liệu mới nhất dành cho cổ đông", "CLEAR_HISTORY_SUCCESS_RESETS_CTA");
   } finally {
     await isolated.close();
   }
