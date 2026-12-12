@@ -94,3 +94,25 @@ jobs:
         run: |
           echo "PSE_AGENT_SOURCE_SHA=$PSE_AGENT_TESTED_SHA" >> "$GITHUB_STEP_SUMMARY"
           echo "PSE_AGENT_SOURCE_CI=PASS; NO_BUILD=PASS; NO_FTP=PASS; NO_WORDPRESS_WRITE=PASS" >> "$GITHUB_STEP_SUMMARY"
+
+  php-tablepress-provenance:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: master
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: php
+      - name: Verify PSE PHP source and isolated TablePress provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C php branch --show-current)" = master
+          echo "PSE_PHP_TESTED_SHA=$(git -C php rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          php -l php/wp-content/mu-plugins/esc-agent/tests/pse-tablepress-provenance.php
+          php php/wp-content/mu-plugins/esc-agent/tests/pse-tablepress-provenance.php
+          echo 'PSE_TABLEPRESS_SOURCE_REGRESSION=PASS; NO_DEPLOY=PASS' >> "$GITHUB_STEP_SUMMARY"
