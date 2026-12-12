@@ -3,7 +3,7 @@
   "repo": "ngocnhanvo/psevn-php",
   "branch": "master",
   "scope": "tablepress-citations-only",
-  "php_sha": "5e70081a0cbf4ba7e45825ac68840cf1e793ab4b",
-  "source_ci_run": 49006650458,
-  "reason": "Published Page shortcode-only citation mapping and stale [] evidence guard; one new resolver plus existing KnowledgeSearchSkill, no CMS edits, no Astro build."
+  "php_sha": "d7da2e20677d1269ee36ed7e49a8130d344ba888",
+  "source_ci_run": 49009174800,
+  "reason": "After indexed source recovery 49009526805 PASS: replace previous post_name-based citation resolution with actual TablePress table_post[id] -> WordPress post mapping and published Page shortcode matching; same two reviewed PHP files; exact master SHA pinned, no Astro build or CMS edits."
 }
