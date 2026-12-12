@@ -1,3 +1,3 @@
-PSE RAG lightweight ESC parity regression
-PHP master source commit: 06b4b5808dc44fa575849038c893e18bda25060b
+PSE RAG lightweight ESC parity regression / corrected fixture
+PHP master source commit: bb23347a226625fad3de12c585671d05eec8d785
 Scope: BM25 analytical context, conversational fallback, no embedding, no service, no deploy
