@@ -56,6 +56,14 @@ async function api(path,method="GET",body){
 async function read(id){
   return api("/wp-json/wp/v2/posts/"+id+"?context=edit&_fields=id,type,status,slug,date,categories,acf,content,title");
 }
+async function actualViIds(){
+  const result=await api("/wp-json/wp/v2/posts?include=82508,82480,82558,76977&per_page=20&lang=vi&_fields=id,slug");
+  if(result.http!==200||!Array.isArray(result.data))throw Error("WP filtered language query unavailable");
+  return result.data.map(x=>Number(x.id)).sort((a,b)=>a-b);
+}
+function languageValue(field){
+  return field&&typeof field==="object" ? String(field.value??"") : String(field??"");
+}
 function signature(p){
   return JSON.stringify({id:p.id,type:p.type,status:p.status,slug:p.slug,date:p.date,
     categories:[...(p.categories||[])].sort((a,b)=>a-b),
@@ -100,8 +108,15 @@ try{
     all.push({rec,p,lang,signature:signature(p)});
     console.log("PSE_SHAREHOLDER_LANG_PREFLIGHT="+JSON.stringify({id:rec.id,lang,verified:true}));
   }
-  if(all[0].lang!=="vi")throw Error("Reference published VI post does not have product_lang vi");
-  if(all.slice(1).some(x=>!([null,""].includes(x.lang))))throw Error("Unexpected existing language metadata; no overwrite");
+  if(all.some(x=>languageValue(x.lang)!=="vi"))
+    throw Error("Unexpected ACF language selection; no overwrite");
+  // ACF can DISPLAY its default "vi" without a real stored meta value.
+  // WordPress's actual lang=vi query is the authoritative pre-write oracle.
+  const beforeVi=await actualViIds();
+  report.beforeLocaleQuery=beforeVi;
+  if(JSON.stringify(beforeVi)!==JSON.stringify([76977]))
+    throw Error("Unexpected real WordPress VI-filter membership; no overwrite");
+  console.log("PSE_SHAREHOLDER_LANG_QUERY_PRECHECK="+JSON.stringify(beforeVi));
   report.phase="VERIFIED_PRECHECK";
   await writeReport();
   if(mode==="AUDIT"){
@@ -113,12 +128,17 @@ try{
       if(result.http!==200||result.data?.id!==record.rec.id)throw Error("ACF update failed "+record.rec.id);
       changed.push(record);
       const {http,data:after}=await read(record.rec.id);
-      if(http!==200||after.acf?.product_lang!=="vi"||signature(after)!==record.signature)
-        throw Error("Post update readback or content parity failed "+record.rec.id);
+      const newVi=await actualViIds();
+      if(http!==200||languageValue(after.acf?.product_lang)!=="vi"||
+        signature(after)!==record.signature||!newVi.includes(record.rec.id))
+        throw Error("Post update readback, VI query or content parity failed "+record.rec.id);
       report.after.push({id:record.rec.id,product_lang:"vi",verified:true});
       console.log("PSE_SHAREHOLDER_LANG_REPAIRED="+record.rec.id);
     }
-    if(report.after.length!==3)throw Error("Incomplete three-post edit");
+    const allVi=await actualViIds();
+    if(report.after.length!==3 || JSON.stringify(allVi)!==JSON.stringify([76977,82480,82508,82558].sort((a,b)=>a-b)))
+      throw Error("Incomplete three-post edit or final lang=vi query mismatch");
+    report.finalViIds=allVi;
     report.phase="DONE";
     await writeReport();
     console.log("PSE_SHAREHOLDER_LANG_REPAIR=PASS posts=3 field=product_lang noOtherContentChanges=true");
@@ -128,12 +148,12 @@ try{
   report.phase="FAILED";
   for(const item of changed.reverse()){
     try{
-      const original=item.lang??"";
-      const restore=await api("/wp-json/wp/v2/posts/"+item.rec.id,"POST",{acf:{product_lang:original}});
+      // Restore query semantics of an originally absent lang field.
+      const restore=await api("/wp-json/wp/v2/posts/"+item.rec.id,"POST",{acf:{product_lang:""}});
       const check=await read(item.rec.id);
+      const ids=await actualViIds();
       const ok=restore.http===200&&check.http===200&&
-        String(check.data?.acf?.product_lang??"")===String(original)&&
-        signature(check.data)===item.signature;
+        !ids.includes(item.rec.id)&&signature(check.data)===item.signature;
       report.rollback.push({id:item.rec.id,verified:ok});
     }catch{report.rollback.push({id:item.rec.id,verified:false})}
   }
