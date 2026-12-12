@@ -2,3 +2,9 @@ PSE public Agent three-dot pending stages source CI recheck after escaped newlin
 2026-12-13
 Astro master SHA: 62ce383e651c6cc0bb6b09d0ddb56a2a5f3e22f0
 No deploy and no WordPress/CMS writes.
+
+2026-12-13 PSE Agent PUB-020 source-only validation
+ASTRO_MASTER_SHA=d6ecf93538d9838ff1d63743ee9cc4223d33296b
+TESTS=clear_history_skeleton_success_failure_stale_get + investor_documents_CTA
+NO_ASTRO_BUILD=true
+NO_WORDPRESS_CONTENT_WRITE=true
