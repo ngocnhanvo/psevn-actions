@@ -45,6 +45,7 @@ jobs:
           php -l source-php/wp-content/mu-plugins/pse-ai-llm-manager.php
           php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/LlmProviderConfig.php
           php source-php/wp-content/mu-plugins/esc-agent/tests/pse-managed-llm.php
+          php source-php/wp-content/mu-plugins/esc-agent/tests/pse-managed-llm-legacy-constants.php
           python3 - <<'PY'
           from pathlib import Path
           x=Path('scripts/pse-agent-ftps-release.py').read_text()
