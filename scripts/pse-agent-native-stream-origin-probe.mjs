@@ -34,6 +34,9 @@ try {
       "Content-Type": "application/json",
       "X-ESC-Locale": "vi",
       Accept: "text/event-stream",
+      // SSE cannot be progressively decoded if Apache compresses the entire
+      // provider stream as one tiny gzip response. Request HTTP identity.
+      "Accept-Encoding": "identity",
     },
     body: JSON.stringify({
       sessionId,
@@ -103,7 +106,7 @@ try {
   const statusToDeltaMs = firstStatusAt === null || firstDeltaAt === null
     ? null : Math.round(firstDeltaAt-firstStatusAt);
   console.log("PSE_WP_ORIGIN_STREAM_NETWORK_DIAGNOSTIC=" + JSON.stringify({
-    httpStatus: res.status, headers,
+    httpStatus: res.status, headers, requestedAcceptEncoding:"identity",
     headersAtMs:Math.round(responseAt-started),
     totalMs:Math.round(performance.now()-started),
     readChunks, firstChunkTimesMs:readTimings,
