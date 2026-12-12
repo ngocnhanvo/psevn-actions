@@ -19,5 +19,6 @@
   ],
   "expected_missing_chunks": 70,
   "write_scope": "esc_agent_knowledge tablepress sources only",
-  "cleanup_required": true
+  "cleanup_required": true,
+  "retry_reason": "First run 49008864299 aborted before POST because expected form not found. Read-only UI diagnostic added at JS commit 199b728b; no CMS writes or index changes were made."
 }
