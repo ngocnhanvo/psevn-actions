@@ -1,0 +1,52 @@
+name: PSE RAG hosting resource and runtime preflight (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-rag-hosting-capacity-audit.yml
+      - scripts/pse-rag-hosting-capacity-audit.mjs
+      - scripts/pse-rag-hosting-ftps-audit.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-rag-hosting-capacity-readonly
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.repository == 'ngocnhanvo/psevn-actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Audit live PSE directories and BM25 storage over TLS (READ ONLY)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-hosting-ftps-audit.py
+          python3 scripts/pse-rag-hosting-ftps-audit.py
+      - name: Install exact Playwright client without changing any server
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Read authenticated WordPress Site Health limits (READ ONLY)
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/pse-rag-hosting-capacity-audit.mjs
+          node scripts/pse-rag-hosting-capacity-audit.mjs
+      - name: Confirm no production changes
+        run: echo 'PSE_RAG_HOST_CAPACITY_AUDIT=READ_ONLY; NO_WORDPRESS_WRITE; NO_FTP_UPLOAD; NO_ASTRO_BUILD'
