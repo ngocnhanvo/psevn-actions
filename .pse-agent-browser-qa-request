@@ -29,3 +29,4 @@ POST_CITATION_RELEASE_RUN=49009691785
 POST_INDEX_RECOVERY_RUN=49009526805
 QA_PURPOSE=after_82_chunk_TablePress_index_and_canonical_Page_source_citation_PHP_release
 QA_SYNTHETIC_READONLY=true
+2026-12-13 full PSE public Agent production regression after native SSE Apache origin flush release 49015358041 and Astro WordPress build request 49015654913; independent true-stream painted QA 49015756842 PASS 57 real deltas; verify desktop/mobile cross-route history, cookies, copy, drag/resizing, single LLM and no content writes.
