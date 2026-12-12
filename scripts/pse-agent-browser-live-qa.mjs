@@ -104,7 +104,7 @@ try {
       node.textContent && node.textContent.trim().length >= 45
       && !node.textContent.includes("Xin chào") && !node.textContent.includes("Không thể")
       && !node.textContent.includes("tạm thời")
-    ), null, { timeout: 15000 }
+    ), null, { timeout: 35000 }
   );
   check(true, "CHAT_RENDERED");
   const answerText = await panel.locator(".pse-agent-bot").last().innerText();
