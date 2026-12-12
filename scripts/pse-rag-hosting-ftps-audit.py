@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Read-only PSE hosting directory and existing BM25 index size audit."""
+import ftplib
+import io
+import json
+import os
+import ssl
+from urllib.parse import urlsplit
+
+config = {}
+for line in os.environ.get("ENV_FILE", "").splitlines():
+    line = line.strip().removeprefix("export ").strip()
+    if "=" in line:
+        k, v = line.split("=", 1)
+        config[k.strip()] = v.strip().strip("\"'")
+hosts = {}
+for k in ("WC_URL", "WC_URL_CLIENT"):
+    u = urlsplit(config.get(k, ""))
+    if not (u.scheme == "https" and u.hostname and not u.username and not u.password
+            and u.port in (None, 443) and u.path in ("", "/") and not u.query and not u.fragment):
+        raise SystemExit("PSE_FTPS_AUDIT=INVALID_ENV_ORIGIN")
+    hosts[k] = u.hostname
+if hosts["WC_URL"] not in ("admin.pse.vn", "admin-pse.webnvn.com") or hosts["WC_URL_CLIENT"] != "pse.vn":
+    raise SystemExit("PSE_FTPS_AUDIT=WRONG_SITE")
+raw = os.environ.get("FTP_SERVER", "")
+u = urlsplit(raw if "://" in raw else "ftps://" + raw)
+if not (u.scheme in ("ftp", "ftps") and u.hostname and u.port in (None, 21)
+        and not u.username and not u.password and u.path in ("", "/") and not u.query):
+    raise SystemExit("PSE_FTPS_AUDIT=INVALID_FTP_ENDPOINT")
+if not os.environ.get("FTP_USERNAME") or not os.environ.get("FTP_PASSWORD"):
+    raise SystemExit("PSE_FTPS_AUDIT=MISSING_FTP_AUTH")
+ftp = ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=22)
+try:
+    ftp.connect(u.hostname, u.port or 21)
+    ftp.auth()
+    ftp.login(os.environ["FTP_USERNAME"], os.environ["FTP_PASSWORD"])
+    ftp.prot_p()
+    roots = {
+        "WORDPRESS": "/domains/" + hosts["WC_URL"] + "/public_html",
+        "FRONTEND": "/domains/" + hosts["WC_URL_CLIENT"] + "/public_html",
+    }
+    for name, root in roots.items():
+        try:
+            ftp.cwd(root)
+            print("PSE_HOST_FTPS_" + name + "_ROOT=READABLE")
+        except ftplib.error_perm:
+            print("PSE_HOST_FTPS_" + name + "_ROOT=UNAVAILABLE")
+    origin = "/domains/" + hosts["WC_URL"]
+    indexroot = origin + "/.pse-rag-index"
+    try:
+        ftp.cwd(indexroot)
+    except ftplib.error_perm:
+        print("PSE_HOST_FTPS_RAG_INDEX=NOT_ACCESSIBLE_AT_CONFIGURED_ROOT")
+    else:
+        for item in ("ready.json", "search-vi.json.gz", "search-en.json.gz"):
+            try:
+                sz = ftp.size(item)
+                print("PSE_HOST_FTPS_FILE_" + item.replace(".", "_").replace("-", "_").upper() +
+                      "_BYTES=" + str(sz if sz is not None else "UNKNOWN"))
+            except ftplib.error_perm:
+                print("PSE_HOST_FTPS_FILE_" + item.replace(".", "_").replace("-", "_").upper() +
+                      "_BYTES=NOT_ACCESSIBLE")
+        ready = io.BytesIO()
+        try:
+            ftp.retrbinary("RETR ready.json", ready.write, blocksize=8192)
+            if ready.tell() > 100_000:
+                raise RuntimeError("RAG index status exceeds expected size")
+            stats = json.loads(ready.getvalue().decode("utf-8"))
+            if isinstance(stats, dict):
+                docs = stats.get("documents")
+                locales = stats.get("locales")
+                if isinstance(docs, int) and 0 <= docs < 10000000:
+                    print("PSE_HOST_FTPS_RAG_DOCUMENTS=" + str(docs))
+                if isinstance(locales, dict):
+                    for lang in ("vi", "en"):
+                        n = locales.get(lang)
+                        if isinstance(n, int) and 0 <= n < 100000000:
+                            print("PSE_HOST_FTPS_RAG_CHUNKS_" + lang.upper() + "=" + str(n))
+        except (ftplib.error_perm, ValueError, UnicodeDecodeError, OSError):
+            print("PSE_HOST_FTPS_RAG_STATS=UNAVAILABLE")
+    print("PSE_HOST_FTPS_CPU_RAM_DISK_QUOTA=NOT_OBSERVABLE_OVER_FTPS")
+    print("PSE_HOST_FTPS_AUDIT=PASS READ_ONLY=true")
+finally:
+    try:
+        ftp.quit()
+    except ftplib.all_errors:
+        ftp.close()
