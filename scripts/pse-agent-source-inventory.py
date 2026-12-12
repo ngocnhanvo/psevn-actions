@@ -80,7 +80,7 @@ for typ in ("pages","posts"):
         if st!=200 or not isinstance(rows,list):break
         for row in rows:
             html=(row.get("content") or {}).get("rendered","")
-            ids=set(re.findall(r'<table\b[^>]*\bid=["\x27]tablepress-([a-zA-Z0-9_-]+)',html,re.I))
+            ids={ident for tag,ident in re.findall(r'<([a-z][a-z0-9-]*)\b[^>]{0,400}\bid=["\x27]tablepress-([a-zA-Z0-9_-]+)',html,re.I) if tag.lower()!="img" and not ident.startswith("img-")}
             if ids:
                 placements.append({"type":typ,"id":row.get("id"),"slug":row.get("slug"),
                     "table_ids":sorted(ids),"page_link":row.get("link","")[:180]})
@@ -108,7 +108,7 @@ if client.scheme=="https" and client.hostname in ("pse.vn","www.pse.vn"):
                 if urlsplit(response.url).hostname not in ("pse.vn","www.pse.vn"):
                     raise ValueError("Unexpected redirect")
                 html=response.read(3000000).decode("utf8","replace")
-                observed=sorted(set(re.findall(r'<table\b[^>]*\bid=["\x27]tablepress-([a-zA-Z0-9_-]+)',html,re.I)))
+                observed=sorted({ident for tag,ident in re.findall(r'<([a-z][a-z0-9-]*)\b[^>]{0,400}\bid=["\x27]tablepress-([a-zA-Z0-9_-]+)',html,re.I) if tag.lower()!="img" and not ident.startswith("img-")})
         except (HTTPError,ValueError,TimeoutError,OSError) as e:
             if isinstance(e,HTTPError):status=e.code
         matching=sorted(set(placement["table_ids"]) & set(observed))
