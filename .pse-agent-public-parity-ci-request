@@ -1,0 +1,5 @@
+2026-12-13 PSE public Agent independent source-only QA
+Astro ref: master
+PHP ref: master
+Test: PSE TablePress published source provenance
+No production deploy, no CMS writes.
