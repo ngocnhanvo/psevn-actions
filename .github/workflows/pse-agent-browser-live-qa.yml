@@ -25,6 +25,12 @@ jobs:
           persist-credentials: false
       - name: Install pinned Playwright wrapper
         run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Diagnose published WordPress shareholder post metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/pse-shareholder-source-diagnostic.mjs
+          node scripts/pse-shareholder-source-diagnostic.mjs
       - name: Verify latest shareholder Agent documents match live investor archive
         shell: bash
         run: |
