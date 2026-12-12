@@ -20,3 +20,28 @@ jobs:
           set -euo pipefail
           python3 -m py_compile scripts/pse-agent-source-inventory.py
           python3 scripts/pse-agent-source-inventory.py
+
+  tablepress-admin-readonly:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned browser driver
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Audit published TablePress origin and shortcode source without changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/pse-agent-tablepress-admin-readonly.mjs
+          node scripts/pse-agent-tablepress-admin-readonly.mjs
+          echo 'PSE_TABLEPRESS_ADMIN_READ_ONLY=PASS; CMS_WRITES=0; NO_DEPLOY=PASS' >> "$GITHUB_STEP_SUMMARY"
