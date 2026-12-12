@@ -1,18 +1,12 @@
-2026-12-13 PSE public Agent native SSE origin progressive network proven
+2026-12-13 PSE Agent ESC-style three bouncing dots and actual processing stage labels
 SOURCE_REPO=ngocnhanvo/psevn-astro
 SOURCE_BRANCH=master
-SOURCE_SHA=9b6a8538c108c1d7876cc3db59d0385b6a4e2f14
-SOURCE_CI_RUN=49015281892
-SOURCE_CI_RESULT=6_suites_31_tests_PASS_PHP_native_SSE_PASS
-PHP_SOURCE_SHA=cfd0be615b15aafbaa2fa71bd2f629b86c934e27
-PHP_DEPLOY_RUN=49015358041
-PHP_DEPLOY_HEAD_SHA=acf0c87ef3ada8bba7aedc24ba7104127360791d
-PHP_DEPLOY_RESULT=6_of_6_FTPS_SHA256_READBACK_PASS
-ORIGIN_SSE_READONLY_QA=49015572244
-ORIGIN_SSE_RESULT=27_network_chunks_delta_before_done_by_724ms
-CHANGE_SCOPE=pse_native_provider_sse_apache_flush_correction
+SOURCE_SHA=62ce383e651c6cc0bb6b09d0ddb56a2a5f3e22f0
+SOURCE_CI_RUN=49020511163
+SOURCE_CI_RESULT=6_suites_34_tests_PASS_PHP_PASS
+CHANGE_SCOPE=sitewide_public_agent_inline_loading
 BUILD_VIA=existing-WordPress-Build-Website-to-VPS-worker
 OWNER_REQUESTED_CODE_MODE=auto-build
 NO_PARALLEL_BUILD=1
-ONE_TIME_BUILD_EXCEPTION=pse_native_provider_sse_apache_flush
-OWNER_AUTHORIZATION=continue existing PSE Agent task under auto-build
+NO_CMS_CONTENT_WRITE=1
+OWNER_AUTHORIZATION=implement_ESC_style_PSE_agent_loading
