@@ -239,6 +239,47 @@ try {
   console.log("PSE_AGENT_BROWSER_MAIN_SESSION=PASS");
   await context.close();
 
+  // Independent real WordPress-powered shareholder document response. This
+  // fresh anonymous browser does not reuse the general-news conversation.
+  const investorContext = await browser.newContext({ viewport: { width: 1180, height: 820 }, locale: "vi-VN" });
+  try {
+    const investorPage = await investorContext.newPage();
+    const investorHome = await investorPage.goto(base + "/", { waitUntil: "domcontentloaded", timeout: 60000 });
+    check(investorHome?.status() === 200, "INVESTOR_HOME_HTTP");
+    await investorPage.locator("#pse-agent-open").click();
+    const investorPanel = investorPage.locator("#pse-agent-dialog");
+    await investorPanel.locator("[data-pse-agent-input]").waitFor({ state: "visible", timeout: 15000 });
+    await investorPanel.locator(".pse-agent-history-skeleton").waitFor({ state: "detached", timeout: 15000 });
+    const investorRequest = investorPage.waitForResponse(resp =>
+      new URL(resp.url()).pathname === "/api/agent/chat-stream", { timeout: 90000 });
+    await investorPanel.locator("[data-pse-agent-input]").fill("Tài liệu mới nhất dành cho cổ đông");
+    await investorPanel.locator("[data-pse-agent-input]").press("Enter");
+    const investorResponse = await investorRequest;
+    check(investorResponse.status() === 200, "INVESTOR_CHAT_HTTP200");
+    await investorPanel.locator(".pse-agent-provisional").waitFor({ state: "detached", timeout: 90000 });
+    const investorReply = investorPanel.locator(".pse-agent-bot").last();
+    await investorReply.waitFor({ state: "visible", timeout: 10000 });
+    const investorText = (await investorReply.innerText()).trim();
+    check(investorText.includes("Tài liệu cổ đông mới nhất trên PSE"), "INVESTOR_REAL_CATEGORY_RESULT");
+    check(!investorText.includes("example.com") && !investorText.includes("2021.07.14"),
+      "INVESTOR_NO_FABRICATED_2021_LINK");
+    const investorUrls = await investorReply.locator("a").evaluateAll(nodes => nodes.map(node => node.getAttribute("href") || ""));
+    const articleUrls = investorUrls.filter(url => url !== "/tin-tuc-su-kien/thong-tin-co-dong");
+    check(articleUrls.length >= 2 &&
+      articleUrls.every(url => url.startsWith("/") && !url.startsWith("//")) &&
+      investorUrls.includes("/tin-tuc-su-kien/thong-tin-co-dong"),
+      "INVESTOR_ARTICLE_LINKS_AND_ARCHIVE");
+    const years = [...investorText.matchAll(/^\\-\\s+(\\d{2})\\/(\\d{2})\\/(\\d{4}):/gm)].map(match => Number(match[3]));
+    check(years.length >= 2 && years.every(year => year >= 2026),
+      "INVESTOR_PUBLISHED_DATES");
+    const firstLink = new URL(articleUrls[0], base);
+    const permalink = await investorPage.request.get(firstLink.toString(), { timeout: 30000 });
+    check(permalink.status() === 200, "INVESTOR_REAL_POST_PERMALINK_HTTP200");
+    console.log("PSE_AGENT_BROWSER_INVESTOR_REAL=PASS published_articles=" + articleUrls.length);
+  } finally {
+    await investorContext.close();
+  }
+
   // Isolated synthetic browser session: route mocks are restricted to this
   // context; no fake content is written into PSE WordPress or public history.
   const isolated = await browser.newContext({ viewport: { width: 1150, height: 780 } });
