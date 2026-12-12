@@ -6,3 +6,4 @@
 2026-12-13 container-aware TablePress audit: include div/table wrappers while excluding img-* false positive ids, verify same IDs on pse.vn frontend. No writes/no deploy.
 2026-12-13 authenticated read-only TablePress audit, WP Admin list and published Page/ACF shortcode sources, no CMS writes or deploy. Verify actual live evidence before release.
 2026-12-13 post deployment admin-only PSE Knowledge index check, PHP SHA e1d50c39061345f8a229018af71f95c2cdccd375, release 49007496048; read table CPT IDs, chunk counts, stale [] and source paths through read-only admin screen, no CMS writes.
+2026-12-13 follow-up read-only TablePress table_post mapping and candidate chunk counts from admin audit PHP b346045dc5d0648a631098059f8dbd0d60d4006d, scoped FTPS run 49008218353 1/1 hash PASS. No CMS writes or rebuild.
