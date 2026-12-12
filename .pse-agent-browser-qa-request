@@ -1,19 +1,11 @@
-2026-10-28 PSE Agent real browser desktop/mobile synthetic smoke after Astro production source 3c99e3dbe275db52d6e6601288fe036e7dac6441 build/deploy via authenticated WordPress trigger Actions #40639171016 PASS; backend 3-turn history clear live PASS; no Astro build, no FTP, no other customer data.
-
-2026-10-28 rerun only browser test after shell correction PR #25 (2685e317). Initial QA #40639416624 failed immediately on sh pipefail before network, no website bug proven. Astro production source 3c99e3d deploy #40639171016 PASS.
-
-2026-10-28 PSE browser cookie diagnostic, metadata-only flags, no cookie values. Previous live QA #40639594338 passed zero-load launcher but failed cookie guard; investigate before any more deployment. No build.
-
-2026-10-28 browser run to inspect chat/history/mobile beyond identified missing Secure flag; test still fails closed at end until cookie fixed; no Astro build.
-
-2026-10-28 retry affected real PSE browser QA ONLY after Astro master HTTPS proxy fix PR #119 commit 3ff95a077bcfe7a81f70a5bcdd34a442ae2920ed successfully deployed through official WordPress Build Website run #40642188592. Original #40640077291 had Secure=false and CHAT_HTTP200 FAIL on old 3c99e3 source. Updated test script PR #28 records only status codes and deterministic history, no secrets. No new website build.
-
-2026-10-28 PSE tenant/Markdown final browser QA: PHP `CompanySkill` & `Agent` guarded FTPS #40645528862 PASS, fresh company profile PSE/fertilizer/no Blue Sea; Astro master bfd76fe56ed2c174e82dceba676b22a125af5ed5 deployed by official WP/PHP Build Website #40646009656 PASS with guarded .env unchanged. Re-test exact user prompt 'công ty làm về gì', strong DOM without literal `**`, no old tenant, session/history/mobile/clear. Synthetic only; no build/deploy.
-
-2026-10-28 targeted post-PHP-source-release browser regression (NOT repetition of earlier unchanged source): 14/14 PHP Agent files deployed via #40652271723 PASS with 8 live synthetic topics PASS. Check actual Astro proxy + PSE company answer and rendered bold, cross-route history, session, clear, mobile after source replacement. No Astro rebuild, no CMS writes, no .env change.
-2026-10-28 postdeploy PSE Agent instant skeleton UI: Astro master b79f0a4268a4fd700071195d9be2eafc891692b8, WordPress Build #40695084557 and successful production deploy #40695234346. Test boot skeleton, 1.2s delayed history skeleton, clean removal, mobile/desktop and no pre-click network in synthetic session; no user data change.
-2026-10-28 retry scoped PSE chat skeleton browser QA after test-only route-handler race fix 8a92fc02b3eb952a8e12eb5fce2e0c00c1e2c342. Previous #40695577160 proved instant boot/history skeleton PASS, then failed `Route is already handled` in injected network delay; unchanged production build #40695234346, no new deploy.
-
-2026-10-29 postdeploy browser QA for Planner fail-closed Astro master 53844958a420f05500702161f1007dab99684af1; production deploy #40822499168 PASS. Observe actual /api/agent/chat status and UI after current Planner state. No build, no FTP, synthetic session only.
-
-2026-10-29 post-PHP Planner source release QA. psevn-php/master 71fafce4c46e85a6c9b22092b40b450ca6c1533c; guarded FTPS #40824817842 PASS. Re-check healthy live chat/session/history/mobile after Planner.php deployment; no Astro build, synthetic only.
+2026-12-12 PSE Public Agent ESC parity synthetic live browser QA
+SOURCE_ASTRO=ngocnhanvo/psevn-astro/master
+SOURCE_SHA=4a82e5b78cf19ccb4483d24b8bd06a6bb5165a65
+SOURCE_QA_RUN=49001375428
+BUILD_TRIGGER_RUN=49001562751
+BUILD_TRIGGER_ACCEPTED_BY_WORDPRESS=true
+QA=desktop+mobile+session+history+markdown+copy+suggestions+drag+resize+SSE
+STRICTLY_SYNTHETIC_READ_ONLY=true
+NO_ASTRO_BUILD=true
+NO_FTP=true
+NO_WORDPRESS_CONTENT_WRITE=true
