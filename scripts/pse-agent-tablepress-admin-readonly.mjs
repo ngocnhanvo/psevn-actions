@@ -172,8 +172,9 @@ try {
       .filter(x => x.includes("Bảng đã xuất bản:"))[0] || "";
     const rows = [...root.querySelectorAll("table.widefat tbody tr")].map(tr => {
       const c = [...tr.querySelectorAll("td")].map(td => td.textContent?.trim() || "");
-      return {post_id:c[0],table_id:c[1],chunks:Number(c[2]),stale_empty:Number(c[3]),
-        indexed_urls:Number(c[4]),page_path:c[5]};
+      return {post_id:c[0],table_id:c[1],post_slug:c[2],json_rows:Number(c[3]),
+        potential_chunks:Number(c[4]),content_bytes:Number(c[5]),chunks:Number(c[6]),
+        stale_empty:Number(c[7]),indexed_urls:Number(c[8]),page_path:c[9]};
     });
     return {heading,summary,rows};
   });
