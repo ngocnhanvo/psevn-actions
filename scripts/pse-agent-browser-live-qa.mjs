@@ -238,7 +238,7 @@ try {
       await route.fulfill({
         status: 200,
         contentType: "text/event-stream",
-        body: 'event: status\\ndata: {"text":"Đang tra cứu"}\\n\\nevent: done\\ndata: {"reply":"Câu trả lời kiểm thử"}\\n\\n',
+        body: 'event: status\ndata: {"text":"Đang tra cứu"}\n\nevent: done\ndata: {"reply":"Câu trả lời kiểm thử"}\n\n',
       });
     });
     const syntheticHome = await probe.goto(base + "/", {waitUntil:"domcontentloaded",timeout:60000});
@@ -259,7 +259,7 @@ try {
     check(scrollable, "SCROLL_PROBE_FIXTURE");
     const syntheticInput = syntheticPanel.locator("textarea");
     const minHeight = await syntheticInput.evaluate(node => node.getBoundingClientRect().height);
-    await syntheticInput.fill("Dòng 1\\nDòng 2\\nDòng 3\\nDòng 4\\nDòng 5");
+    await syntheticInput.fill("Dòng 1\nDòng 2\nDòng 3\nDòng 4\nDòng 5");
     const expandedHeight = await syntheticInput.evaluate(node => node.getBoundingClientRect().height);
     check(expandedHeight > minHeight && expandedHeight <= 114, "CHROME_TEXTAREA_AUTOGROW");
 
