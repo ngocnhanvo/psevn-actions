@@ -263,13 +263,16 @@ try {
     check(investorText.includes("Tài liệu cổ đông mới nhất trên PSE"), "INVESTOR_REAL_CATEGORY_RESULT");
     check(!investorText.includes("example.com") && !investorText.includes("2021.07.14"),
       "INVESTOR_NO_FABRICATED_2021_LINK");
-    const investorUrls = await investorReply.locator("a").evaluateAll(nodes => nodes.map(node => node.getAttribute("href") || ""));
+    const investorUrls = await investorReply.locator("a").evaluateAll(nodes => nodes.map(node => {
+      const url = new URL(node.href, location.href);
+      return url.origin === location.origin ? url.pathname : "";
+    }));
     const articleUrls = investorUrls.filter(url => url !== "/tin-tuc-su-kien/thong-tin-co-dong");
     check(articleUrls.length >= 2 &&
       articleUrls.every(url => url.startsWith("/") && !url.startsWith("//")) &&
       investorUrls.includes("/tin-tuc-su-kien/thong-tin-co-dong"),
       "INVESTOR_ARTICLE_LINKS_AND_ARCHIVE");
-    const years = [...investorText.matchAll(/^\\-\\s+(\\d{2})\\/(\\d{2})\\/(\\d{4}):/gm)].map(match => Number(match[3]));
+    const years = [...investorText.matchAll(/^-\s+(\d{2})\/(\d{2})\/(\d{4}):/gm)].map(match => Number(match[3]));
     check(years.length >= 2 && years.every(year => year >= 2026),
       "INVESTOR_PUBLISHED_DATES");
     const firstLink = new URL(articleUrls[0], base);
