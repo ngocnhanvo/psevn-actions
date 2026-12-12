@@ -48,6 +48,15 @@ try {
   assert.equal(loaded?.status(),200,"Admin recovery screen not available");
   assert(page.url().startsWith(admin.origin+"/wp-admin/"),"Unexpected WordPress redirect");
   const form=page.locator('form[action*="admin-post.php"]:has(input[name="confirm_scope"])');
+  if (await form.count() !== 1) {
+    const pageInfo=await page.evaluate(() => ({
+      path:location.pathname,
+      heading:(document.querySelector("#wpbody-content h1")?.textContent||"").trim(),
+      excerpt:(document.querySelector("#wpbody-content")?.textContent||"").trim().slice(0,650),
+      adminFormCount:document.querySelectorAll('form[action*="admin-post.php"]').length,
+    }));
+    console.error("PSE_TABLEPRESS_REPAIR_BLOCKED_PREFLIGHT="+JSON.stringify(pageInfo));
+  }
   assert.equal(await form.count(),1,"Missing narrowly scoped repair action");
   assert.equal(await form.locator('input[name=confirm_scope]').getAttribute("value"),
     "PSE_11_PUBLISHED_TABLES_ONLY");
