@@ -5,5 +5,6 @@
   "php_sha": "07ff09d0cf6eccfa0b2d8258a9753b71bdc2a054",
   "php_release_run_id": 49013202846,
   "build_request_run_id": 49013484753,
-  "execution": "single-real-public-synthesis-session-no-cms-content-write"
+  "execution": "single-real-public-synthesis-session-no-cms-content-write",
+  "qa_revision": "measure_wire_chunk_coalescing_and_painted_draft_after_run_49013628756"
 }
