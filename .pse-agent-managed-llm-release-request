@@ -1,0 +1,8 @@
+{
+  "site": "pse.vn",
+  "repo": "ngocnhanvo/psevn-php",
+  "branch": "master",
+  "sha": "630312654ba2fccb11f89a9d9402943156fbe2e0",
+  "scope": "managed-llm-only",
+  "note": "Install PSE-only encrypted key vault and Admin LLM model queues; keep wp-config fallback, no new service or Astro build."
+}
