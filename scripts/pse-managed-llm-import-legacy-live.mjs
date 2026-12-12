@@ -5,7 +5,7 @@ const request=JSON.parse(readFileSync(".pse-agent-managed-llm-migrate-request","
 assert.equal(request.site,"pse.vn");
 assert.equal(request.operation,"import-and-activate-legacy");
 assert.equal(request.source_repo,"ngocnhanvo/psevn-php");
-assert.equal(request.php_sha,"13318608986bbd3340756e25124353653f852f3b");
+assert.equal(request.php_sha,"0bcf0ee750eb4f95c9139d07ccccf8ee5b7cc074");
 const env={};
 for(const line of String(process.env.ENV_FILE||"").split(/\r?\n/)){
  const m=line.trim().match(/^(?:export\s+)?([A-Za-z_]\w*)=(.*)$/);
