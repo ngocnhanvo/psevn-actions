@@ -1,0 +1,32 @@
+name: PSE public Agent independent accessibility QA (NO DEPLOY)
+on:
+  push:
+    branches: [main]
+    paths: [.pse-agent-accessibility-qa-request]
+permissions:
+  contents: read
+concurrency:
+  group: pse-agent-accessibility-qa
+  cancel-in-progress: false
+jobs:
+  accessibility:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Chromium driver and audit engine
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 axe-core@4.10.3
+      - name: Audit actual PSE public Agent desktop and mobile WCAG rules
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/pse-agent-accessibility-qa.mjs
+          node scripts/pse-agent-accessibility-qa.mjs
