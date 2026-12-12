@@ -193,6 +193,8 @@ elif args.managed_llm_only:
         Path("wp-content/mu-plugins/esc-agent/src/Core/LlmProviderConfig.php"),
         Path("wp-content/mu-plugins/esc-agent/src/Core/OpenAICompatibleProviderClient.php"),
         Path("wp-content/mu-plugins/esc-agent/src/Core/ProviderSseTransport.php"),
+        Path("wp-content/mu-plugins/esc-agent/src/Core/LlmTelemetry.php"),
+        Path("wp-content/mu-plugins/esc-agent/src/Core/ProviderSseDecoder.php"),
     ]
 elif args.llm_diagnostics_only:
     files = [
