@@ -101,7 +101,7 @@ jobs:
           set -euo pipefail
           python3 scripts/pse-agent-ftps-release.py --native-stream-only --check-only
       - name: Guarded six-file WordPress publish plus independent hash readback
-        if: contains(github.event.head_commit.message, 'release(pse): approved six-file native provider SSE publish')
+        if: "contains(github.event.head_commit.message, 'release(pse): approved six-file native provider SSE publish')"
         env:
           ENV_FILE: ${{ secrets.ENV_FILE }}
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
