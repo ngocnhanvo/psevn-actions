@@ -1,0 +1,68 @@
+name: PSE retire exact one-time TablePress repair admin endpoint
+on:
+  push:
+    branches: [main]
+    paths: [.pse-agent-tablepress-retire-request]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pse-agent-wordpress-release
+  cancel-in-progress: false
+jobs:
+  retire:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: master
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: source-php
+          persist-credentials: false
+      - name: Validate exact scope and independent recovery/readback QA success
+        env:
+          ${{ github.token }}: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-agent-tablepress-repair-retire.py
+          python3 - <<'PY'
+          import json,os,subprocess,urllib.request
+          from pathlib import Path
+          d=json.loads(Path('.pse-agent-tablepress-retire-request').read_text())
+          assert d['project']=='pse.vn' and d['scope']=='retire-only-tablepress-repair-action'
+          sha=subprocess.check_output(['git','-C','source-php','rev-parse','HEAD'],text=True).strip()
+          assert sha==d['php_sha'] and sha=='d7da2e20677d1269ee36ed7e49a8130d344ba888', 'Source drift'
+          for key,expected_name in [
+              ('recovery_run','PSE TablePress one-time exact index restore (CMS INDEX ONLY)'),
+              ('index_audit_run','PSE Agent current WP public source inventory (NO DEPLOY)')]:
+            run_id=d[key]
+            assert isinstance(run_id,int) and run_id>0
+            req=urllib.request.Request(
+              f'https://api.github.com/repos/ngocnhanvo/psevn-actions/actions/runs/{run_id}',
+              headers={'Authorization':'Bearer '+os.environ['${{ github.token }}'],
+                       'Accept':'application/vnd.github+json'})
+            with urllib.request.urlopen(req,timeout=30) as f: run=json.load(f)
+            assert run.get('name')==expected_name and run.get('conclusion')=='success'
+            assert run.get('head_repository',{}).get('full_name')=='ngocnhanvo/psevn-actions'
+          print('PSE_TABLEPRESS_REPAIR_RETIRE_ATTEST=PASS')
+          PY
+      - name: Verify temporary admin-only repair file live identity (NO WRITE)
+        env: &ftp_env
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: python3 scripts/pse-agent-tablepress-repair-retire.py --check-only
+      - name: Disable temporary recovery handler with private rollback backup
+        env: *ftp_env
+        run: |
+          set -euo pipefail
+          python3 scripts/pse-agent-tablepress-repair-retire.py --retire
+          echo "PSE_TABLEPRESS_ADMIN_REPAIR_RETIRED=PASS no_cms_writes=true" >> "$GITHUB_STEP_SUMMARY"
