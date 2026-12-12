@@ -1,22 +1,32 @@
-# PSE Agent — loading ba chấm và mô tả công đoạn như ESC
+# PSE RAG vs ESC RAG — kiểm tra source (13/12/2026)
 
-- Ngày: 2026-12-13, Asia/Ho_Chi_Minh.
-- Project: pse.vn.
-- Repository source: ngocnhanvo/psevn-astro, branch master.
-- Repository Actions: ngocnhanvo/psevn-actions, branch main.
+Dự án: pse.vn. So sánh read-only PSE PHP master với ESC PHP master (tham chiếu). Không sửa code hay triển khai.
 
 ## Phản hồi cuối cùng gửi người dùng
 
-Tui đã cập nhật loading của Agent PSE theo mẫu ESC: ngay khi gửi câu hỏi sẽ hiện bong bóng trả lời với **ba chấm xanh nhảy lần lượt** và nhãn mô tả công đoạn. Nhãn cập nhật theo sự kiện SSE thực từ backend; token AI đầu tiên sẽ thay loading bằng bản nháp streaming. Khi provider reset, loading trở lại và xóa bản nháp cũ; khi hoàn tất hoặc lỗi, bong bóng tạm được gỡ. Có hỗ trợ giảm chuyển động và screen reader.
+**PSE đã có nền tảng RAG khá đầy đủ, nhưng chưa tương đương hoàn toàn với ESC. Và điều quan trọng là: cả PSE lẫn ESC hiện chưa có bộ tìm kiếm semantic bằng embedding kết hợp reranker chuyên dụng trong hệ thống RAG local đã kiểm tra được.**
 
-**Đã hoàn tất và xác minh:**
-- PSE Astro mã UI được kiểm thử tại commit `62ce383e651c6cc0bb6b09d0ddb56a2a5f3e22f0`.
-- Source CI [#49020511163](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49020511163) **PASS**, 6/6 suites, 34/34 bài test, 4 TypeScript parse checks và PHP source tests.
-- WordPress Build Website → VPS: [#49020634883](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49020634883) **SUCCESS**, WordPress xác nhận tiếp nhận yêu cầu. Đây là build accepted, không tự coi như worker deploy attested.
-- Độc lập Chrome QA trên production [#49020809208](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49020809208) **PASS**: ba chấm nhảy, dòng công đoạn, animation chạy, loading biến mất khi có kết quả, phản hồi AI thực tế, SSE, lịch sử, mobile, scroll và copy. Một phần test dot dùng fixture SSE chỉ trong browser production, không ghi dữ liệu CMS.
-- Đã cập nhật [Feature matrix](https://github.com/ngocnhanvo/psevn-astro/blob/master/docs/pse-agent-harness/FEATURE_MATRIX.md) đánh dấu PUB-019 CI_PASS + LIVE_PASS và [checkpoint](https://github.com/ngocnhanvo/psevn-astro/blob/master/docs/pse-agent-harness/checkpoints/CURRENT.md); document HEAD `54ebe13942c70743dda95382664c10ea273e98a1`.
-- Không sửa ESC, không sửa PHP, không tạo pipeline deploy khác hay ghi WordPress nội dung.
+- **PSE:** có BM25, tìm kiếm từ khóa trên dữ liệu WordPress, bộ xếp hạng theo độ liên quan, lọc nguồn, và LLM Planner.
+- **ESC:** cũng dùng BM25, nhưng đã cải tiến thêm truy vấn theo ngữ cảnh hội thoại, mở rộng nội dung liên quan và một số cơ chế bổ sung bằng chứng khi Skill không đủ dữ liệu.
+- **Semantic vector search:** chưa thấy triển khai embedding và tìm kiếm theo độ tương đồng vector ở cả hai.
+- **Reranker:** có thuật toán tính lại điểm liên quan theo quy tắc, nhưng chưa có neural reranker/cross-encoder chuyên dụng.
+- **LLM hiểu ý định** không đồng nghĩa với semantic vector search.
 
-**Chế độ code: auto-build**
-**Cổng ghi source: bypass**
-**Trạng thái: DONE — hoàn tất**
+| Khả năng | PSE | ESC |
+| --- | --- | --- |
+| BM25 local, chỉ mục từng ngôn ngữ | Có | Có |
+| Embeddings / vector search | Chưa có | Chưa có |
+| Neural reranker chuyên dụng | Chưa có | Chưa có |
+| Heuristic ranking | KnowledgeIndex, ưu tiên heading/source/evidence | BM25 score, boost ưu tiên intent/domain |
+| Contextual fallback | Chủ yếu Planner, resolver và fallback scoped | searchWithContext, query hints từ Planner và mốc thời gian |
+| Dữ liệu TablePress | Structured chunks, provenance, citations | Bổ sung bảng vào trang đã xuất bản |
+
+**Nguồn đối chiếu:** `psevn-php/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php`, `psevn-php/.../Knowledge/KnowledgeIndex.php`, `escvn-php/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php`, `escvn-php/wp-content/mu-plugins/esc-zz-agent-rag.php` (nhánh master).
+
+**Đề xuất:** không nên sao chép nguyên ESC. Giữ RAG WordPress/locale/citations của PSE, bổ sung hybrid retrieval (BM25 + multilingual embeddings), hợp nhất kết quả, rồi rerank top 10–20 bằng cross-encoder nếu kiểm thử chứng minh lợi ích. Riêng truy vấn “tài liệu cổ đông mới nhất” phải tiếp tục lấy theo taxonomy và ngày đăng WordPress, không để semantic ranking thay thứ tự công bố.
+
+**Phạm vi kiểm tra:** source hiện hành, chưa đo benchmark hiệu năng/độ chính xác RAG end-to-end trên production.
+
+Chế độ code: auto-build
+Cổng ghi source: bypass
+Trạng thái: DONE — hoàn tất
