@@ -54,6 +54,7 @@ jobs:
           pnpm exec vitest run \
             src/lib/pseAgentStream.test.ts \
             src/astro/components/Tool/PseAgentParity.test.ts \
+            src/astro/components/Tool/PseAgentEdge.test.ts \
             src/astro/components/Tool/PseAgentLauncher.test.ts \
             src/astro/components/Tool/ContactWidget.agentCompat.test.ts \
             src/lib/pseAgentSession.test.ts
