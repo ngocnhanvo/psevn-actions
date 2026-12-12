@@ -1,23 +1,22 @@
-# PSE RAG — nâng cấp nhẹ theo ESC, nghiệm thu 13/12/2026
+# PSE — WordPress Admin quản lý LLM (2026-12-13, Asia/Ho_Chi_Minh)
 
-Project: pse.vn. Backend: ngocnhanvo/psevn-php@master bb23347a226625fad3de12c585671d05eec8d785. Actions: ngocnhanvo/psevn-actions@main.
+Project: pse.vn. Target PHP `ngocnhanvo/psevn-php@master` SHA `0bcf0ee750eb4f95c9139d07ccccf8ee5b7cc074`. Frontend PSE Astro docs HEAD `19aa16faa6cf766afc244389cbe51864fbe08b82`. PSE Actions `main`.
 
-## Nội dung phản hồi cuối cùng gửi người dùng
+## Phản hồi cuối gửi người dùng
 
-**Kết quả bổ sung sau phát hành:** bản nâng cấp RAG đã lên production và khớp **3/3 file PHP**, bảo vệ lịch sử chat HTTP **401**. CI đã PASS. Kiểm thử thật cũng xác nhận danh sách sáu tài liệu cổ đông đúng thứ tự, và một lượt tin mới nhất đúng ngày/link, không lẫn giá sản phẩm.
+**Đã đưa quản lý LLM từ ESC sang WordPress PSE và kích hoạt thành công.**
 
-Tuy nhiên, kiểm thử hồi quy chatbox toàn diện **chưa PASS**: một lượt bị timeout ở câu hỏi giới thiệu công ty, lượt tiếp theo bị timeout ở câu hỏi tin mới nhất.
+- Mở [LLM của PSE Agent](https://admin.pse.vn/wp-admin/tools.php?page=pse-agent-llm) trong **WordPress Admin → Công cụ** để thêm/sửa model, thay API key, sắp xếp ưu tiên độc lập **Tiếp nhận** và **Phản hồi**, hoặc quay về cấu hình cũ.
+- Đã nhập **5 model hiện có** từ cơ chế cấu hình WordPress sang kho mã hóa riêng ngoài `public_html` và **kích hoạt cả hai hàng ưu tiên (5/5)**. `wp-config.php` giữ nguyên để dự phòng, nhưng **không còn là cấu hình đang được ưu tiên**.
+- Chỉ tài khoản có quyền `manage_options` mới quản lý. API key không hiện lại trên màn hình, không lưu trong WordPress database.
+- Đã hỗ trợ thêm các nhà cung cấp PSE đang có và OpenAI (chỉ sử dụng khi chủ động thêm key/chọn model). Không cài Docker, Python, vector database hay dịch vụ nặng, không build Astro.
 
-Tui đã kiểm tra log Agent production bằng quy trình **chỉ đọc, không gửi thêm yêu cầu AI**. Trong khoảng 3 giờ, có **8 lỗi hết quota, 7 lỗi rate limit, 36 sự kiện chuyển provider và 20 retry**. Điều này cho thấy giới hạn provider hiện có đang gây áp lực lên thời gian phản hồi, nhưng chưa đủ để khẳng định đó là nguyên nhân trực tiếp của từng timeout.
+**Kiểm chứng:** [CI #49031069932](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49031069932) PASS; [FTPS production #49031117013](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49031117013) SUCCESS, 7/7 file khớp hash; [nhập cấu hình #49031474209](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49031474209) SUCCESS, 5 model; [đọc lại Admin production #49031599378](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49031599378) PASS `active=true`, `profiles=5`. API lịch sử không xác thực vẫn bị chặn.
 
-**Không cài dịch vụ mới, không tăng phí hạ tầng, không thêm Semantic Search/Reranker.** Đã lưu checkpoint chi tiết ở `docs/checkpoints/PSE_RAG_ESC_LIGHTWEIGHT_2026-12-13.md`; không cần deploy lại PHP. Bước còn thiếu là nghiệm thu hồi quy chatbox trọn vẹn khi provider ổn định, hoặc truy vết lỗi SSE theo request nếu tiếp tục timeout. Tui không tự đổi nhà cung cấp hay gói AI trả phí.
+**Lưu ý:** giới hạn quota/rate limit ở các provider và kiểm thử hồi quy chatbox RAG trước đây là vấn đề riêng, không được coi là đã xử lý chỉ nhờ màn hình quản lý LLM. Không có chi phí dịch vụ mới; chi phí gọi API có thể tăng nếu tự chọn model trả phí.
 
-Bằng chứng:
-- [CI PASS #49027438125](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49027438125)
-- [FTPS bảo mật PASS #49027824567](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49027824567)
-- [Browser QA PARTIAL #49027860760](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49027860760)
-- [Provider telemetry PASS #49028485382](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49028485382)
+Checkpoint: [PSE_MANAGED_LLM_ADMIN_2026-12-13](https://github.com/ngocnhanvo/psevn-actions/blob/main/docs/checkpoints/PSE_MANAGED_LLM_ADMIN_2026-12-13.md)
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
-Trạng thái: PARTIAL — chưa hoàn tất
+Trạng thái: DONE — hoàn tất
