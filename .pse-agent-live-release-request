@@ -6,3 +6,13 @@
 2026-12-13 release PSE public Agent latest news WordPress published date and product-price isolation, PHP master fda31e3da3567aeedddf07c913a17616e2e42a6b, source CI #49018657000 PASS; guarded existing six-file FTPS only, no Astro build, independent live QA required.
 2026-12-13 guarded FTP retry: CI #49018657000 PASS, one-time KnowledgeSearchSkill exact old/new Git blob lineage pin; prior run #49018847138 FAILED before writes, rollback PASS. PHP fda31e3da3567aeedddf07c913a17616e2e42a6b.
 2026-12-13 post-deploy repeat exact six-file hash check and WordPress auth history smoke after PHP upload #49019106261 (6/6 remote hash PASS); workflow legacy-host smoke updated for admin.pse.vn; no further changes expected.
+
+2026-12-13 PSE latest shareholder disclosures verified source release
+SOURCE_REPO=ngocnhanvo/psevn-php
+SOURCE_BRANCH=master
+SOURCE_SHA=0cf86112d6cdbce39b0fdcf85b5dd5420b8530d0
+SOURCE_CI_RUN=49022916497
+SCOPE=KnowledgeAwarePlanner + KnowledgeSearchSkill only
+BUILD=none PHP guarded FTPS existing pipeline
+WORDPRESS_CONTENT_WRITE=false
+PUBLIC_AGENT_REQUEST=Tài liệu mới nhất dành cho cổ đông
