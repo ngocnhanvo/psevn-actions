@@ -16,6 +16,9 @@ const slugs = [
 for (const root of roots) {
   const requests = [
     "/wp-json/wp/v2/categories?slug=thong-tin-co-dong&_fields=id,slug,parent",
+    "/wp-json/wp/v2/posts?include=82508,82480,82558,76977&per_page=20&_fields=id,slug,date,categories&lang=vi",
+    "/wp-json/wp/v2/posts?include=82508,82480,82558,76977&per_page=20&_fields=id,slug,date,categories&lang=en",
+    "/wp-json/wp/v2/posts?include=82508,82480,82558,76977&per_page=20&_fields=id,slug,date,categories",
     ...slugs.map(s => "/wp-json/wp/v2/posts?slug=" + encodeURIComponent(s) + "&_fields=id,slug,date,modified,categories,acf,meta,status,type"),
   ];
   for (const pathname of requests) {
