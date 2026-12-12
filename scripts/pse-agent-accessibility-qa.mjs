@@ -67,6 +67,31 @@ try {
         } : null;
       });
       console.log("PSE_AGENT_A11Y_"+label+"_REPLY_GEOMETRY="+JSON.stringify(geometry));
+      const probe = await dialog.evaluate(root => {
+        const node = root.querySelector(".pse-agent-message-body");
+        if (!node) return {missing:true};
+        const box = node.getBoundingClientRect();
+        const styles = [];
+        let el = node;
+        for (let i = 0; i < 4 && el; i++, el = el.parentElement) {
+          const css = getComputedStyle(el);
+          styles.push({tag:el.tagName,classes:String(el.className||"").slice(0,100),
+            color:css.color,background:css.backgroundColor,opacity:css.opacity,
+            position:css.position,zIndex:css.zIndex});
+        }
+        const samples=[];
+        for (const [x,y] of [
+          [box.left+8,box.top+8], [box.left+box.width/2,box.top+box.height/2],
+          [box.right-8,box.bottom-8]]) {
+          const atop=document.elementsFromPoint(x,y).slice(0,4).map(e=>({
+            tag:e.tagName,classes:String(e.className||"").slice(0,95),
+            isMessage:e===node||node.contains(e)||e.contains(node),
+          }));
+          samples.push({insideViewport:x>=0&&y>=0&&x<innerWidth&&y<innerHeight,atop});
+        }
+        return {styles,samples};
+      });
+      console.log("PSE_AGENT_A11Y_"+label+"_CONTRAST_PROBE="+JSON.stringify(probe));
       await page.addScriptTag({content: axeSource});
       const results = await page.evaluate(async () => window.axe.run(
         document.querySelector("#pse-agent-dialog"),
