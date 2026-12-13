@@ -1,6 +1,5 @@
-project: pse.vn
-php_commit: be8303ebd1a14ba2eba216b2a1aefbd888f9d927
-release_run: 49083476153
-expected_document_index_version: 2
-expect: live text-bearing PDF chunks with safe source URLs in private Vietnamese BM25 index
-scope: read-only production index verification; WP-Cron pulse only
+PSE RAG financial Q3/2026 index readiness
+php_sha=b070ad14d8a9ccdfb5ddbe25c3d205bc2c8eecf8
+release_run=49126231133
+index_version=3
+require_q3_2026_pdf=true
