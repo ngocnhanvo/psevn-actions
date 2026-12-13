@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Tiny read-only trace: PSE Q3 2025 published post -> original PDF -> WP disk -> index.
+No prompts/LLM, no content body logged.
+"""
+import ftplib,gzip,io,json,os,re,ssl
+from urllib.parse import urlsplit,quote
+from urllib.request import Request,urlopen
+env={}
+for l in os.environ["ENV_FILE"].splitlines():
+    if "=" in l:
+        k,v=l.strip().removeprefix("export ").split("=",1)
+        if k in ("WC_URL",):env[k]=v.strip().strip("'\"")
+wp=urlsplit(env.get("WC_URL",""))
+assert wp.scheme=="https" and wp.hostname in ("admin.pse.vn","admin-pse.webnvn.com") and wp.path in ("","/")
+origin=wp.scheme+"://"+wp.netloc
+slug="20251016-cbtt-bao-cao-tai-chinh-quy-3-2025-va-giai-trinh-chenh-lech-lnst-so-voi-cung-ky"
+path="/wp-json/wp/v2/posts?slug="+quote(slug)+"&_fields=id,title,content,slug,link"
+with urlopen(Request(origin+path,headers={"Accept":"application/json","User-Agent":"PSE-RAG-V2-Focused/1.0"}),timeout=30) as res:
+    posts=json.loads(res.read(200000))
+print("RG2_TARGET_POSTS="+str(len(posts)))
+target="/wp-content/uploads/2026/10/pse-legacy-a76dc497f143887c.pdf"
+for p in posts:
+    body=(p.get("content") or {}).get("rendered","")
+    print("RG2_TARGET_POST_ID="+str(p.get("id")))
+    print("RG2_TARGET_BODY_CHARS="+str(len(body)))
+    print("RG2_TARGET_PDF_NAMED="+str("pse-legacy-a76dc497f143887c" in body).lower())
+    print("RG2_TARGET_PDF_LINKS="+str(len(re.findall(r"\\.pdf",body,re.I))))
+    print("RG2_TARGET_LINK_FORMATS="+str(len(re.findall(r"wp-content/uploads/",body,re.I))))
+ftpserver=os.environ["FTP_SERVER"]
+if "://" in ftpserver:ftpserver=urlsplit(ftpserver).hostname
+with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
+    ftp.connect(ftpserver,21);ftp.auth()
+    ftp.login(os.environ["FTP_USERNAME"],os.environ["FTP_PASSWORD"]);ftp.prot_p()
+    base="/domains/"+wp.hostname
+    try:
+        n=ftp.size(base+"/public_html"+target)
+        print("RG2_TARGET_WP_LOCAL_BYTES="+str(n))
+    except ftplib.all_errors as exc:
+        print("RG2_TARGET_WP_LOCAL_FILE=UNAVAILABLE")
+    idx=io.BytesIO()
+    ftp.retrbinary("RETR "+base+"/.pse-rag-index/search-vi.json.gz",idx.write)
+    data=json.loads(gzip.decompress(idx.getvalue()))
+    matches=[(k,v) for k,v in data.get("chunks",{}).items() if target==v.get("url","")]
+    print("RG2_TARGET_INDEX_CHUNKS="+str(len(matches)))
+    for p in posts[:2]:
+        posturl="/"+slug+"/"
+        hits=[v for v in data.get("chunks",{}).values() if slug in str(v.get("url",""))]
+        print("RG2_TARGET_POST_INDEX_CHUNKS="+str(len(hits)))
+print("RG2_TARGET_READONLY=PASS")
