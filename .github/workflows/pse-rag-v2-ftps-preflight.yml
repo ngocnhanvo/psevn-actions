@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - .github/workflows/pse-rag-v2-ftps-preflight.yml
+      - scripts/pse-agent-ftps-release.py
   workflow_dispatch:
 permissions:
   contents: read
