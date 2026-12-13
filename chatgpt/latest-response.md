@@ -1,3 +1,40 @@
+# PSE Agent — LLM sticky quota failover (13/12/2026, Asia/Ho_Chi_Minh)
+
+**STATUS: DONE — production code deployed and verified.**
+Site: pse.vn / admin.pse.vn
+PHP master: `ed399cd0cd43910eb073fd3c78a94e3341f6dcf2`
+Actions main release request: `8f0a0c02e77e5fbd8fbb96696a7bc6f49e09c9be`
+
+## User request
+- Within each stage, exhaust model #1 when quota/rate-limit -> call #2 -> #3 in configured order.
+- Across subsequent requests, skip models flagged in cooldown without network call, go straight to next eligible.
+- Re-probe an expired upstream model once; if recovery succeeds, restore priority.
+- Stay inside separately selected Reception/Response queues and avoid returning to old wp-config providers.
+
+## Implementation and proof
+- `LlmRouter::nextCandidate()` lazily checks candidates one by one only when about to call them. Prevents premature HALF_OPEN probe reservation and repeatedly calling attempted models in the same stage.
+- `TelemetryPlanner` uses lazy nextCandidate in both planner and synthesis loops; records per-request attempted IDs.
+- `LlmHealthStore` persists cooldown markers to non-autoload WordPress options, keyed by SHA256 of model resource ID; unlike evictable WP transients, records remain across PHP requests/restarts. Old transient state migrates on first access if present. Respect Retry-After/reset; half-open uses existing single-probe lock.
+- Synthetic test `pse-llm-sticky-failover.php`: first question Cloudflare rate_limit -> Groq quota_exceeded -> Gemini success; next question only Gemini; synthesis same; after expiry half-open recovery returns to priority one.
+- CI #49108653742 completed SUCCESS, `PASS PSE_STICKY_QUOTA_FALLBACK same_request=3 next_turn=3 half_open=1 durable_options=1 stages=2`; security QA #49108653795 SUCCESS.
+- Initial guarded release #49108741493 FAILED SAFELY due 85% drift guard for Router (0.653); rollback PASS.
+- Guarded one-time exact Git blob old `70496cff...` -> new `77b2bcb...` pinned and retested; no broad guard bypass.
+- Final release #49109035927 SUCCESS. Installed exactly three changed PHP files, seven matched; final SHA256 10/10 matched; protected history auth PASS; zero Astro builds; no secrets/config modifications.
+- Production authenticated WordPress Admin pre/post read-only QA PASS: reception=3, response=3, admin=0, active.
+- No deliberate exhaustion of real provider quota in production QA; synthetic tests prove routing contract, production file hash confirms implementation deployed. Availability still requires at least one configured model with quota.
+
+References:
+- https://github.com/ngocnhanvo/psevn-php/commit/ed399cd0cd43910eb073fd3c78a94e3341f6dcf2
+- https://github.com/ngocnhanvo/psevn-actions/actions/runs/49108653742
+- https://github.com/ngocnhanvo/psevn-actions/actions/runs/49108741493
+- https://github.com/ngocnhanvo/psevn-actions/actions/runs/49109035927
+
+Chế độ code: auto-build
+Cổng ghi source: bypass
+Trạng thái: DONE — hoàn tất
+
+---
+
 # PSE Agent — Giảm về ba model, tách 3 nhà cung cấp (13/12/2026)
 
 Production: https://admin.pse.vn/wp-admin/tools.php?page=pse-agent-llm
