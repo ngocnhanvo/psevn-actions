@@ -1,34 +1,30 @@
-# PSE RAG — Monitoring đồng bộ WordPress (13/12/2026, 14:21 Asia/Ho_Chi_Minh)
+# Kiểm tra thứ tự LLM PSE — 13/12/2026 (Asia/Ho_Chi_Minh)
 
 Project: pse.vn
-Source: ngocnhanvo/psevn-php@master `355219555456305175f1ad294e453a03b1d58a36`
+Source: ngocnhanvo/psevn-php@master 93aebdf6349cb11c9fa9f1d4fd0b95404f918eaa
 Actions: ngocnhanvo/psevn-actions@main
-Production: https://admin.pse.vn/wp-admin/tools.php?page=pse-rag
+Phạm vi: phân tích source, chưa sửa PHP, chưa deploy, chưa xác minh cấu hình bí mật trên WordPress production.
 
-## Phản hồi dự định gửi người dùng
+## Phản hồi dự định gửi
 
-Đã cải thiện và phát hành giao diện theo dõi chỉ mục RAG PSE. WordPress Admin → Công cụ → PSE RAG hiện có:
-- Số lượng và danh sách tối đa 12 tác vụ chờ, bao gồm ID và tiêu đề bài viết, ngày giờ dự kiến chạy.
-- Trạng thái lần xử lý gần nhất, lỗi chưa phục hồi và cảnh báo WP-Cron quá hạn 5 phút / full rebuild quá 15 phút.
-- Tiến độ xây dựng toàn bộ, nút làm mới trạng thái; giữ nút xây dựng lại cho trường hợp cần thiết.
-- Log trạng thái tại thư mục riêng ngoài webroot; không thêm API embedding, LLM, dịch vụ hoặc tác động đường tìm kiếm mỗi lượt chat.
+**Chưa đúng hoàn toàn.** PSE có quản lý LLM, nhưng vẫn có đường quay về Gemini/Groq trong wp-config.php nếu hàng quản lý chưa active hoặc đọc cấu hình mã hóa thất bại.
 
-**Bằng chứng hoàn tất:**
-- PHP source HEAD: `355219555456305175f1ad294e453a03b1d58a36`.
-- CI + FTPS staging release #49080901870 SUCCESS.
-- CI + FTPS final release #49081051950 SUCCESS; 1 file thay, 2 file trùng hash, rollback private giữ; nguồn RAG và PHP syntax test PASS; Agent history unauth trả 401; không build Astro.
-- Production UI Playwright #49081260927 SUCCESS: quản trị WordPress HTTP 200, pending=0, warning=false, đúng trường theo dõi và nút làm mới, CMS_WRITE=0, MODEL_CALLS=0.
-- Hệ thống mới bắt đầu ghi lịch sử từ lần đồng bộ sau khi nâng cấp; không truy hồi nhật ký đã qua.
+- Tiếp nhận: đúng thứ tự đã chọn khi managed config active và hợp lệ, dùng planner_priority.
+- Phản hồi: đúng thứ tự đã chọn khi managed config active và hợp lệ, dùng synthesis_priority.
+- Trợ lý quản trị: module PSE chỉ định nghĩa hai hàng reception/response; không có hàng riêng thứ ba.
+- Fallback: chỉ giới hạn trong hàng được chọn nếu managed active. Nếu pause/queue rỗng/managed lỗi, LlmProviderConfig vẫn fallback sang ESC_AGENT_LLM_PROVIDERS hoặc GEMINI_API_KEY/GROQ_API_KEY (và Cloudflare legacy).
+- Khi thiếu cấu hình: client có thông báo lỗi an toàn; nhưng việc tự gọi model legacy là không đúng yêu cầu strict fail closed.
+- Nhật ký: llm_request/llm_response ghi provider/model/attempt, lọc api_key; tuy nhiên phản hồi SSE native dùng ProviderSseTransport trực tiếp nên nhánh này thiếu log llm_request/llm_response tương ứng. Có thể có các sự kiện failover/cooldown riêng.
+- Planner.php còn mã Groq/Gemini trực tiếp, nhưng luồng chat bình thường khởi tạo KnowledgeAwarePlanner → TelemetryPlanner nên không được coi riêng đoạn mã đó là bằng chứng nó đang được gọi khi managed hợp lệ.
 
-Link:
-- https://github.com/ngocnhanvo/psevn-php/commit/355219555456305175f1ad294e453a03b1d58a36
-- https://github.com/ngocnhanvo/psevn-actions/actions/runs/49080901870
-- https://github.com/ngocnhanvo/psevn-actions/actions/runs/49081051950
-- https://github.com/ngocnhanvo/psevn-actions/actions/runs/49081260927
+Kết luận: Nếu PSE đã lưu và kích hoạt đủ 2 hàng, không trộn model cũ trong luồng chính. Chưa kiểm tra được trạng thái active thực tế trên production vì cấu hình này nằm trong kho key mã hóa có quyền quản trị. Cần sửa fail-closed, tách hàng trợ lý quản trị nếu có agent quản trị tương ứng, và bổ sung log SSE; sau đó kiểm thử hội thoại thực tế.
+
+Nguồn:
+- https://github.com/ngocnhanvo/psevn-php/blob/master/wp-content/mu-plugins/pse-ai-llm-manager.php
+- https://github.com/ngocnhanvo/psevn-php/blob/master/wp-content/mu-plugins/esc-agent/src/Core/LlmProviderConfig.php
+- https://github.com/ngocnhanvo/psevn-php/blob/master/wp-content/mu-plugins/esc-agent/src/Core/TelemetryPlanner.php
+- https://github.com/ngocnhanvo/psevn-php/blob/master/wp-content/mu-plugins/esc-agent/src/Core/EscAgentLogger.php
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
-Trạng thái: DONE — hoàn tất
-
-## Checkpoint kỹ thuật
-Initial direct release #49080746214 BLOCKED: drift similarity 0.824, guarded release rejected before writes (rollback PASS). Solved via two guarded deployments without reducing threshold: stage 1 25ed859, stage 2 3552195 (similarity 0.870). First live admin QA #49081157203 failed because QA read input submit value through innerText; corrected test then #49081260927 PASS. No outstanding items.
+Trạng thái: DONE — hoàn tất kiểm tra source (chưa khắc phục cấu hình)
