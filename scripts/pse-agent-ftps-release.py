@@ -52,6 +52,13 @@ files = [
 # when the remote bytes still equal the immutable audited Git blob fingerprint.
 # Never relax the guard for arbitrary hosting edits or any other Agent file.
 audited_live_blobs = {
+    # Audit ONLY: expected hashes from last PSE v6 production code baseline.
+    # The preflight prints actual canonical remote blob; do not authorize
+    # release unless independently confirmed and exact candidate pinned.
+    "wp-content/mu-plugins/pse-agent-rag.php":
+        "73af662ddcf19d05e4753d41d865630fc5bec518",
+    "wp-content/mu-plugins/pse-agent-rag-documents.php":
+        "c8a5df1da151127ea10fa29b1bcba6e7776d77ca",
     "wp-content/mu-plugins/esc-agent/src/Core/Planner.php":
         "7ae7274782c07a75a3994aba90f5126f13dd9bd8",
     "wp-content/mu-plugins/esc-agent/src/Core/AgentSynthesisPrompt.php":
