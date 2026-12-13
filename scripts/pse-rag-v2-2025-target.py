@@ -97,6 +97,16 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
     ready=private_json("ready.json")
     status=private_json("source-status/77294.json")
     record=private_json("docs/77294.json",limit=524288)
+    # Count presence of private source manifests before interpreting an
+    # absent individual ID. A v6 build that wrote none cannot prove why the
+    # 2025 post was omitted.
+    try:
+        names=ftp.nlst(base+"/.pse-rag-index/source-status")
+        verified=[name for name in names if re.search(r"/[0-9]+\\.json$",name)]
+        print("RG2_SOURCE_AUDIT_MANIFEST_COUNT="+str(len(verified)))
+        print("RG2_SOURCE_AUDIT_MANIFESTS_PRESENT="+str(len(verified)>0).lower())
+    except ftplib.all_errors:
+        print("RG2_SOURCE_AUDIT_MANIFEST_COUNT=UNAVAILABLE")
     print("RG2_SOURCE77294_STATUS_EXISTS="+str(status is not None).lower())
     if status is not None:
         print("RG2_SOURCE77294_INDEXER_STATE="+str(status.get("state","unknown"))[:60])
