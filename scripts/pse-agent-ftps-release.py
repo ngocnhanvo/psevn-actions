@@ -96,6 +96,9 @@ def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
             and b"public function nextCandidate(" in candidate
             and b"private function admitCandidate(" in candidate
         )
+    # Exact baseline 73af662d independently read from production FTPS
+    # (NO DEPLOY preflight #49177622858), candidate 9f942a86 from PHP master
+    # with source-only CI #49177706565. No wildcard or general drift override.
     # Exact one-time audited upgrade of PSE's local RAG module: only the
     # verified production BM25 baseline may be replaced by this reviewed blob.
     # The 85% similarity rule remains unchanged for every other revision/file.
@@ -104,8 +107,8 @@ def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
             canonical = raw.replace(b"\r\n", b"\n")
             return hashlib.sha1(b"blob " + str(len(canonical)).encode("ascii") + bytes([0]) + canonical).hexdigest()
         return (
-            git_blob(live) == "bff47b6252abc9d9f30a15816e1c803786bd247b"
-            and git_blob(candidate) == "a2fe2f647ee541ab0b79575013048ab279359d46"
+            git_blob(live) == "73af662ddcf19d05e4753d41d865630fc5bec518"
+            and git_blob(candidate) == "9f942a86b4a3047ffbc0a1620fa290097951a744"
         )
     # PSE RAG v7: the PDF/Office document importer has expanded from 357
     # to 495 lines (0.812 similarity). Independent READ-ONLY FTPS audit
@@ -119,7 +122,7 @@ def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
             ).hexdigest()
         return (
             doc_blob(live) == "c8a5df1da151127ea10fa29b1bcba6e7776d77ca"
-            and doc_blob(candidate) == "385f7e8bd47d984b32cd084ed396eac42998ac51"
+            and doc_blob(candidate) == "e92b99761e62799be16b92dd9b3fc0b6b9289247"
             and b"public static function pdfTextQuality(" in candidate
             and b"private static function queueOcr(" in candidate
             and b"MAX_DOCUMENTS_PER_POST = 32" in candidate
@@ -435,7 +438,7 @@ try:
             print("PSE_AGENT_FTPS_DIFF file=" + str(rel)
                   + " remote_lines=" + str(len(remote_lines))
                   + " reviewed_lines=" + str(len(source_lines))
-                  + " similarity=" + format(ratio, ".3f"))
+                  + " similarity=" + format(ratio, ".6f"))
             if not args.deploy and str(rel) in audited_live_blobs:
                 expected = audited_live_blobs[str(rel)]
                 canonical = remote.replace(b"\r\n", b"\n")
