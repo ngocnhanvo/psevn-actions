@@ -1,3 +1,3 @@
-PSE Q3 2026 authoritative numeric OCR priority
-php_master=3de78308f0edd885b4f336e413997f062459e355
-require=prioritize_actual_pdf_before_tax_metric_over_WP_article_metadata
+PSE RAG v6 disconnected Media Library PDF link backfill
+php_master=94efd8f9d481441166f4bed2286608c1e35ab55b
+scope=public-local-PDF-link-no-duplicates OCR-citation
