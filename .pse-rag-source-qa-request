@@ -1,4 +1,3 @@
-PSE verified OCR WordPress backfill
-php_master=6c250075f7fed356b3a9017968d58c565b65d997
-index_version=5
-scope=sha256_ocr
+PSE Q3 2026 authoritative numeric OCR priority
+php_master=3de78308f0edd885b4f336e413997f062459e355
+require=prioritize_actual_pdf_before_tax_metric_over_WP_article_metadata
