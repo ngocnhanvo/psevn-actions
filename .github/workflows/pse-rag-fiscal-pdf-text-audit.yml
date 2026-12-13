@@ -54,9 +54,17 @@ jobs:
                 result=subprocess.run(['pdftotext','-layout','-enc','UTF-8',str(path),'-'],
                     capture_output=True,timeout=35)
                 txt=result.stdout.decode('utf-8','replace')
-                normalized=' '.join(txt.casefold().split())
+                import unicodedata, re
+                folded=unicodedata.normalize('NFKD',txt).casefold()
+                normalized=' '.join((''.join(c for c in folded if not unicodedata.combining(c))).replace('đ','d').split())
                 print(f'PSE_FISCAL_PDF label={label} bytes={len(raw)} pdftotext_rc={result.returncode} text_chars={len(txt)}')
-                for key,expression in [('profit','lợi nhuận'),('before_tax','trước thuế'),('year','2026'),('nine_month','9 tháng'),('accumulated','lũy kế')]:
-                    print(f'PSE_FISCAL_PDF_FIELD label={label} key={key} present={int(expression in normalized)}')
+                for key,expression in [('profit','loi nhuan'),('before_tax','truoc thue'),('year','2026'),('nine_month','9 thang'),('accumulated','luy ke')]:
+                    print(f'PSE_FISCAL_PDF_FIELD label={label} key={key} occurrences={normalized.count(expression)}')
+                for term in ('loi nhuan truoc thue','luy ke','2026'):
+                    at=normalized.find(term)
+                    if at>=0:
+                        excerpt=normalized[max(0,at-85):at+180]
+                        excerpt=re.sub(r'[^a-z0-9 .,;:()/%+-]',' ',excerpt)
+                        print(f'PSE_FISCAL_PDF_CONTEXT label={label} term={term.replace(" ","_")} sample={excerpt}')
           print('PSE_FINANCE_SOURCE_PDF_TEXT_AUDIT=PASS NO_SITE_CHANGE=TRUE')
           PY
