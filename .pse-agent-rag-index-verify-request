@@ -1,5 +1,5 @@
-PSE RAG financial Q3/2026 index readiness
-php_sha=b070ad14d8a9ccdfb5ddbe25c3d205bc2c8eecf8
-release_run=49126231133
-index_version=3
-require_q3_2026_pdf=true
+PSE RAG fiscal Q3 2026 post-deploy proof
+php_sha=c05fdbcdf3de0db4f53bf724061e9efc731b58e4
+release_run=49127253217
+document_index_version=4
+require_q3_pdf_chunks=true
