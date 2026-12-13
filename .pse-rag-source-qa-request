@@ -1,1 +1,1 @@
-PSE RAG v2 source-only CI: post-source skip-status manifest, PDF SHA financial fact pages, unit+revision conflict safety; PHP master 486d75beb3eba9473f8b7a5c558548aa2067be2b; no deploy.
+PSE RAG v2 code source gate. v7 auto backfill, structured facts and source-status. PHP master e818ae8ca38c1ca8a17f4fd10dacb60309a2e19f. No deploy.
