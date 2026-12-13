@@ -1,3 +1,3 @@
-PSE FY2026 Q3 legacy-host PDF regression
-php_master=c05fdbcdf3de0db4f53bf724061e9efc731b58e4
-expected_document_index_version=4
+PSE official Q3 2026 offline OCR sidecar regression
+php_master=2b66ee2c19398369fb42308ee2d118975aac28f0
+scope=SHA256-bound-private-verified-text
