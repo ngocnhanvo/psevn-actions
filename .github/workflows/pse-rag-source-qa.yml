@@ -28,6 +28,7 @@ jobs:
           git -C php rev-parse HEAD
           php -l php/wp-content/mu-plugins/pse-agent-rag.php
           php -l php/wp-content/mu-plugins/pse-agent-rag-documents.php
+          php -l php/wp-content/mu-plugins/pse-agent-rag-finance.php
           php -l php/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php
           php -l php/wp-content/mu-plugins/esc-agent/src/Core/Agent.php
           php -l php/wp-content/mu-plugins/esc-agent/tests/pse-rag-regression.php
