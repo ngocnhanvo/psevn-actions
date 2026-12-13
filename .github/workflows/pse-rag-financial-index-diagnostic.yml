@@ -1,0 +1,79 @@
+name: PSE Q3 financial RAG evidence path diagnostic (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/pse-rag-financial-index-diagnostic.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - name: Safely diagnose source index records, cached docs and corrected PDF
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import ftplib, gzip, hashlib, io, json, os, re, ssl
+          from urllib.parse import urlsplit
+          vals=[l.split('=',1)[1].strip().strip("'\"") for l in os.environ['ENV_FILE'].splitlines() if l.strip().startswith('WC_URL=')]
+          assert len(vals)==1
+          wp=urlsplit(vals[0])
+          assert wp.scheme=='https' and wp.hostname in ('admin.pse.vn','admin-pse.webnvn.com') and wp.path in ('','/')
+          t=urlsplit(os.environ['FTP_SERVER'] if '://' in os.environ['FTP_SERVER'] else 'ftps://'+os.environ['FTP_SERVER'])
+          assert t.scheme in ('ftp','ftps') and t.hostname and t.port in (None,21)
+          private='/domains/'+wp.hostname+'/.pse-rag-index'
+          def pull(ftp,path):
+            out=io.BytesIO()
+            try:ftp.retrbinary('RETR '+path,out.write,blocksize=32768)
+            except ftplib.error_perm as e:
+              if str(e).startswith('550'):return None
+              raise
+            return out.getvalue()
+          with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=30) as ftp:
+            ftp.connect(t.hostname,t.port or 21);ftp.auth()
+            ftp.login(os.environ['FTP_USERNAME'],os.environ['FTP_PASSWORD']);ftp.prot_p()
+            ready=json.loads(pull(ftp,private+'/ready.json'))
+            print('PSE_FINANCE_INDEX_STATE version='+str(ready.get('document_index_version'))+' docs='+str(ready.get('documents'))+' chunks='+str(ready.get('locales',{}).get('vi')))
+            raw=pull(ftp,private+'/search-vi.json.gz')
+            index=json.loads(gzip.decompress(raw))
+            chunks=index.get('chunks',{})
+            grouped={}
+            for row in chunks.values():
+              title=str(row.get('title',''))
+              url=str(row.get('url',''))
+              if ('2026' in title or '2026' in url) and any(x in (title+' '+url).lower() for x in ('q3','quý 3','quy 3','9 tháng','bctc','bao-cao-tai-chinh','dinh-chinh')):
+                grouped[url]=(title,str(row.get('type','')))
+            print('PSE_FINANCE_INDEX_CANDIDATES count='+str(len(grouped)))
+            for url,(title,kind) in list(grouped.items())[:25]:
+              print('PSE_FINANCE_INDEX_CANDIDATE type='+kind+' url='+url[:180]+' title='+title[:120])
+            print('PSE_FINANCE_INDEX_PDF_CHUNKS='+str(sum(1 for row in chunks.values() if str(row.get('url','')).lower().endswith('.pdf'))))
+            try: docs=ftp.nlst(private+'/docs')
+            except ftplib.all_errors:docs=[]
+            print('PSE_FINANCE_STAGED_DOCS_COUNT='+str(len(docs)))
+            matched=[]
+            for p in docs:
+              if '/media-' not in p:continue
+              raw=pull(ftp,p)
+              if not raw or len(raw)>250000:continue
+              try:d=json.loads(raw)
+              except (ValueError,UnicodeDecodeError):continue
+              title=str(d.get('title',''));url=str(d.get('url',''))
+              if '2026' in title and any(x in (title+' '+url).lower() for x in ('quý 3','quy 3','q3','bctc')):
+                matched.append((url,len(str(d.get('content',''))),title[:120]))
+            print('PSE_FINANCE_STAGED_DOC_MATCHES='+str(len(matched)))
+            for url,n,title in matched[:15]:print('PSE_FINANCE_STAGED_DOC url='+url[:180]+' content_length='+str(n)+' title='+title)
+            try:
+              ocr=ftp.nlst(private+'/ocr')
+              print('PSE_FINANCE_OCR_SIDECAR_COUNT='+str(sum(1 for x in ocr if re.fullmatch(r'[a-f0-9]{64}\.txt',x.split('/')[-1]))))
+            except ftplib.all_errors: print('PSE_FINANCE_OCR_SIDECAR=UNAVAILABLE')
+          print('PSE_FINANCE_INDEX_DIAGNOSTIC=PASS READ_ONLY=TRUE')
+          PY
