@@ -1,3 +1,3 @@
-PSE RAG document rollout regression
-PHP source SHA: 4dd816d852ac2cff86161c328689ce5c6c2a7cb6
-One-time full document backfill; published PDF-only posts; Office ZIP fallback; linked file deletion; locale isolation
+PSE RAG cross-domain public PDF link regression
+PHP master source SHA: c305ac925eecb6e8d5755b734af49103f071ccc9
+Covers actual Astro domain pse.vn to WordPress Media origin; bounded PDF/Office parsing; auto-backfill
