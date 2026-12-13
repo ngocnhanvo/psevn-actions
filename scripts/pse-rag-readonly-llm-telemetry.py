@@ -32,6 +32,9 @@ if not os.environ.get("FTP_USERNAME") or not os.environ.get("FTP_PASSWORD"):
 base="/domains/"+origin.hostname+"/public_html/wp-content/esc-agent-debug/live"
 now=dt.datetime.now(dt.timezone.utc)
 cutoff=now-dt.timedelta(hours=3)
+post_release=dt.datetime(2026,12,13,10,38,0,tzinfo=dt.timezone.utc)
+post_routes=collections.Counter()
+post_errors=collections.Counter()
 days={now.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).strftime("%Y-%m-%d"),
       now.strftime("%Y-%m-%d"),
       (now-dt.timedelta(days=1)).strftime("%Y-%m-%d")}
@@ -93,6 +96,16 @@ try:
                     kind=e.get("event")
                     if kind not in allowed:continue
                     counts[kind]+=1
+                    if ts.astimezone(dt.timezone.utc)>=post_release:
+                        if kind=="llm_request":
+                            resource=str(e.get("resource_id",""))
+                            stage=str(e.get("stage",""))
+                            source="managed" if re.fullmatch(r"pse-[a-f0-9]{20}",resource) else "unmanaged"
+                            if stage in ("planner","synthesis"):
+                                post_routes[stage+":"+source]+=1
+                        if kind=="llm_response":
+                            reason=str(e.get("error_type") or "success")
+                            if re.fullmatch(r"[a-z_]{1,50}",reason):post_errors[reason]+=1
                     rid=e.get("request_id")
                     if isinstance(rid,str) and re.fullmatch(r"req_[a-f0-9]{24}",rid):
                         trace=traces.setdefault(rid,{"start":None,"end":None,"result":None,
@@ -122,6 +135,10 @@ try:
     print("PSE_LLM_AUDIT_FILES_SCANNED="+str(read_files))
     print("PSE_LLM_AUDIT_LAST_3H_EVENTS="+json.dumps(dict(sorted(counts.items())),sort_keys=True))
     print("PSE_LLM_AUDIT_LAST_3H_STATUSES="+json.dumps(dict(sorted(errors.items())),sort_keys=True))
+    print("PSE_LLM_AUDIT_POST_RELEASE_MODEL_SOURCE="+json.dumps(dict(sorted(post_routes.items())),sort_keys=True))
+    print("PSE_LLM_AUDIT_POST_RELEASE_ERROR_TYPES="+json.dumps(dict(sorted(post_errors.items())),sort_keys=True))
+    if sum(value for key,value in post_routes.items() if key.endswith(":unmanaged")):
+        raise AssertionError("Post-release call outside managed PSE LLM registry")
     print("PSE_LLM_AUDIT_REQUEST_STARTS="+str(len(request_starts))+" ENDS="+str(len(request_ends))+
           " WITHOUT_END="+str(len(request_starts-request_ends)))
     completed=[t for t in traces.values() if t["duration_ms"] is not None]
