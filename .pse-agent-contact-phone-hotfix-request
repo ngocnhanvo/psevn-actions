@@ -4,3 +4,4 @@ source_qa_run: 49086195488
 scope: ContactSkill.php only
 assertions: official phone 84-028 35 111 999; no raw table shortcode; warehouse targeting; no Astro build
 retry: update-file-trigger
+fingerprint_probe: 1
