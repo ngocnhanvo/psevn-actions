@@ -1,6 +1,6 @@
 project=pse.vn
-verified_index_run=49129525167
-php_source_sha=94efd8f9d481441166f4bed2286608c1e35ab55b
-question=Loi nhuan truoc thue luy ke 9 thang dau nam 2026
-expected=21.439.803.865
-source=corrected Q3 2026
+final_source_sha=1e33b6c5ff91c15ddac2c10848621b484317f162
+release_run=49130293596
+index_proof_run=49129525167
+required=exact_9m_2026_pretax=21439803865;corrected_pdf_source;no_2011
+synthetic_history_cleanup=true
