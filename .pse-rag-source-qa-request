@@ -1,1 +1,1 @@
-PSE RG2-034 accentless and LNTT 9T financial fallback normalized YTD eligibility, verified year/scope/period negatives. PHP 26c68a09c5c273009d081d47c8fb420271f64999. SOURCE CI NO DEPLOY.
+PSE RG2-034 exact year/period/metric, accented/teencode shorthand LNTT 9T and disallow invalid/English locale using same fiscal source. PHP e1768a193ef0cb156037ed53704d340c32472f4f. SOURCE CI NO DEPLOY.
