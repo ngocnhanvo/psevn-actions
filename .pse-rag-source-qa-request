@@ -1,3 +1,4 @@
-PSE finance OCR corrected 9M crosscheck v2
-php_master=b8a74135f4d063d92f926a8448e3a0f0e4206f25
-checks=statement_code50,optional_cashflow_code1,real_OCR_dropped_chars,crosscheck_mismatch_abstains
+PSE synthesis-stage source-only fiscal RAG fallback
+php_master=e66a30e3777891230c7ab800e6b1ecd149c4f760
+reason=regression_events_planner_validated_then_synthesis_failed
+expected=read_only_verified_index_numeric_corrob,no_foreign_models,no_regression_on_other_questions
