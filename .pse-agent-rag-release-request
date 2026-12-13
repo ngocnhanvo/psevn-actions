@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "355219555456305175f1ad294e453a03b1d58a36",
+  "php_sha": "43328fadb477968c60d7c8e125db123be17b8444",
   "scope": "rag-only",
-  "objective": "Stage 2/2: finish RAG queue and WP-Cron health admin UI after audited stage 1 release.",
-  "release_note": "PHP lint, private status regression, FTPS hash readback; keep drift guard and no Astro build."
+  "objective": "Index public WordPress PDF and office documents through local RAG with native PHP fallback.",
+  "release_note": "Scoped 4-file guarded FTPS. Source QA #49082865613 SUCCESS. No Astro build, no external AI service."
 }
