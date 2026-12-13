@@ -1,1 +1,1 @@
-PSE RAG v7 source regression RG2-044: separate actual configured model quota cooldown/rate limit, Cron lag, document extraction and pending OCR with admin-only safe counters. PHP master 1306b7245af691d781a875d36a72e83038ecfe44. NO DEPLOY.
+PSE RAG v7 RG2-044 explicit independent health reasons, only count provider quota cooldown when PSE model queues are active. PHP master 308b2e22cace491e180d66d3678f14f2a868e4a4. SOURCE CI ONLY NO DEPLOY.
