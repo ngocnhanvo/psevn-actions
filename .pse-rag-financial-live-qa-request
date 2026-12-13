@@ -1,6 +1,6 @@
 project=pse.vn
+probe=authorized-request-scoped-planner-regression-events
+no_customer_data_log=true
 source_sha=b8a74135f4d063d92f926a8448e3a0f0e4206f25
-release_run=49131331195
-verify_response_status_error_code_or_direct_response=true
-assert_no_2011=true
-expected_cumulative_before_tax=21.439.803.865
+index_proof=49129525167
+expected=corrected_9m_profit_or_precise_failure_diagnostics
