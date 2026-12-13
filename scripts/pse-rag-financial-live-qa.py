@@ -23,10 +23,15 @@ assert config.get("WOO_KEY") and config.get("WOO_SECRET")
 base=wp.geturl().rstrip("/")
 session=str(uuid.uuid4())
 
-def request(path, method="GET", body=None, timeout=85):
+def request(path, method="GET", body=None, timeout=85, diagnostic=False):
     headers={"User-Agent":"PSE-Agent-Fiscal-Synthetic-QA/1.0","Accept":"application/json",
              "Authorization":"Bearer "+config["WOO_SECRET"],
              "X-ESC-Woo-Key":config["WOO_KEY"]}
+    if diagnostic:
+        headers.update({"X-ESC-Debug":"regression",
+                        "X-ESC-Run-Id":"pse-2026-fiscal",
+                        "X-ESC-Test-Case":"nine-month-pretax",
+                        "X-ESC-Test-Turn":"1"})
     data=None
     if body is not None:
         data=json.dumps(body,ensure_ascii=False).encode("utf-8")
@@ -42,13 +47,17 @@ cleaned=False
 try:
     question="giúp tôi thông tin về Lợi nhuận trước thuế Lũy kế của 9 tháng đầu năm 2026"
     status,raw=request("/wp-json/esc-agent/v1/chat","POST",
-                       {"sessionId":session,"message":question})
+                       {"sessionId":session,"message":question},diagnostic=True)
     print("PSE_FISCAL_CHAT_HTTP="+str(status))
     if status!=200: raise AssertionError("Unexpected chat response status")
     try: body=json.loads(raw.decode("utf-8"))
     except (ValueError,UnicodeError): raise AssertionError("Invalid chat JSON")
     reply=body.get("message") or body.get("reply") or ""
     if not isinstance(reply,str): raise AssertionError("Missing message string")
+    diags=body.get("diagnostics") if isinstance(body.get("diagnostics"),dict) else {}
+    events=diags.get("events") if isinstance(diags.get("events"),list) else []
+    print("PSE_FISCAL_DIAG_EVENTS="+",".join(str(x.get("event","")) for x in events if isinstance(x,dict)))
+    print("PSE_FISCAL_DIAG_LAST_RESULT="+str(next((x.get("result") for x in reversed(events) if isinstance(x,dict) and x.get("event") in ("llm_response","planner_failed","plan_validated")),None)))
     print("PSE_FISCAL_RESULT_STATUS="+str(body.get("status")))
     print("PSE_FISCAL_RESULT_CODE="+str(body.get("code")))
     safe_data=body.get("data")
