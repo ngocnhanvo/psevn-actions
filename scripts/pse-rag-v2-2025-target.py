@@ -32,6 +32,35 @@ for p in posts:
     print("RG2_TARGET_LINK_FORMATS="+str(len(re.findall(r"wp-content/uploads/",body,re.I))))
 ftpserver=os.environ["FTP_SERVER"]
 if "://" in ftpserver:ftpserver=urlsplit(ftpserver).hostname
+# Test a *second approved route* only: same verified PSE HTTPS host via
+# the already configured PSE FTPS server IPv4. DNS override does NOT disable
+# TLS verification, does not use credentials, and performs public GET only.
+# This distinguishes blocked public DNS routing from unavailable WP service.
+import socket,subprocess
+try:
+    ftp_ip = socket.getaddrinfo(ftpserver,None,family=socket.AF_INET)[0][4][0]
+    result=subprocess.run([
+        "curl","--silent","--show-error","--http1.1","--ipv4",
+        "--connect-timeout","5","--max-time","12","--max-filesize","200000",
+        "--resolve",wp.hostname+":443:"+ftp_ip,
+        "--header","Accept: application/json",
+        "--header","User-Agent: PSE-RAG-Authorized-Origin-ReadOnly/1.0",
+        "--write-out","\\nRG2_CANDIDATE_HTTP=%{http_code}",
+        origin+path,
+    ],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=15,check=False)
+    data,_,http=result.stdout.rpartition(b"\\nRG2_CANDIDATE_HTTP=")
+    print("RG2_WP_VIA_FTPS_HOST_TLS_VALID="+str(result.returncode==0).lower())
+    print("RG2_WP_VIA_FTPS_HOST_HTTP="+http.decode("ascii","replace")[:3])
+    if result.returncode==0 and http==b"200":
+        found=json.loads(data)
+        if isinstance(found,list):
+            print("RG2_WP_VIA_FTPS_HOST_POSTS="+str(len(found)))
+            for item in found[:3]:
+                print("RG2_WP_VIA_FTPS_HOST_POST_ID="+str(item.get("id","unknown")))
+                print("RG2_WP_VIA_FTPS_HOST_LINKED_PDF="+str(
+                    "pse-legacy-a76dc497f143887c" in str((item.get("content") or {}).get("rendered",""))).lower())
+except (OSError,ValueError,subprocess.TimeoutExpired,socket.gaierror) as exc:
+    print("RG2_WP_VIA_FTPS_HOST=UNAVAILABLE_"+type(exc).__name__)
 with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
     ftp.connect(ftpserver,21);ftp.auth()
     ftp.login(os.environ["FTP_USERNAME"],os.environ["FTP_PASSWORD"]);ftp.prot_p()
