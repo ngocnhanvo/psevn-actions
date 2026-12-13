@@ -1,1 +1,1 @@
-PSE RAG v7 finance RG2-029 source-only fail-closed: conflicting repeated Q3 income rows, cash-flow contradictions, swapped current/prior and corrupted OCR. PHP master 8b3904d1b651b588b85182cf9fca561e892d29c2. NO DEPLOY.
+PSE RAG v7 RG2-029 contradictory repeated fiscal rows, shifted columns, OCR damage => private NEEDS_REVIEW (not numeric asserted), admin tally. PHP master 736500bfc2b5681ce32cac5f0d5a00f967656d51. CI SOURCE ONLY, NO DEPLOY.
