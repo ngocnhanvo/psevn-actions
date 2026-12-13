@@ -1,6 +1,7 @@
 // Pure P0.3 post-provenance gate: no network, credentials or WordPress writes.
 export function evaluateP03Proof(proof) {
-  const authenticatedPostReadback = Number(proof?.id) === 77294;
+  const authenticatedPostReadback = Number(proof?.id) === 77294
+    && Number(proof?.editorPostId) === 77294;
   const statusVerified = authenticatedPostReadback && proof?.status === "publish";
   const languageVerified = Array.isArray(proof?.languages)
     && proof.languages.length === 1 && proof.languages[0] === "vi";
