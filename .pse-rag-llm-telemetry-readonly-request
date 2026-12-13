@@ -1,1 +1,1 @@
-PSE read-only privacy-safe LLM per-model response/skip audit for model pruning 2026-12-13. Summarize 5 publicly listed provider/model identifiers, no user content, secret or request ID. Compare quota/rate limits and successful attempts; no API requests or CMS writes.
+PSE performance audit 2026-12-13 (strict read-only). Examine anonymous request_end durations, p50/p90, LLM requests, failovers, cooldown counts, no prompts/answers/identifiers. Compare before and after sticky cooldown if data window available; no LLM calls, no production changes.
