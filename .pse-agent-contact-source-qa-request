@@ -1,3 +1,3 @@
-PSE contact canonical TablePress mapping regression
-PHP master source SHA: f7892284bf9e0b58769e162ca3fa6005bde03ada
-Resolve public shortcode ID through tablepress_tables.table_post; reproduce "Số đt liên hệ"; no shortcode leakage; warehouse targeting.
+PSE contact Knowledge-index fallback regression
+PHP master source SHA: 0708ef8321d19e84620ce4bdbe8225b7ed0d5438
+Direct canonical TablePress mapping first; published structured Knowledge table rows fallback; reproduce "Số đt liên hệ"; no shortcode leak.
