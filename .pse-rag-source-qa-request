@@ -1,3 +1,4 @@
-PSE official Q3 2026 offline OCR sidecar regression
-php_master=2b66ee2c19398369fb42308ee2d118975aac28f0
-scope=SHA256-bound-private-verified-text
+PSE verified OCR WordPress backfill
+php_master=6c250075f7fed356b3a9017968d58c565b65d997
+index_version=5
+scope=sha256_ocr
