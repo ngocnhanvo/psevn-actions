@@ -47,7 +47,9 @@ try {
     )];
     const langs=[...new Set(fields.map(x=>String(x.value||"").trim().toLowerCase()).filter(x=>x==="vi"||x==="en"))];
     const editor=document.querySelector("textarea#content")?.value||"";
-    const pageText=editor||document.documentElement.outerHTML;
+    // Only the actual post editor can establish link ownership. Generic admin
+    // HTML may contain unrelated media links, menus and cached previews.
+    const pageText=editor;
     const matches=[...pageText.matchAll(/(?:https?:\/\/[^\s"'<>]+|\/wp-content\/uploads\/[^\s"'<>]+)\.pdf(?:\?[^\s"'<>]*)?/gi)];
     const pdfs=[];
     for(const m of matches) {
@@ -61,19 +63,22 @@ try {
     }
     return {id:postId,status:status||"UNKNOWN",languages:langs,
       languageFieldCount:fields.length,pdfPaths:pdfs.slice(0,8),pdfCount:pdfs.length,
+      editorSourceAvailable:editor.trim().length>0,
       targetPdfInSource:pageText.includes("pse-legacy-a76dc497f143887c")};
   });
   console.log("RG2_P03_AUTH_POST77294="+JSON.stringify(targetProof));
-  const statusVerified=targetProof.id===targetId && ["publish","draft","private","pending","future"].includes(targetProof.status);
-  const langVerified=targetProof.languages.length===1;
-  const pdfVerified=targetProof.pdfPaths.length>0;
+  // A draft/private/future record must never unlock production source ingestion.
+  const statusVerified=targetProof.id===targetId && targetProof.status==="publish";
+  const langVerified=targetProof.languages.length===1 && targetProof.languages[0]==="vi";
+  const pdfVerified=targetProof.editorSourceAvailable && targetProof.pdfPaths.length>0
+    && targetProof.targetPdfInSource;
   console.log("RG2_P03_GATE="+JSON.stringify({
     authenticatedPostReadback:targetProof.id===targetId,
     statusVerified,languageVerified:langVerified,pdfLinkVerified:pdfVerified,
     releaseApproved:false
   }));
   assert(statusVerified && langVerified && pdfVerified,
-    "P0.3 provenance cannot be marked PASS without exact status, product_lang and linked PDF");
+    "P0.3 provenance requires published VI post 77294 and linked original Q3 PDF in editor source");
   const queries=["Báo cáo tài chính Quý 3/2025","20251016"];
   const matches=[];
   for (const q of queries) {
