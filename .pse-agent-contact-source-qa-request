@@ -1,1 +1,3 @@
-2026-10-28 PSE Agent comprehensive inherited website scan after PHP Agent #40652271723 PASS, browser #40653216213 PASS, old WP Page 53390 draft #40654150209 and Astro rebuild #40655136498 plus old route 404 #40655416857. Remaining conditional inherited ACF read in ContactSkill, isolated fix branch `fix/pse-agent-contact-current-source-20261028`. Run PHP lint + offline no-legacy read + prior source isolation tests before merge/deploy. No source build or FTP yet.
+PSE contact field retrieval regression
+PHP master source SHA: e2db536c2dd1162802d04b804183b9c1d6c00244
+Reproduce "Số đt liên hệ"; read published referenced TablePress JSON without loading plugin; no shortcode leakage; warehouse targeting.
