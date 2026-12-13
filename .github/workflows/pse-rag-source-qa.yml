@@ -66,6 +66,8 @@ jobs:
           assert '73af662ddcf19d05e4753d41d865630fc5bec518' in script
           assert 'c8a5df1da151127ea10fa29b1bcba6e7776d77ca' in script
           assert '5ec45eddbc4092fdc3e9ebf6de0b7bd334feed36' in script
+          assert 'if ratio < 0.85 and (args.deploy or args.rag_only):' in script
+          assert 'PSE_RAG_PREFLIGHT_DRIFT_ALLOWED' in script
           assert 'needs: verify-p03' in release
           assert "node scripts/pse-rag-v2-admin-source-readonly.mjs" in release
           assert "php -l source-php/wp-content/mu-plugins/esc-agent/src/Data/TablePressData.php" in release
