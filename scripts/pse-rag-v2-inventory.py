@@ -65,37 +65,23 @@ try:
             print("RG2_AUDIT_BAD_DOC_JSON=1")
     print("RG2_AUDIT_DOCMETA_TYPES="+json.dumps(dict(collections.Counter(z.get("type","") for z in docmeta)),sort_keys=True))
     print("RG2_AUDIT_DOCMETA_INDEX_COVERAGE="+str(sum(str(z.get("url","")) in indexurls for z in docmeta))+"/"+str(len(docmeta)))
-    for xtype in ("posts","pages"):
-        seen=0
-        for page in range(1,101):
-            try:r,total=fetch(base+"/wp-json/wp/v2/"+xtype+"?per_page=100&page="+str(page)+"&_fields=id,slug,status,date,content,link,title")
-            except Exception as e:
-                if seen==0:print("RG2_AUDIT_WP_"+xtype.upper()+"_ERROR="+type(e).__name__)
-                break
-            seen+=len(r)
-            if len(r)<100:break
-        print("RG2_AUDIT_WP_"+xtype.upper()+"_PUBLIC="+str(seen))
-    # Search source post and exact public attachment, irrespective of upload folder year.
-    arr,_=fetch(base+"/wp-json/wp/v2/posts?search="+urllib.parse.quote("Báo cáo tài chính Quý 3/2025")+"&per_page=100&_fields=id,title,content,slug,link")
-    print("RG2_AUDIT_2025_MATCHING_POSTS="+str(len(arr)))
-    for post in arr[:10]:
-        t=re.sub("<[^>]+>","",post.get("title",{}).get("rendered",""))
-        if "2025" not in t or not re.search(r"(quý|quy|q)\\s*3",t,re.I):continue
-        pid=post["id"]
-        body=post.get("content",{}).get("rendered","")
-        urls=re.findall(r"(?:https?://[^\\s\"'<>]+|/wp-content/uploads/[^\\s\"'<>]+)\\.pdf(?:\\?[^\"'<>\\s]*)?",body,re.I)
-        print("RG2_AUDIT_2025_POST_ID="+str(pid))
-        print("RG2_AUDIT_2025_POST_BODY_LEN="+str(len(body)))
-        print("RG2_AUDIT_2025_POST_PDF_LINKS="+str(len(urls)))
-        for link in urls[:12]:
-            rel=urllib.parse.urlsplit(link).path
-            print("RG2_AUDIT_2025_LINK_BASENAME="+rel.rsplit("/",1)[-1][:100])
-            print("RG2_AUDIT_2025_LINK_IN_INDEX="+str(rel in indexurls).lower())
-        owned=[z for z in docmeta if str(z.get("id",""))==str(pid) or str(z.get("id","")).startswith("media-"+str(pid)+"-")]
-        print("RG2_AUDIT_2025_POST_DOC_RECORDS="+str(len(owned)))
-        for z in owned[:10]:
-            print("RG2_AUDIT_2025_POST_DOC_KIND="+str(z.get("type",""))+" len="+str(len(z.get("content","")))+
-                  " url="+str(z.get("url","")).rsplit("/",1)[-1][:100])
+    # Public WordPress listing endpoints are slow/unavailable from GHA:
+    # inspect existing indexed document metadata without probing REST.
+    q3=[]
+    for row in docmeta:
+        title=str(row.get("title",""))
+        url=str(row.get("url",""))
+        if "2025" in title and ("quý 3" in title.lower() or "quy 3" in title.lower() or "q3" in title.lower()):
+            q3.append(row)
+    print("RG2_AUDIT_Q3_2025_INDEXED_RECORDS="+str(len(q3)))
+    for row in q3[:8]:
+        print("RG2_AUDIT_Q3_2025_TYPE="+str(row.get("type",""))+
+          " id="+str(row.get("id",""))+
+          " basename="+str(row.get("url","")).rsplit("/",1)[-1][:95]+
+          " chars="+str(len(str(row.get("content","")))))
+    pdf_records=[r for r in docmeta if str(r.get("url","")).lower().endswith(".pdf")]
+    print("RG2_AUDIT_PDF_DOC_RECORDS="+str(len(pdf_records)))
+    print("RG2_AUDIT_WP_REST_SOURCE_INVENTORY=BLOCKED_BY_REQUEST_TIMEOUT")
     target="/wp-content/uploads/2026/10/pse-legacy-a76dc497f143887c.pdf"
     print("RG2_AUDIT_TARGET_PDF_INDEXED="+str(target in indexurls).lower())
     for p in (public+target,"/domains/"+origin.hostname+"/public_html"+target):
