@@ -1,3 +1,4 @@
-PSE RAG v6 disconnected Media Library PDF link backfill
-php_master=94efd8f9d481441166f4bed2286608c1e35ab55b
-scope=public-local-PDF-link-no-duplicates OCR-citation
+PSE source-only fiscal factual response when reception LLM quota exhausted
+php_master=1e33b6c5ff91c15ddac2c10848621b484317f162
+index_version=6
+expect=exact corrected PDF 9m pretax fact without any unconfigured provider
