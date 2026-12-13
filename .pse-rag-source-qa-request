@@ -1,4 +1,1 @@
-PSE synthesis-stage source-only fiscal RAG fallback
-php_master=e66a30e3777891230c7ab800e6b1ecd149c4f760
-reason=regression_events_planner_validated_then_synthesis_failed
-expected=read_only_verified_index_numeric_corrob,no_foreign_models,no_regression_on_other_questions
+PSE RAG v2 source-only CI trigger. Compare PHP master and existing Astro locale gate. Run kind: PDF text quality validation (do not deploy). Baseline PHP updated 014d6ba8e5b598a7aeab87ea9456a625fb0e5cbd.
