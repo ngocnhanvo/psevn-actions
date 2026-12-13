@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "3de78308f0edd885b4f336e413997f062459e355",
+  "php_sha": "94efd8f9d481441166f4bed2286608c1e35ab55b",
   "scope": "rag-only",
-  "objective": "Prefer verified Q3 2026 PDF before-tax numeric evidence over WordPress post metadata-only Knowledge hits",
-  "release_note": "CI #49128267662 SUCCESS; OCR source and v5 installed; safe RAG-only FTPS no Astro build"
+  "objective": "Index explicitly linked public PSE corrected Q3 2026 PDFs independently of orphan Media Library parent/file pointer; v6 backfill",
+  "release_note": "CI #49129262980 SUCCESS; OCR immutable sidecar available; exact 4-file PHP FTPS guarded release no Astro build"
 }
