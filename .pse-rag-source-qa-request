@@ -1,1 +1,1 @@
-PSE RAG v7 RG2-020 stable per-media extraction failure state, retries, unpublish cleanup and privacy + RG2-010 Office safety. PHP master b162b0f61d3a3181ca73523f3c39dfd41a4300d0. NO DEPLOY.
+PSE RAG v7 source-only QA stale OCR SHA queue cleanup when owner removes old PDF; PHP master 4da260d2e76c5d286eedfef3872fdce2f22fb5ac. NO DEPLOY.
