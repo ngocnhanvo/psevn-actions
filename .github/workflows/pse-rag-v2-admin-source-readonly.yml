@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - .github/workflows/pse-rag-v2-admin-source-readonly.yml
+      - scripts/pse-rag-v2-admin-source-readonly.mjs
   workflow_dispatch:
 permissions:
   contents: read
