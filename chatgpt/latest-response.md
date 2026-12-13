@@ -1,3 +1,26 @@
+# CURRENT PSE RAG v2 production rollout — PARTIAL / P0 BLOCKED — 2026-12-13
+
+User **authorized production implementation** of the document-first, facts-structured RAG v2 solo harness (55 MUST tests). Do not claim deployed or finished. The existing PSE RAG v6 production stays unchanged.
+
+Canonical current state: https://github.com/ngocnhanvo/psevn-astro/blob/master/docs/pse-agent-harness/checkpoints/RAG_V2_CURRENT.md
+Canonical plan: https://github.com/ngocnhanvo/psevn-astro/blob/master/docs/pse-agent-harness/RAG_V2_SOLO_PLAN.md
+55 mandatory tests: https://github.com/ngocnhanvo/psevn-astro/blob/master/docs/pse-agent-harness/RAG_V2_TEST_MATRIX.md
+
+Actions read-only evidence:
+- [#49136425342](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49136425342) SUCCESS: private BM25 v6 index 140 document records, 500 Vietnamese chunks (233 doc, 221 post, 45 page, 1 product); zero indexed Q3 2025 records. It verifies current index manifest, not all public WP sources.
+- [#49136120151](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49136120151) SUCCESS: original official Q3 2025 source PDF physically exists under WordPress uploads at 14,111,445 bytes, yet **0 index chunks**.
+- [#49137070916](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49137070916) FAILED because PSE WP admin login route timeout 60s; no admin source provenance retrieved. Earlier general WP posts REST [#49135475243](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49135475243) also timed out after private index audit succeeded.
+- [#49137406021](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49137406021) diagnostic SUCCESS: admin.pse.vn and pse.vn HTTP probes from runner TIMEOUT at 9s; alternate admin-pse.webnvn.com/wp-login.php returned 404 (not a valid fallback WP login). This is **GitHub runner egress evidence only**; don't claim site is down to visitors. FTPS available. A planned additional PDF extraction script was blocked by tool safety and NOT committed.
+- Historic 2025 conversation [#49133056840](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49133056840) proved reception Planner succeeded, so that false negative was NOT caused by synthesis quota; 2026 verified answer still live at last independent QA [#49132495122](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49132495122).
+
+**NEXT_TASK (WIP=1): P0.2/P0.3 find permitted read-only WordPress source metadata path or restore PSE origin HTTP connectivity, and trace the exact 2025 post `product_lang`/linked-PDF status/extractor; then source inventory reconciliation, P1–P7, GitHub CI, guarded FTP, live REST/SSE/Chrome. Do not deploy unverified PHP/Astro code while production HTTP QA unavailable.** All v2 test IDs still TODO; no app source changes or release.
+
+Chế độ code: auto-build
+Cổng ghi source: bypass
+Trạng thái: PARTIAL — chưa hoàn tất
+
+---
+
 # PSE RAG v2 SOLO harness — planning completed 2026-12-13; NOT IMPLEMENTED
 
 User asked to **plan** a generic, root-cause Document-first + Structured Facts + Evidence Verification upgrade, using a solo AI harness resistant to context compression. The official existing PSE Agent harness at `ngocnhanvo/psevn-astro@master/docs/pse-agent-harness/` was extended with:
