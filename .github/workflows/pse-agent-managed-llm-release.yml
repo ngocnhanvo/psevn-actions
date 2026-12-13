@@ -50,16 +50,18 @@ jobs:
           php source-php/wp-content/mu-plugins/esc-agent/tests/pse-provider-sse-decoder.php
           php source-php/wp-content/mu-plugins/esc-agent/tests/llm-provider-clients.php
           php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/LlmProviderConfig.php
+          php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/TelemetryPlanner.php
           php source-php/wp-content/mu-plugins/esc-agent/tests/pse-managed-llm.php
           php source-php/wp-content/mu-plugins/esc-agent/tests/pse-managed-llm-legacy-constants.php
+          php source-php/wp-content/mu-plugins/esc-agent/tests/pse-planner-stream-integration.php
           python3 - <<'PY'
           from pathlib import Path
           x=Path('scripts/pse-agent-ftps-release.py').read_text()
           block=x.split('elif args.managed_llm_only:',1)[1].split('elif args.',1)[0]
-          expected=['pse-ai-key-vault.php','pse-ai-llm-manager.php','LlmProviderConfig.php','OpenAICompatibleProviderClient.php','ProviderSseTransport.php','LlmTelemetry.php','ProviderSseDecoder.php']
-          assert block.count('Path(')==7 and all(k in block for k in expected)
+          expected=['pse-ai-key-vault.php','pse-ai-llm-manager.php','LlmProviderConfig.php','TelemetryPlanner.php','OpenAICompatibleProviderClient.php','ProviderSseTransport.php','LlmTelemetry.php','ProviderSseDecoder.php']
+          assert block.count('Path(')==8 and all(k in block for k in expected)
           assert 'new_rag_files' in x
-          print('PSE_LLM_FTPS_FILE_SCOPE=PASS exact=7')
+          print('PSE_LLM_FTPS_FILE_SCOPE=PASS exact=8')
           PY
       - name: Preflight existing WordPress FTPS target without writes
         shell: bash
