@@ -1,3 +1,20 @@
+# PSE RAG v2 SOLO harness — planning completed 2026-12-13; NOT IMPLEMENTED
+
+User asked to **plan** a generic, root-cause Document-first + Structured Facts + Evidence Verification upgrade, using a solo AI harness resistant to context compression. The official existing PSE Agent harness at `ngocnhanvo/psevn-astro@master/docs/pse-agent-harness/` was extended with:
+
+- [RAG_V2_SOLO_PLAN.md](https://github.com/ngocnhanvo/psevn-astro/blob/master/docs/pse-agent-harness/RAG_V2_SOLO_PLAN.md) — WIP=1, P0–P7 gates, no multi-agent structure, shared PHP/Actions, no added hosting services or embeddings.
+- [RAG_V2_TEST_MATRIX.md](https://github.com/ngocnhanvo/psevn-astro/blob/master/docs/pse-agent-harness/RAG_V2_TEST_MATRIX.md) — 55 unique ordered MUST IDs `RG2-001..055`, all TODO, cross-file readback checked.
+- [checkpoints/RAG_V2_CURRENT.md](https://github.com/ngocnhanvo/psevn-astro/blob/master/docs/pse-agent-harness/checkpoints/RAG_V2_CURRENT.md) — single `NEXT_TASK=P0.1`, phases NOT_STARTED, exact baseline source SHAs and evidence; restore next action here, do not rely on previous chat text.
+- The harness `README.md`, `FEATURE_MATRIX.md` and `checkpoints/CURRENT.md` now explicitly link the v2 plan and reserve `PUB-024` as TODO, without changing historical PUB statuses.
+
+**NO RAG v2 production code changes, no PHP deployment, no Astro build, no CMS document edits, no new OCR service.** Only plan/harness documents committed to Astro master. On later explicit execution instruction, first follow the canonical files and reconcile HEAD, then work sequentially beginning at **P0.1**, updating the test matrix/checkpoint at every verified phase. Earlier incident diagnosis below remains valid, but must not be mistaken for v2 acceptance.
+
+Chế độ code: auto-build
+Cổng ghi source: bypass
+Trạng thái: DONE — harness planning complete; RAG v2 implementation NOT_STARTED.
+
+---
+
 # Update: 2025 Q3 pre-tax 9M question — diagnosed 2026-12-13 (23:15 ICT)
 
 User reported Agent answered 2026 accurately but for 2025 said "Dữ liệu website hiện tại chưa có thông tin xác thực để trả lời câu hỏi này." User asked whether quota was exhausted.
