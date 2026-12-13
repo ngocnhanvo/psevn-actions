@@ -18,7 +18,7 @@ jobs:
         run: |
           set -euo pipefail
           for host in admin.pse.vn admin-pse.webnvn.com pse.vn; do
-            result=$(curl -k -L --max-time 9 -sS -o /dev/null -w '%{http_code} %{time_total}' "https://$host/wp-login.php" 2>&1 || true)
+            result=$(curl -L --max-time 9 -sS -o /dev/null -w '%{http_code} %{time_total}' "https://$host/wp-login.php" 2>&1 || true)
             echo "RG2_HTTP_HOST=$host STATUS_AND_SECONDS=$result"
           done
           echo 'RG2_HTTP_PROBE=COMPLETE READ_ONLY=TRUE'
