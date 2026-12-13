@@ -34,8 +34,11 @@ jobs:
           node - <<'JS'
           const fs=require('node:fs');
           const s=fs.readFileSync('scripts/pse-rag-v2-admin-source-readonly.mjs','utf8');
+          const gate=fs.readFileSync('scripts/pse-rag-v2-source-gate.mjs','utf8');
           if (!s.includes('const targetId = 77294;')
+              || !s.includes('const editorPostId=Number(')
               || !s.includes('evaluateP03Proof(targetProof)')
+              || !gate.includes('Number(proof?.editorPostId) === 77294')
               || s.includes('wp-admin/edit.php?post_type=post&s='))
             throw new Error('P0.3 must read exact post only, without title-search side effects');
           console.log('PSE_RAG_P03_EXACT_ONLY=PASS');
