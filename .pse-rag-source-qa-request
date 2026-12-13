@@ -1,1 +1,1 @@
-PSE RAG v7 RG2-029 fail closed: no legacy BM25 numeric fallthrough when typed facts are missing, corrupt or NEEDS_REVIEW. PHP master af6451d65a869fc122b25bba3862c377e386c5e6. CI SOURCE ONLY, NO DEPLOY.
+PSE RAG v7 RG2-029 strict typed financial evidence: reject NEEDS_REVIEW, damaged or missing active-generation fact index; retain legacy v6 behavior. PHP f9342d57210020ea13186dd1e4787521628df62f. SOURCE CI ONLY. NO DEPLOY.
