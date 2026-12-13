@@ -56,6 +56,16 @@ jobs:
             for url,(title,kind) in list(grouped.items())[:25]:
               print('PSE_FINANCE_INDEX_CANDIDATE type='+kind+' url='+url[:180]+' title='+title[:120])
             print('PSE_FINANCE_INDEX_PDF_CHUNKS='+str(sum(1 for row in chunks.values() if str(row.get('url','')).lower().endswith('.pdf'))))
+            corrected=[r for r in chunks.values() if '20261104-CV-26-83' in str(r.get('url',''))]
+            combined=' '.join(str(r.get('text','')) for r in corrected)
+            print('PSE_FINANCE_CORRECTED_INDEX_CHUNKS='+str(len(corrected)))
+            print('PSE_FINANCE_CORRECTED_INDEX_9M_AMOUNT='+str('21.439.803.865' in combined))
+            print('PSE_FINANCE_CORRECTED_INDEX_Q3_AMOUNT='+str('7.557.996.989' in combined))
+            checkpost=pull(ftp,private+'/docs/82558.json')
+            if checkpost:
+              try: pd=json.loads(checkpost)
+              except (ValueError,UnicodeDecodeError):pd={}
+              print('PSE_FINANCE_ORIGINAL_POST_DOC_CONTENT_LENGTH='+str(len(str(pd.get('content','')))))
             try: docs=ftp.nlst(private+'/docs')
             except ftplib.all_errors:docs=[]
             print('PSE_FINANCE_STAGED_DOCS_COUNT='+str(len(docs)))
