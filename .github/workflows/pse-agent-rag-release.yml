@@ -25,7 +25,7 @@ jobs:
           path: source-php
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
-      - name: Verify four-file allowlist and PHP regression before remote writes
+      - name: Verify five-file allowlist and PHP regression before remote writes
         shell: bash
         run: |
           set -euo pipefail
@@ -46,6 +46,7 @@ jobs:
           php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/Agent.php
           php -l source-php/wp-content/mu-plugins/pse-agent-rag.php
           php -l source-php/wp-content/mu-plugins/pse-agent-rag-documents.php
+          php -l source-php/wp-content/mu-plugins/pse-agent-rag-finance.php
           php source-php/wp-content/mu-plugins/esc-agent/tests/pse-rag-regression.php
           python3 - <<'PY'
           from pathlib import Path
@@ -56,11 +57,12 @@ jobs:
             'wp-content/mu-plugins/esc-agent/src/Core/Agent.php',
             'wp-content/mu-plugins/pse-agent-rag.php',
             'wp-content/mu-plugins/pse-agent-rag-documents.php',
+            'wp-content/mu-plugins/pse-agent-rag-finance.php',
           ]
-          assert len(expected)==4 and block.count('Path(')==4
+          assert len(expected)==5 and block.count('Path(')==5
           assert all(repr(p) in block or ('"'+p+'"') in block for p in expected)
           assert 'new_rag_files' in src and 'if rel in new_rag_files' in src
-          print('PSE_RAG_FTPS_SCOPE=PASS exact=4')
+          print('PSE_RAG_FTPS_SCOPE=PASS exact=5')
           PY
       - name: Read-only FTPS target identity and file-delta preflight
         shell: bash
