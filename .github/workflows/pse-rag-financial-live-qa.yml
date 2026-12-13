@@ -1,0 +1,25 @@
+name: PSE Q3 2026 exact financial Agent live synthetic QA (NO DEPLOY)
+on:
+  push:
+    branches: [main]
+    paths: [.pse-rag-financial-live-qa-request]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify exact live question, corrected-source citation, and synthetic history deletion
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-financial-live-qa.py
+          python3 scripts/pse-rag-financial-live-qa.py
