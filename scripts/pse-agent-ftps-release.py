@@ -65,7 +65,7 @@ audited_live_blobs = {
     "wp-content/mu-plugins/esc-agent/src/Skills/PolicySkill.php":
         "2effe295a633c3b9825463ebf04d927c154442e6",
     "wp-content/mu-plugins/esc-agent/src/Skills/ContactSkill.php":
-        "dc2f2352fdecdaf293e1e6715f1374dba8868617",
+        "3f66a1b2507aa9a7c852c34fde4483535371cb4f",
 }
 
 
@@ -126,8 +126,8 @@ def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
                 b"blob " + str(len(canonical)).encode("ascii") + bytes([0]) + canonical
             ).hexdigest()
         return (
-            contact_blob(live) == "dc2f2352fdecdaf293e1e6715f1374dba8868617"
-            and contact_blob(candidate) == "3f66a1b2507aa9a7c852c34fde4483535371cb4f"
+            contact_blob(live) == "3f66a1b2507aa9a7c852c34fde4483535371cb4f"
+            and contact_blob(candidate) == "062b2397bab9c781dce04a963cf4525362c3fe64"
             and b"'name' => 'lien-he'" in candidate
             and b"'post_type' => 'page'" in candidate
             and b"get_post_meta(" not in candidate
