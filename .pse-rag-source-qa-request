@@ -1,1 +1,1 @@
-PSE RAG v7 RG2-019 staged preflight and malformed source rollback regression. PHP master 8faa2cbe956e600ac5e810f5698503f4010ebf6a. NO DEPLOY.
+PSE RG2-019 immutable generation pointer, single ready.json commit, rollback test. PHP master af00e4af28fd96dcedeae773eed64eba9379ed5d. NO DEPLOY.
