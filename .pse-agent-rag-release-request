@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "6c250075f7fed356b3a9017968d58c565b65d997",
+  "php_sha": "3de78308f0edd885b4f336e413997f062459e355",
   "scope": "rag-only",
-  "objective": "Read verified private SHA256-bound Vietnamese OCR transcript of corrected Q3/2026 PSE report and rebuild RAG index version 5",
-  "release_note": "OCR sidecar FTPS run #49127954219 SUCCESS, PHP regression CI #49128015121 SUCCESS; exact 4 RAG PHP allowlist, NO ASTRO BUILD"
+  "objective": "Prefer verified Q3 2026 PDF before-tax numeric evidence over WordPress post metadata-only Knowledge hits",
+  "release_note": "CI #49128267662 SUCCESS; OCR source and v5 installed; safe RAG-only FTPS no Astro build"
 }
