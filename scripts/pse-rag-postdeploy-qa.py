@@ -29,7 +29,7 @@ def env_value(key: str) -> str:
     return entries[0]
 
 wp = urlsplit(env_value("WC_URL"))
-assert wp.scheme == "https" and wp.hostname == "admin-pse.webnvn.com"
+assert wp.scheme == "https" and wp.hostname in ("admin-pse.webnvn.com", "admin.pse.vn")
 assert wp.path in ("", "/") and not wp.query and not wp.fragment
 origin = "https://" + wp.hostname
 raw_server = os.environ.get("FTP_SERVER", "").strip()
@@ -83,6 +83,8 @@ while time.monotonic() < end:
                     last_state = "index-has-no-documents"
                 elif not stats.get("locales", {}).get("vi"):
                     last_state = "index-missing-vi"
+                elif int(stats.get("document_index_version") or 0) < 1:
+                    last_state = "historical-document-backfill-pending"
                 else:
                     payload = get_file(ftp, "search-vi.json.gz")
                     if not payload:
@@ -97,10 +99,26 @@ while time.monotonic() < end:
                                    and str(row.get("url", "")).startswith("/")
                                    and not str(row.get("url", "")).startswith("//")
                                    for row in chunks.values())
-                        print("PSE_RAG_INDEX_READY=PASS documents=" + str(stats["documents"]) +
-                              " vi_chunks=" + str(len(chunks)) +
-                              " locales=" + ",".join(sorted(stats["locales"])))
-                        exit(0)
+                        document_chunks = [row for row in chunks.values()
+                                           if row.get("type") == "document"]
+                        pdf_chunks = [row for row in document_chunks
+                                      if str(row.get("url", "")).lower().split("?")[0].endswith(".pdf")]
+                        if not pdf_chunks:
+                            last_state = "no-pdf-text-evidence-in-current-index"
+                            print("PSE_RAG_DOCUMENT_PROGRESS " + last_state +
+                                  " all_documents=" + str(stats["documents"]) +
+                                  " document_chunks=" + str(len(document_chunks)))
+                        else:
+                            assert all(str(row.get("text", "")).strip()
+                                       and str(row.get("url", "")).startswith("/wp-content/uploads/")
+                                       for row in pdf_chunks), "Unsafe or empty PDF evidence"
+                            print("PSE_RAG_INDEX_READY=PASS documents=" + str(stats["documents"]) +
+                                  " vi_chunks=" + str(len(chunks)) +
+                                  " locales=" + ",".join(sorted(stats["locales"])) +
+                                  " document_chunks=" + str(len(document_chunks)) +
+                                  " pdf_chunks=" + str(len(pdf_chunks)) +
+                                  " pdf_sample_url=" + str(pdf_chunks[0]["url"]))
+                            exit(0)
             else:
                 state = get_file(ftp, "build.json")
                 if state:
