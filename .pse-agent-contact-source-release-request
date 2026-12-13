@@ -6,3 +6,4 @@ source_qa_run: 49086195488
 scope: ContactSkill.php only
 objective: fix "Số đt liên hệ" returning raw [table ...] shortcodes; return official PSE contact fields from published referenced TablePress JSON without loading TablePress in REST.
 postdeploy: two synthetic contact chats; HOTLINE must contain 84-028 35 111 999; no shortcode leakage; clear test sessions.
+trigger_retry: contact-phone-shortcode-fix
