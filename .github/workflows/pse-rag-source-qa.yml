@@ -16,6 +16,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
           repository: ngocnhanvo/psevn-php
           ref: master
           path: php
@@ -31,8 +34,29 @@ jobs:
           php -l php/wp-content/mu-plugins/pse-agent-rag-finance.php
           php -l php/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php
           php -l php/wp-content/mu-plugins/esc-agent/src/Core/Agent.php
+          php -l php/wp-content/mu-plugins/esc-agent/src/Data/TablePressData.php
           php -l php/wp-content/mu-plugins/esc-agent/tests/pse-rag-regression.php
           php php/wp-content/mu-plugins/esc-agent/tests/pse-rag-regression.php
+          python3 - <<'PY'
+          from pathlib import Path
+          script=Path('scripts/pse-agent-ftps-release.py').read_text()
+          block=script.split('elif args.rag_only:',1)[1].split('elif args.',1)[0]
+          expected=[
+              'wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php',
+              'wp-content/mu-plugins/esc-agent/src/Core/Agent.php',
+              'wp-content/mu-plugins/esc-agent/src/Data/TablePressData.php',
+              'wp-content/mu-plugins/pse-agent-rag.php',
+              'wp-content/mu-plugins/pse-agent-rag-documents.php',
+              'wp-content/mu-plugins/pse-agent-rag-finance.php',
+          ]
+          assert block.count('Path(')==len(expected)==6
+          assert all('Path("'+p+'")' in block for p in expected)
+          release=Path('.github/workflows/pse-agent-rag-release.yml').read_text()
+          assert 'needs: verify-p03' in release
+          assert "node scripts/pse-rag-v2-admin-source-readonly.mjs" in release
+          assert "php -l source-php/wp-content/mu-plugins/esc-agent/src/Data/TablePressData.php" in release
+          print('PSE_RAG_RELEASE_SIX_FILE_P03_GATE=PASS NO_DEPLOY=PASS')
+          PY
           echo 'PSE_RAG_PHP_SOURCE_QA=PASS NO_DEPLOY=PASS'
   astro-locale:
     if: github.repository == 'ngocnhanvo/psevn-actions'
