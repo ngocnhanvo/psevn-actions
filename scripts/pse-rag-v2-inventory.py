@@ -91,6 +91,24 @@ try:
             break
         except ftplib.all_errors:
             print("RG2_AUDIT_TARGET_PDF_WP_DISK_UNAVAILABLE=true")
+    # Imported Joomla archive status is a separate, frozen source-of-truth
+    # snapshot: never infer current WordPress publishing state from it.
+    from pathlib import Path
+    state_path=Path("docs/pse-legacy-migration-state.json")
+    if state_path.is_file():
+        migration=json.loads(state_path.read_text(encoding="utf-8"))
+        items=migration.get("articles",{})
+        bystate=collections.Counter(str(v.get("status","unknown")) for v in items.values() if isinstance(v,dict))
+        print("RG2_AUDIT_ARCHIVE_TOTAL="+str(len(items)))
+        print("RG2_AUDIT_ARCHIVE_STATUS_COUNTS="+json.dumps(dict(bystate),sort_keys=True))
+        item=items.get("1656",{})
+        print("RG2_AUDIT_2025_Q3_ARCHIVED_SOURCE_ID=1656")
+        print("RG2_AUDIT_2025_Q3_ARCHIVED_WP_ID="+str(item.get("wp_id","")))
+        print("RG2_AUDIT_2025_Q3_ARCHIVED_STATUS="+str(item.get("status","")))
+        print("RG2_AUDIT_2025_Q3_CURRENT_WP_STATUS=UNKNOWN_FROM_ARCHIVE")
+        assert str(item.get("wp_id",""))=="77294"
+        assert item.get("source_url","").endswith(
+            "1656-20251016-cbtt-bao-cao-tai-chinh-quy-3-2025-va-giai-trinh-chenh-lech-lnst-so-voi-cung-ky.html")
     print("RG2_AUDIT_P0_READONLY=PASS")
 finally:
     ftp.quit()
