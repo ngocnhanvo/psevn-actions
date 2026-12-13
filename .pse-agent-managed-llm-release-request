@@ -4,5 +4,5 @@
   "branch": "master",
   "sha": "ed399cd0cd43910eb073fd3c78a94e3341f6dcf2",
   "scope": "managed-llm-only",
-  "note": "2026-12-13 sticky quota failover: lazy attempt selection, durable WordPress option flags, skip cooled models on following turns, retry only after reset. PSE source CI #49108653742 PASS. Exact ten-file guarded FTPS, no Astro build, no API secret changes."
+  "note": "2026-12-13 sticky-quota failover retry: FTPS drift safety pinned exact old router Git blob 70496cff22b1586f5493b02825b415e30f4b39a0 -> reviewed new 77b2bcb13d230ef241fe942d8614a4fc7cf0b254; previous run #49108741493 failed safely before writes and rollback PASS. PHP source CI #49108653742 PASS; exact 10 scoped files; no Astro build."
 }

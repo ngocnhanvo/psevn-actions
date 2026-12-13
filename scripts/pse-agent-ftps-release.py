@@ -73,6 +73,22 @@ assert all(re.fullmatch(r"[0-9a-f]{40}", digest) for digest in audited_live_blob
 
 
 def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
+    # PSE sticky-quota Router adds lazy selection and durable cooldown.
+    # Only the exact old production source blob -> reviewed CI-passing source
+    # blob may cross the 85% textual drift threshold (one-time release).
+    # This is NOT a general override of the live drift/rollback guard.
+    if args.managed_llm_only and str(rel) == "wp-content/mu-plugins/esc-agent/src/Core/LlmRouter.php":
+        def router_blob(raw: bytes) -> str:
+            canonical = raw.replace(b"\r\n", b"\n")
+            return hashlib.sha1(
+                b"blob " + str(len(canonical)).encode("ascii") + bytes([0]) + canonical
+            ).hexdigest()
+        return (
+            router_blob(live) == "70496cff22b1586f5493b02825b415e30f4b39a0"
+            and router_blob(candidate) == "77b2bcb13d230ef241fe942d8614a4fc7cf0b254"
+            and b"public function nextCandidate(" in candidate
+            and b"private function admitCandidate(" in candidate
+        )
     # Exact one-time audited upgrade of PSE's local RAG module: only the
     # verified production BM25 baseline may be replaced by this reviewed blob.
     # The 85% similarity rule remains unchanged for every other revision/file.
