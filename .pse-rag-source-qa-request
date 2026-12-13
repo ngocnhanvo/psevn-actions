@@ -1,1 +1,1 @@
-PSE RG2-019 final source suite: interrupted full-build cursor, immutable v7 metadata, v6 rollback, staged generation security. PHP da430f6104cc05a426873dc96098c94d0b9384b3. NO DEPLOY.
+PSE RG2-019 WordPress Admin rollback with capability nonce and full-build guard, immutable v6-v7 cutover. PHP master 4cb700f872812cc2cf96489c774b058d75e8db01. NO DEPLOY.
