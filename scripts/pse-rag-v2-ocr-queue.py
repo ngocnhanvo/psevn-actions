@@ -72,7 +72,7 @@ def queue_items():
         raise
     items = []
     for name in sorted(names):
-        if not re.fullmatch(r"[a-f0-9]{64}-[1-9][0-9]*\\.json", name.rsplit("/",1)[-1]):
+        if not re.fullmatch(r"[a-f0-9]{64}-[1-9][0-9]*\.json", name.rsplit("/",1)[-1]):
             continue
         metadata = json.loads(read(name, 2500))
         if not isinstance(metadata, dict) or metadata.get("version") != 1:
@@ -84,7 +84,7 @@ def queue_items():
         locale = metadata.get("locale")
         if not re.fullmatch(r"[a-f0-9]{64}", digest) or not isinstance(post_id,int) or post_id < 1:
             raise ValueError("Invalid OCR queue owner/digest")
-        if not re.fullmatch(r"/wp-content/uploads/[a-zA-Z0-9_./%-]+\\.pdf",url,re.I):
+        if not re.fullmatch(r"/wp-content/uploads/[a-zA-Z0-9_./%-]+\.pdf",url,re.I):
             raise ValueError("Untrusted OCR source URL")
         if "%" in url or ".." in url.split("/") or "//" in url:
             raise ValueError("Invalid encoded/traversal OCR path")
@@ -108,7 +108,7 @@ def do_ocr(meta):
         source = Path(tmp) / "source.pdf"
         source.write_bytes(raw)
         info = subprocess.run(["pdfinfo",str(source)],capture_output=True,text=True,timeout=30,check=True)
-        match = re.search(r"^Pages:\\s*(\\d+)",info.stdout,re.M)
+        match = re.search(r"^Pages:\s*(\d+)",info.stdout,re.M)
         if not match or not 1 <= int(match.group(1)) <= MAX_PAGES:
             raise ValueError("Page count exceeds bounded full-document OCR limit")
         pages = int(match.group(1))
