@@ -1,1 +1,1 @@
-PSE RG2-025 exact finance signed negative and accounting parentheses preserved across Q3 income/cashflow, verified explicit thousand and million VND units. PHP ab496edc9cefac83cfd80c2298126bddac9a692a. SOURCE QA ONLY NO DEPLOY.
+PSE RAG v7 final independent source QA: PHP master ab496edc9cefac83cfd80c2298126bddac9a692a, Astro master 08579bf97363e46f8f5ee714f149f9207a48180e; 29/55 MUST CI, documented rollback WIP. NO DEPLOY.
