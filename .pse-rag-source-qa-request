@@ -1,1 +1,1 @@
-PSE RAG v7 verified legacy v6 gzip integrity before first generation switchover, corrupted finance archive fails closed, admin rollback secured. PHP 8777322ebf06eea57486ae161473a9b37aeddbc9. SOURCE CI NO DEPLOY.
+RG2-008 cross-parent binary dedup and owner provenance, unpublish one parent retaining second; PHP master 39beb0152c7b9b1cc87db799168be60fba227941. Source-only CI; NO DEPLOY.
