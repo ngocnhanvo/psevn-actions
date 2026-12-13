@@ -35,6 +35,12 @@ cutoff=now-dt.timedelta(hours=3)
 post_release=dt.datetime(2026,12,13,10,38,0,tzinfo=dt.timezone.utc)
 post_routes=collections.Counter()
 post_errors=collections.Counter()
+provider_models=collections.Counter()
+allowed_models={
+    ('cloudflare','@cf/meta/llama-3.3-70b-instruct-fp8-fast'),
+    ('groq','openai/gpt-oss-120b'),('groq','openai/gpt-oss-20b'),
+    ('gemini','gemini-3.1-flash-lite'),('gemini','gemini-3.5-flash-lite'),
+}
 days={now.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).strftime("%Y-%m-%d"),
       now.strftime("%Y-%m-%d"),
       (now-dt.timedelta(days=1)).strftime("%Y-%m-%d")}
@@ -96,6 +102,16 @@ try:
                     kind=e.get("event")
                     if kind not in allowed:continue
                     counts[kind]+=1
+                    if kind in ('llm_request','llm_response','llm_candidate_skipped'):
+                        provider=str(e.get('provider',''))
+                        model=str(e.get('model',''))
+                        if (provider,model) in allowed_models:
+                            stage=str(e.get('stage',''))
+                            reason=str(e.get('error_type') or e.get('result') or 'unknown')
+                            if kind=='llm_request': reason='attempted'
+                            if kind=='llm_candidate_skipped': reason='skipped'
+                            if stage in ('planner','synthesis') and re.fullmatch(r'[a-z_]{1,50}',reason):
+                                provider_models[(stage,provider,model,reason)]+=1
                     if ts.astimezone(dt.timezone.utc)>=post_release:
                         if kind=="llm_request":
                             resource=str(e.get("resource_id",""))
@@ -135,6 +151,9 @@ try:
     print("PSE_LLM_AUDIT_FILES_SCANNED="+str(read_files))
     print("PSE_LLM_AUDIT_LAST_3H_EVENTS="+json.dumps(dict(sorted(counts.items())),sort_keys=True))
     print("PSE_LLM_AUDIT_LAST_3H_STATUSES="+json.dumps(dict(sorted(errors.items())),sort_keys=True))
+    print("PSE_LLM_AUDIT_PROVIDER_MODELS="+json.dumps([
+      {'stage':a,'provider':b,'model':c,'result':d,'count':n}
+      for (a,b,c,d),n in sorted(provider_models.items())],sort_keys=True))
     print("PSE_LLM_AUDIT_POST_RELEASE_MODEL_SOURCE="+json.dumps(dict(sorted(post_routes.items())),sort_keys=True))
     print("PSE_LLM_AUDIT_POST_RELEASE_ERROR_TYPES="+json.dumps(dict(sorted(post_errors.items())),sort_keys=True))
     if sum(value for key,value in post_routes.items() if key.endswith(":unmanaged")):
