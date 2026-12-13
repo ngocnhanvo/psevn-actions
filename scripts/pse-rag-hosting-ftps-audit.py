@@ -114,7 +114,7 @@ try:
         import re
         names = ftp.nlst()
         verified = sum(1 for item in names
-                       if re.fullmatch(r"[0-9a-f]{64}\\.txt", item.rsplit("/", 1)[-1]))
+                       if re.fullmatch(r"[0-9a-f]{64}\.txt", item.rsplit("/", 1)[-1]))
         print("PSE_RAG_PRIVATE_VERIFIED_OCR_FILES=" + str(verified))
     except ftplib.all_errors:
         print("PSE_RAG_PRIVATE_VERIFIED_OCR_FILES=UNAVAILABLE")
