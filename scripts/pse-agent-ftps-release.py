@@ -473,8 +473,16 @@ try:
                       + " candidate_approved=" + str(approved_audited_drift(rel, remote, ours)).lower())
             # Existing production may be customized. Refuse automated replacement
             # of a substantially divergent file, even if the PR itself is reviewed.
-            if args.deploy and ratio < 0.85 and not approved_audited_drift(rel, remote, ours):
-                raise RuntimeError("Unreviewed live Agent drift: release stopped before overwriting this file")
+            # For the RAG scope, read-only preflight must enforce the same
+            # exact pinned drift gate as --deploy; a successful connection
+            # alone is not evidence that the candidate can safely be released.
+            if ratio < 0.85 and (args.deploy or args.rag_only):
+                approved = approved_audited_drift(rel, remote, ours)
+                if args.rag_only and not args.deploy:
+                    print("PSE_RAG_PREFLIGHT_DRIFT_ALLOWED file=" + str(rel)
+                          + " approved=" + str(approved).lower())
+                if not approved:
+                    raise RuntimeError("Unreviewed live Agent drift: release stopped before overwriting this file")
         if not args.deploy:
             continue
 
