@@ -1,3 +1,3 @@
-PSE fiscal legacy PDF probe
-php_master=f05bb1e2b4f1e01249c2ec8e988fdab6f13d16e5
-probe=recordsForPost
+PSE RAG nine-month Q3 2026 regression
+php_master=b070ad14d8a9ccdfb5ddbe25c3d205bc2c8eecf8
+expect=pass
