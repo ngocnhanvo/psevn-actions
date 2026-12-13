@@ -1,1 +1,1 @@
-PSE RG2-025 fix negative signs swallowed by regex row delimiters, preserves signed profits only when income + cash flow agree; exact VND thousand million scaling. PHP 7d752e9bb60e7b351533a2dc5da43bd9c0ac6d2b. SOURCE ONLY NO DEPLOY.
+PSE RG2-025 exact finance signed negative and accounting parentheses preserved across Q3 income/cashflow, verified explicit thousand and million VND units. PHP ab496edc9cefac83cfd80c2298126bddac9a692a. SOURCE QA ONLY NO DEPLOY.
