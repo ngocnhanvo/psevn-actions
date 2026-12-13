@@ -1,3 +1,3 @@
-PSE RAG document extraction source regression
-PHP master source commit: e894e93202d6c5e5b1d9f4e84ac0f81d715103bf
-Scope: public PDF and document retrieval, direct citations, locale isolation, no deployment
+PSE RAG public document extraction source QA
+PHP master: 43328fadb477968c60d7c8e125db123be17b8444
+PDF, DOCX, XLSX, PPTX, ODT, TXT, locale and media-security regression
