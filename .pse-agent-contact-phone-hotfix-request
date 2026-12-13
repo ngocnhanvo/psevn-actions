@@ -1,8 +1,10 @@
 project: pse.vn
-php_sha: 9873ce58581aae6210e6a9d52c9bf4012b2dca82
+php_sha: f7892284bf9e0b58769e162ca3fa6005bde03ada
 source_qa_run: 49086195488
 scope: ContactSkill.php only
 assertions: official phone 84-028 35 111 999; no raw table shortcode; warehouse targeting; no Astro build
 retry: update-file-trigger
 fingerprint_probe: 1
 exact_guard_pin: 3236e01e_to_dc2f2352
+
+canonical_tablepress_mapping: true
