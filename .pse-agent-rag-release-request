@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "be8303ebd1a14ba2eba216b2a1aefbd888f9d927",
+  "php_sha": "b070ad14d8a9ccdfb5ddbe25c3d205bc2c8eecf8",
   "scope": "rag-only",
-  "objective": "One-time complete PSE legacy PDF document index version 2 backfill via WordPress cron",
-  "release_note": "Source QA #49083422145 SUCCESS; source module and guarded FTPS. Final read-only index verification follows."
+  "objective": "Prevent wrong-year financial RAG answers and index local public legacy PDFs without Media Library entries",
+  "release_note": "PHP RAG regression PASS in run 49126170717; guarded FTP deploy only, NO ASTRO BUILD"
 }
