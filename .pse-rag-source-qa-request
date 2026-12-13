@@ -1,1 +1,1 @@
-PSE RAG v7 RG2-029 contradictory repeated fiscal rows, shifted columns, OCR damage => private NEEDS_REVIEW (not numeric asserted), admin tally. PHP master 736500bfc2b5681ce32cac5f0d5a00f967656d51. CI SOURCE ONLY, NO DEPLOY.
+PSE RAG v7 RG2-029 fail closed: no legacy BM25 numeric fallthrough when typed facts are missing, corrupt or NEEDS_REVIEW. PHP master af6451d65a869fc122b25bba3862c377e386c5e6. CI SOURCE ONLY, NO DEPLOY.
