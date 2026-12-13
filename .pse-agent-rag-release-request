@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "4dd816d852ac2cff86161c328689ce5c6c2a7cb6",
+  "php_sha": "df8c8f11cbc5233f7af7dd8a320220006acfc089",
   "scope": "rag-only",
-  "objective": "Backfill previously published PDF/Office documents through existing WP-Cron; index PDF-only posts.",
-  "release_note": "Source QA #49083061534 SUCCESS; scoped guarded FTPS, no Astro build and no additional service."
+  "objective": "Complete PSE public pse.vn attachment URL canonicalization and linked-file priority in document RAG",
+  "release_note": "PSE source QA #49083255887 SUCCESS; guarded 4-file FTPS, follow-up production document-index verification."
 }
