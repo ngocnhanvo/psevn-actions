@@ -1,6 +1,8 @@
 project=pse.vn
-final_source_sha=1e33b6c5ff91c15ddac2c10848621b484317f162
-release_run=49130293596
+final_php_sha=b8a74135f4d063d92f926a8448e3a0f0e4206f25
+release_run=49131331195
 index_proof_run=49129525167
-required=exact_9m_2026_pretax=21439803865;corrected_pdf_source;no_2011
-synthetic_history_cleanup=true
+expect_9m=21.439.803.865
+expect_corrected_pdf_source=true
+expected_no_2011=true
+safe_synthetic_history_cleanup=true
