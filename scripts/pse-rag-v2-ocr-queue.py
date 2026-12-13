@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""PSE RAG v2 offline OCR queue: private, bounded, SHA256-bound source documents.
+
+WordPress only writes queue metadata for locally verified public uploads
+referenced by published posts. This disposable Actions runner reads each
+source over TLS FTPS, OCRs it locally, publishes a hash-bound PRIVATE sidecar,
+and never changes WP posts or any file in public_html.
+"""
+import ftplib
+import hashlib
+import io
+import json
+import os
+import re
+import ssl
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from urllib.parse import urlsplit
+
+MAX_PDF = 16777216
+MAX_TEXT = 180000
+MAX_PAGES = 35
+LIMIT_PER_RUN = 1
+assert len(sys.argv) == 2 and sys.argv[1] in ("check", "publish")
+env = {}
+for line in os.environ.get("ENV_FILE", "").splitlines():
+    if "=" in line:
+        k, v = line.strip().removeprefix("export ").split("=", 1)
+        if k == "WC_URL":
+            env[k] = v.strip().strip("'\"")
+wp = urlsplit(env.get("WC_URL", ""))
+assert wp.scheme == "https" and wp.hostname in ("admin.pse.vn", "admin-pse.webnvn.com")
+assert wp.path in ("", "/") and wp.port in (None, 443)
+target = urlsplit(os.environ["FTP_SERVER"] if "://" in os.environ["FTP_SERVER"]
+                  else "ftps://" + os.environ["FTP_SERVER"])
+assert target.scheme in ("ftp", "ftps") and target.hostname and target.port in (None, 21)
+root = "/domains/" + wp.hostname
+private = root + "/.pse-rag-index"
+queue = private + "/ocr-queue"
+source_root = root + "/public_html"
+ftp = ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=35)
+ftp.connect(target.hostname, target.port or 21)
+ftp.auth()
+ftp.login(os.environ["FTP_USERNAME"], os.environ["FTP_PASSWORD"])
+ftp.prot_p()
+
+def read(path, max_bytes):
+    out = io.BytesIO()
+    def add(b):
+        if out.tell() + len(b) > max_bytes:
+            raise ValueError("Bounded document transfer limit exceeded")
+        out.write(b)
+    ftp.retrbinary("RETR " + path, add, blocksize=131072)
+    return out.getvalue()
+
+def existing(path):
+    try:
+        return read(path, MAX_TEXT + 512)
+    except ftplib.error_perm as exc:
+        if str(exc).startswith("550"):
+            return None
+        raise
+
+def queue_items():
+    try:
+        names = ftp.nlst(queue)
+    except ftplib.error_perm as exc:
+        if str(exc).startswith("550"):
+            return []
+        raise
+    items = []
+    for name in sorted(names):
+        if not re.fullmatch(r"[a-f0-9]{64}-[1-9][0-9]*\\.json", name.rsplit("/",1)[-1]):
+            continue
+        metadata = json.loads(read(name, 2500))
+        if not isinstance(metadata, dict) or metadata.get("version") != 1:
+            continue
+        digest = str(metadata.get("sha256", ""))
+        url = str(metadata.get("public_url", ""))
+        post_id = metadata.get("source_post_id")
+        size = metadata.get("bytes")
+        locale = metadata.get("locale")
+        if not re.fullmatch(r"[a-f0-9]{64}", digest) or not isinstance(post_id,int) or post_id < 1:
+            raise ValueError("Invalid OCR queue owner/digest")
+        if not re.fullmatch(r"/wp-content/uploads/[a-zA-Z0-9_./%-]+\\.pdf",url,re.I):
+            raise ValueError("Untrusted OCR source URL")
+        if "%" in url or ".." in url.split("/") or "//" in url:
+            raise ValueError("Invalid encoded/traversal OCR path")
+        if locale not in ("vi","en") or not isinstance(size,int) or not 0 < size <= MAX_PDF:
+            raise ValueError("OCR queue violates limits or locale")
+        if digest + "-" + str(post_id) + ".json" != name.rsplit("/",1)[-1]:
+            raise ValueError("OCR queue filename/content mismatch")
+        if existing(private + "/ocr/" + digest + ".txt") is not None:
+            continue
+        items.append(metadata)
+    return items
+
+def do_ocr(meta):
+    digest = meta["sha256"]
+    raw = read(source_root + meta["public_url"], MAX_PDF)
+    if len(raw) != meta["bytes"] or hashlib.sha256(raw).hexdigest() != digest:
+        raise ValueError("Source changed; refuse stale OCR queue entry")
+    if not raw.startswith(b"%PDF-"):
+        raise ValueError("Queue document is not PDF")
+    with tempfile.TemporaryDirectory() as tmp:
+        source = Path(tmp) / "source.pdf"
+        source.write_bytes(raw)
+        info = subprocess.run(["pdfinfo",str(source)],capture_output=True,text=True,timeout=30,check=True)
+        match = re.search(r"^Pages:\\s*(\\d+)",info.stdout,re.M)
+        if not match or not 1 <= int(match.group(1)) <= MAX_PAGES:
+            raise ValueError("Page count exceeds bounded full-document OCR limit")
+        pages = int(match.group(1))
+        parts=[]
+        for page in range(1,pages+1):
+            name = Path(tmp)/("page-"+str(page))
+            subprocess.run(["pdftoppm","-f",str(page),"-l",str(page),"-r","135","-gray",
+                 "-singlefile","-png",str(source),str(name)],
+                 capture_output=True,timeout=35,check=True)
+            img = Path(str(name)+".png")
+            try:
+                res = subprocess.run(["tesseract",str(img),"stdout","-l","vie+eng","--psm","3"],
+                    capture_output=True,text=True,timeout=35,check=True)
+            finally:
+                img.unlink(missing_ok=True)
+            parts.append("Trang "+str(page)+"/"+str(pages)+"\n"+res.stdout.strip())
+        content=("\n\n".join(parts)+"\n").encode("utf-8")
+        if not 400 <= len(content) <= MAX_TEXT:
+            raise ValueError("Unreadable OCR output or private transcript size exceeded")
+        # Do not promise that OCR confirms a numeric fact: finance extraction
+        # will independently validate exact row, period, columns and unit.
+        if len(re.findall(rb"[A-Za-z]{3,}", content)) < 20:
+            raise ValueError("OCR output lacks legible text")
+        destdir=private+"/ocr"
+        try:
+            ftp.mkd(destdir)
+        except ftplib.error_perm as exc:
+            if not str(exc).startswith("550"):
+                raise
+        dest=destdir+"/"+digest+".txt"
+        old=existing(dest)
+        if old is not None:
+            if old != content:
+                raise RuntimeError("Conflicting OCR transcript; no overwrite allowed")
+            return pages, len(content), False
+        import secrets
+        stage=destdir+"/."+digest+".tmp-"+secrets.token_hex(6)
+        try:
+            ftp.storbinary("STOR "+stage,io.BytesIO(content),blocksize=65536)
+            ftp.rename(stage,dest)
+        finally:
+            try:
+                ftp.delete(stage)
+            except ftplib.all_errors:
+                pass
+        if existing(dest)!=content:
+            raise RuntimeError("FTPS private OCR transcript readback mismatch")
+        return pages,len(content),True
+
+try:
+    tasks=queue_items()
+    print("RG2_OCR_PENDING="+str(len(tasks)))
+    if sys.argv[1]=="check":
+        with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as f:
+            f.write("pending="+("true" if tasks else "false")+"\n")
+    else:
+        for metadata in tasks[:LIMIT_PER_RUN]:
+            pages,size,created=do_ocr(metadata)
+            print("RG2_OCR_PUBLISH=PASS pages="+str(pages)+" private_bytes="+str(size)+
+                  " created="+str(created).lower()+" digest_prefix="+metadata["sha256"][:12])
+        print("RG2_OCR_PUBLISHED_COUNT="+str(min(LIMIT_PER_RUN,len(tasks))))
+finally:
+    ftp.quit()
