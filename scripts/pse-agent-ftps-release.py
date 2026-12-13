@@ -107,6 +107,24 @@ def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
             git_blob(live) == "bff47b6252abc9d9f30a15816e1c803786bd247b"
             and git_blob(candidate) == "a2fe2f647ee541ab0b79575013048ab279359d46"
         )
+    # PSE RAG v7: the PDF/Office document importer has expanded from 357
+    # to 495 lines (0.812 similarity). Independent READ-ONLY FTPS audit
+    # #49142230549 confirmed EXACT old remote source Git blob. Permit only
+    # this single reviewed CI-passing new blob, no wildcard exceptions.
+    if args.rag_only and str(rel) == "wp-content/mu-plugins/pse-agent-rag-documents.php":
+        def doc_blob(raw: bytes) -> str:
+            canonical = raw.replace(b"\r\n", b"\n")
+            return hashlib.sha1(
+                b"blob " + str(len(canonical)).encode("ascii") + bytes([0]) + canonical
+            ).hexdigest()
+        return (
+            doc_blob(live) == "c8a5df1da151127ea10fa29b1bcba6e7776d77ca"
+            and doc_blob(candidate) == "b216f1f45d75793f680bf33b428dc4f42e141454"
+            and b"public static function pdfTextQuality(" in candidate
+            and b"private static function queueOcr(" in candidate
+            and b"MAX_DOCUMENTS_PER_POST = 32" in candidate
+            and b"hash_file('sha256'" in candidate
+        )
     # One-time exact-baseline exception for PSE's administrator-only diagnostic,
     # deployed by run 49007496048; do not weaken general drift similarity guards.
     if args.knowledge_audit_only and str(rel) == "wp-content/mu-plugins/pse-agent-knowledge-audit.php":
