@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "1e33b6c5ff91c15ddac2c10848621b484317f162",
+  "php_sha": "b8a74135f4d063d92f926a8448e3a0f0e4206f25",
   "scope": "rag-only",
-  "objective": "When all explicitly configured reception models are unavailable, allow a narrow exact 9M pretax numeric answer only from v6 published corrected public PDF evidence; preserve model order and fail closed otherwise",
-  "release_note": "CI #49130174775 SUCCESS; no model config changes, no external provider fallback; guarded 4-file RAG-only PHP FTPS; NO ASTRO BUILD"
+  "objective": "Read corrected Q3 2026 financial numbers from code-50 columns and corroborate exact 9M figure against cash flow despite OCR dropped letters; source-only answer if selected planner LLMs fail",
+  "release_note": "CI #49131240775 SUCCESS including damaged OCR and mismatch negative tests; guarded RAG-only 4 PHP files, no Astro build"
 }
