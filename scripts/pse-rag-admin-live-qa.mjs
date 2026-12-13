@@ -1,0 +1,68 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+
+// Read-only QA for the RAG monitoring screen. Do not submit the rebuild form.
+const env = {};
+for (const line of String(process.env.ENV_FILE || "").split(/\r?\n/)) {
+  const match = line.trim().match(/^(?:export\s+)?([A-Za-z_]\w*)=(.*)$/);
+  if (match) env[match[1]] = match[2].trim().replace(/^["']|["']$/g, "");
+}
+const wp = new URL(env.WC_URL || "");
+assert.equal(wp.protocol, "https:");
+assert(["admin.pse.vn", "admin-pse.webnvn.com"].includes(wp.hostname));
+assert(!wp.username && !wp.password && !wp.search && !wp.hash);
+assert(process.env.WP_ADMIN_USERNAME && process.env.WP_ADMIN_PASSWORD);
+
+const browser = await chromium.launch({ headless: true });
+const page = await browser.newPage({ locale: "vi-VN", viewport: { width: 1366, height: 900 } });
+try {
+  let response = await page.goto(wp.origin + "/wp-login.php", {
+    waitUntil: "domcontentloaded", timeout: 60000,
+  });
+  assert(response && response.status() < 400, "WordPress login page unavailable");
+  if (await page.locator("#user_login").count()) {
+    await page.locator("#user_login").fill(process.env.WP_ADMIN_USERNAME);
+    await page.locator("#user_pass").fill(process.env.WP_ADMIN_PASSWORD);
+    const formText = await page.locator("#loginform").innerText();
+    const challenge = formText.match(/(\d+)\s*([+\-x×*])\s*(\d+)\s*(?:=|\?)/) ||
+      formText.match(/(\d+)\s*([+\-x×*])\s*(\d+)/);
+    if (challenge) {
+      const a = +challenge[1], b = +challenge[3];
+      const value = challenge[2] === "+" ? a+b : challenge[2] === "-" ? a-b : a*b;
+      const selector = '#loginform input[name*="captcha" i], #loginform input[name*="math" i], #loginform input[name*="arith" i], #loginform input[type="number"]';
+      assert(await page.locator(selector).count(), "Unknown WordPress login challenge");
+      await page.locator(selector).first().fill(String(value));
+    }
+    await page.locator("#wp-submit").click({ noWaitAfter: true, timeout: 30000 });
+    await page.waitForFunction(() =>
+      location.pathname.startsWith("/wp-admin/") && !document.querySelector("#loginform"),
+      null, { timeout: 60000 });
+  }
+  response = await page.goto(wp.origin + "/wp-admin/tools.php?page=pse-rag", {
+    waitUntil: "domcontentloaded", timeout: 60000,
+  });
+  assert.equal(response?.status(), 200, "RAG Admin monitor unavailable");
+  assert.equal(new URL(page.url()).origin, wp.origin);
+  assert.equal(await page.locator("#wpadminbar").count(), 1, "Not authenticated as admin");
+  assert((await page.locator(".wrap h1").first().innerText()).includes("PSE RAG"));
+  const body = await page.locator(".wrap").innerText();
+  for (const phrase of [
+    "Theo dõi đồng bộ tự động", "Trạng thái:", "Tác vụ chờ:",
+    "Lần xử lý gần nhất:", "Làm mới trạng thái", "Xây dựng lại chỉ mục",
+  ]) assert(body.includes(phrase), "Missing live RAG monitoring field: " + phrase);
+  assert.equal(await page.locator('input[name="action"][value="pse_rag_rebuild"]').count(), 1);
+  assert.equal(await page.locator('a[href*="tools.php?page=pse-rag"]').count() >= 1, true);
+  const pending = Number(body.match(/Tác vụ chờ:\s*(\d+)/)?.[1] || 0);
+  if (pending > 0) {
+    assert(await page.locator(".wrap table.widefat tbody tr").count() > 0,
+      "Queued work must appear with post IDs and schedule timestamps");
+  }
+  assert(!/(?:sk-[a-zA-Z0-9]{18,}|gsk_[a-zA-Z0-9]{18,}|AIza[a-zA-Z0-9_-]{20,})/.test(body),
+    "Secret leaked in RAG admin");
+  console.log("PSE_RAG_MONITOR_ADMIN_QA=PASS " +
+    JSON.stringify({ status: 200, pending, warning: body.includes("Cần kiểm tra"),
+      authenticated: true, writes: 0, model_calls: 0 }));
+} finally {
+  await page.close();
+  await browser.close();
+}
