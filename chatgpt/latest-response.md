@@ -1,20 +1,28 @@
-# ChatGPT latest response — PSE financial 9M 2026 RAG incident
-Date 2026-12-13 (Asia/Ho_Chi_Minh)
+# ChatGPT latest response — PSE Agent fiscal RAG fix DONE
+Date: 2026-12-13 (Asia/Ho_Chi_Minh)
 
-## User case and result
-Question: "giúp tôi thông tin về Lợi nhuận trước thuế Lũy kế của 9 tháng đầu năm 2026". PSE Agent mistakenly answered from an irrelevant 2011 half-year article. The root cause is no fiscal year and reporting-quarter evidence gate in both broad WP Knowledge Skill and local BM25, plus legacy Joomla PDF links without Media Library attachment IDs are not indexed.
+## Completed user incident
+User asked the PSE chatbox: "giúp tôi thông tin về Lợi nhuận trước thuế Lũy kế của 9 tháng đầu năm 2026". Original Agent incorrectly used an irrelevant 2011 conference article. This is now fixed and confirmed in production with both REST and streamed SSE responses.
 
-I corrected and released two PHP source modules to prevent mismatched-year evidence and index bounded physically local legacy PDF links. All code changes are at `ngocnhanvo/psevn-php@master` SHA `b070ad14d8a9ccdfb5ddbe25c3d205bc2c8eecf8`. Tests are in `esc-agent/tests/pse-rag-regression.php`, including original question, a 2011 decoy, a Q3 2026 PDF without WP Media row, unpublish/locale and version 3 backfill.
+**Verified official answer**: lợi nhuận trước thuế **lũy kế 9 tháng năm 2026 = 21.439.803.865 đồng** (approximately 21.44 tỷ); riêng quý 3/2026 = 7.557.996.989 đồng. Obtained from corrected PSE financial statement Q3 2026 PDF (publication/correction dated 05/11/2026). Numeric values independently verified both in income statement and cash flow statement. A prior third-party rounded number of 21,439,803 thousand VND was not used as authoritative data.
 
-- Source CI run #49126170717 **SUCCESS**. PHP lint, synthetic PDF and Q3/year regression and Astro locale passed.
-- Scoped FTPS release run #49126231133 **SUCCESS**. Deployed only 4-file RAG allowlist with remote verification and unauthenticated history 401/403; no Astro build.
-- Production read-only Q3 financial PDF index QA run #49126421870 was **in progress** as of UTC 15:17 (22:17 ICT); do NOT call this QA PASS yet. Production index version 3, auto WordPress cron rebuild; postdeploy QA checks Q3 2026 PDF present.
-- Checkpoint `docs/checkpoints/PSE_RAG_FINANCIAL_9M_2026_2026-12-13.md`.
-- Third-party CafeF Q1/Q2/Q3 2026 PSE pre-tax results (thousand VND): 5,399,891 + 8,481,915 + 7,557,997 = **21,439,803 thousand VND** (~21.44 billion). This was derived from https://cafef.vn/du-lieu/pse/thong-tin-chung.chn, and is NOT verified from PSE's corrected official PDF. Official relevant posts Q3 2026 dated 2026-10-19 and correction dated 2026-11-05. The agent must not claim unverified financial figures as authoritative.
+## Root causes and final fixes
+1. Historical 2011 material was ranked ahead of the requested fiscal year/quarter. RAG now enforces exact fiscal year and Q3/9M evidence gate.
+2. Public PDF attachments were not indexed because imported Media Library entries existed but had no `post_parent`. Indexed verified public local PDF links independently of attachment relationship, preventing duplicate sources and private-path reading. Index version **6** performs automatic backfill.
+3. Public Q3 report PDFs extract broken Vietnamese glyphs through `pdftotext`. A runner-only OCR of the original *corrected* PDF created an immutable SHA256-bound private text sidecar at `.pse-rag-index/ocr/` outside webroot. No OCR dependencies or services installed on WordPress hosting.
+4. Managed LLM reception Planner succeeded, but all configured synthesis LLMs were exhausted and emitted `synthesis_failed`. On that exact failure the Agent now returns a **narrow source-only fiscal answer** from corrected PDF when income-statement code-50 current 9M value and the cash-flow current 9M value agree. No unconfigured Gemini/Groq fallback; other questions still fail safely when data are not verified.
+5. OCR letter loss is tolerated in source validation by checking column structure and independent matching numbers, not requiring exact textual spelling. Wrong year/quarter, disagreeing figures, unpublished source, absent PDF and other data remain ineligible.
 
-## Next action
-Check #49126421870 completion and logs. If missing PDF Q3, inspect whether PSE public migrated static PDF exists in WordPress local uploads or requires safe background ingestion / text extraction; only return figures with verified data or transparent abstention. Test live chat exact question if feasible; otherwise label as unverified. Keep operations PHP scoped; no bypass Astro build policy.
+## Repositories and evidence
+- PSE PHP master: `ngocnhanvo/psevn-php@e66a30e3777891230c7ab800e6b1ecd149c4f760`.
+- Verified OCR sidecar installed via GitHub Actions: [#49127954219](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49127954219) SUCCESS.
+- Private production BM25 index v6 with corrected 9M/Q3 figures: [#49129525167](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49129525167) SUCCESS.
+- Full PHP and Astro locale source QA, including broken-OCR/mismatch negative cases: [#49132097592](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49132097592) SUCCESS.
+- Latest four-file scoped PHP FTPS release (no Astro build): [#49132166992](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49132166992) SUCCESS, including protected history safety.
+- **Final live verification, JSON REST + chatbox SSE**: [#49132495122](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49132495122) SUCCESS. REST exact amount and corrected PDF citation PASS; SSE HTTP 200, event done, exact amount and corrected citation PASS. Both report no 2011 reference and synthetic chat-history cleanup success.
+
+No WordPress posts were changed and no background/paid service was introduced. Client's 3-model configuration remains unchanged. The source-only answer is a carefully scoped fallback only when LLM synthesis is unavailable, not a general replacement for LLM.
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
-Trạng thái: PARTIAL — chưa hoàn tất
+Trạng thái: DONE — source CI, FTPS production release, real REST and real SSE verified.
