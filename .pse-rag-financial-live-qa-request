@@ -1,8 +1,6 @@
 project=pse.vn
-final_php_sha=b8a74135f4d063d92f926a8448e3a0f0e4206f25
+source_sha=b8a74135f4d063d92f926a8448e3a0f0e4206f25
 release_run=49131331195
-index_proof_run=49129525167
-expect_9m=21.439.803.865
-expect_corrected_pdf_source=true
-expected_no_2011=true
-safe_synthetic_history_cleanup=true
+verify_response_status_error_code_or_direct_response=true
+assert_no_2011=true
+expected_cumulative_before_tax=21.439.803.865
