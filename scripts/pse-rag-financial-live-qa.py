@@ -49,6 +49,10 @@ try:
     except (ValueError,UnicodeError): raise AssertionError("Invalid chat JSON")
     reply=body.get("message") or body.get("reply") or ""
     if not isinstance(reply,str): raise AssertionError("Missing message string")
+    print("PSE_FISCAL_RESULT_STATUS="+str(body.get("status")))
+    print("PSE_FISCAL_RESULT_CODE="+str(body.get("code")))
+    safe_data=body.get("data")
+    print("PSE_FISCAL_RESULT_DATA_TYPE="+str(safe_data.get("type") if isinstance(safe_data,dict) else type(safe_data).__name__))
     has_old=("2011" in reply or "pse-da-to-chuc-hoi-nghi-so-ket" in reply)
     has_exact=bool(re.search(r"21[.,]439[.,]803[.,]865",reply))
     source_good=bool(re.search(r"20261104|20261105|dinh.chinh.thong.tin.da.cong.bo",reply,re.I))
