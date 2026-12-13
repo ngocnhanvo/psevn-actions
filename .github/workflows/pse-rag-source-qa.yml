@@ -64,3 +64,32 @@ jobs:
           pnpm install --frozen-lockfile --prefer-offline
           pnpm exec vitest run src/astro/components/Tool/PseAgentLauncher.test.ts
           echo 'PSE_RAG_ASTRO_LOCALE_QA=PASS NO_DEPLOY=PASS'
+      - name: Validate durable solo harness recovery gates (no deploy)
+        working-directory: astro
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root=Path('docs/pse-agent-harness')
+          runbook=(root/'RAG_V2_SOLO_PLAN.md').read_text(encoding='utf-8')
+          entry=(root/'README.md').read_text(encoding='utf-8')
+          matrix=(root/'RAG_V2_TEST_MATRIX.md').read_text(encoding='utf-8')
+          checkpoint=(root/'checkpoints/RAG_V2_CURRENT.md').read_text(encoding='utf-8')
+          required=[
+              '## 2026-12-14 — Operator recovery for partial v7 release',
+              'wp_posts.ID=77294','post_status','product_lang',
+              'docs-old','staging/docs','build.json','ready.json',
+              'rollback_hold','ocr-queue','source-status',
+              'DEPLOY_PASS','INDEX_PASS','LIVE_PASS','SSE',
+          ]
+          missing=[word for word in required if word not in runbook]
+          assert not missing, 'Incomplete RAG recovery contract: '+repr(missing)
+          rows=re.findall(r'^\\| RG2-\\d{3} \\|.*?\\| (?:TODO|CI_PASS|INDEX_PASS|LIVE_PASS) \\|
+,matrix,re.M)
+          assert len(rows)==55, 'RAG acceptance rows must remain 55'
+          assert 'SOURCE_IMPLEMENTED / CI_PARTIAL, NOT DEPLOYED' in entry
+          assert 'NEXT_TASK WIP=1' in checkpoint
+          print('PSE_RAG_RUNBOOK_QA=PASS MUST_ROWS=55 NO_DEPLOY=PASS')
+          PY
