@@ -1,7 +1,8 @@
-PSE official corrected Q3 2026 financial OCR
-php_source_sha=6c250075f7fed356b3a9017968d58c565b65d997
-release_run=49128077872
-verified_ocr_source_run=49127954219
-expected_document_index_version=5
-expected_pre_tax_9m=21439803865
-expected_pre_tax_q3=7557996989
+PSE RAG v6 published fiscal OCR proof
+php_source_sha=94efd8f9d481441166f4bed2286608c1e35ab55b
+release_run=49129333992
+verified_ocr_run=49127954219
+expected_document_index_version=6
+required_report=20261104-CV-26-83-DNB-HDQT-Dinh_chinh_thong_tin_da_cong_bo_trong_BCTC_quy_3.2026.pdf
+expected_pre_tax_9m=21.439.803.865
+expected_pre_tax_q3=7.557.996.989
