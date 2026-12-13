@@ -1,1 +1,1 @@
-2026-10-27 18:06 Asia/Ho_Chi_Minh: after WordPress /wp-admin/ and /wp-login.php timed out across PSE importer runs #272/#273, rerun existing FTPS read-only DB log signature classification once. No log lines, no credentials, no CMS/FTP writes, no Astro build.
+2026-12-14 PSE RAG v7 P0.3: authorized WordPress origin timed out by standard HTTPS and FTPS IPv4 route; inspect already approved bounded WordPress PHP/DB error-log signatures read-only, no contents, no credentials, no server writes. Post 77294 source verification still blocked. NO DEPLOY.
