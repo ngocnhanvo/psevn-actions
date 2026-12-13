@@ -21,7 +21,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          command -v pdftotext >/dev/null || { echo 'PDF_TEXT_AUDIT=BLOCKED tool_missing_pdftotext'; exit 1; }
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update -qq
+            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq poppler-utils
+          fi
+          command -v pdftotext >/dev/null
           python3 - <<'PY'
           import ftplib, io, os, ssl, subprocess, tempfile
           from pathlib import Path
