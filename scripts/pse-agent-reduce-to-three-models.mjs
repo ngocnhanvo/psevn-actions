@@ -55,10 +55,20 @@ try {
       assert(await page.locator(sel).count(), "Unsupported login challenge");
       await page.locator(sel).first().fill(String(v));
     }
-    await page.locator("#wp-submit").click({ noWaitAfter: true, timeout: 30000 });
-    await page.waitForFunction(() =>
-      location.pathname.startsWith("/wp-admin/") && !document.querySelector("#loginform"),
-      null, { timeout: 60000 });
+    // Wait for the redirect rather than evaluating a stale login-document context.
+    await page.locator("#wp-submit").click({ timeout: 30000 });
+    const reachedAdmin=await page.waitForURL(u => u.pathname.startsWith("/wp-admin/"),
+      {timeout:30000}).then(()=>true,()=>false);
+    if (!reachedAdmin) {
+      const loginError=await page.locator("#login_error").count()
+        ? await page.locator("#login_error").innerText() : "";
+      const category=/captcha|phép tính|mã xác nhận|xác minh/i.test(loginError)
+        ? "challenge" : /username|password|mật khẩu|tên đăng nhập/i.test(loginError)
+        ? "credentials" : loginError ? "login_error" : "no_admin_redirect";
+      console.log("PSE_3LLM_LOGIN=BLOCKED category="+category+
+        " page="+(new URL(page.url()).pathname.startsWith("/wp-login.php")?"login":"other"));
+      throw new Error("WordPress authentication did not complete; no config write");
+    }
   }
   const open = await page.goto(root, { waitUntil: "domcontentloaded", timeout: 60000 });
   assert.equal(open?.status(), 200, "Admin LLM page inaccessible");
