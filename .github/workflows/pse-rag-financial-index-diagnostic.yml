@@ -73,6 +73,22 @@ jobs:
             print('PSE_FINANCE_CORRECTED_INDEX_CHUNKS='+str(len(corrected)))
             print('PSE_FINANCE_CORRECTED_INDEX_9M_AMOUNT='+str('21.439.803.865' in combined))
             print('PSE_FINANCE_CORRECTED_INDEX_Q3_AMOUNT='+str('7.557.996.989' in combined))
+            for ident,row in chunks.items():
+              if '20261104-CV-26-83' not in str(row.get('url','')):continue
+              title=str(row.get('title',''))
+              txt=str(row.get('text',''))
+              print('PSE_FINANCE_DIAG_CHUNK key='+str(ident)[:90]
+                    +' type='+str(row.get('type'))+' lang='+str(row.get('lang'))
+                    +' title='+title[:160]
+                    +' title_is_correction='+str(bool(re.search(r'đính\\s*chính|dinh.chinh',title,re.I)))
+                    +' numeric_9m='+str('21.439.803.865' in txt)
+                    +' cashflow='+str(bool(re.search(r'(?:^|\\s)1\\.\\s*Lợi\\s+nhuận\\s+trước\\s+thuế\\s*(?:1|I)\\s*(\\d{1,3}(?:\\.\\d{3}){3})',txt,re.I))))
+            ordered=sorted([(int(str(ident).rsplit(':',1)[-1]),str(row.get('text',''))) for ident,row in chunks.items()
+                            if '20261104-CV-26-83' in str(row.get('url','')) and str(ident).rsplit(':',1)[-1].isdigit()])
+            joined=re.sub(r'\\s+',' ',' '.join(row for _,row in ordered))
+            print('PSE_FINANCE_DIAG_JOIN cashflow='+str(bool(re.search(r'(?:^|\\s)1\\.\\s*Lợi\\s+nhuận\\s+trước\\s+thuế\\s*(?:1|I)\\s*(\\d{1,3}(?:\\.\\d{3}){3})',joined,re.I)))
+                  +' income='+str(bool(re.search(r'Tổng\\s+lợi\\s+nhuận.{0,90}trước\\s+thuế.{0,200}21\\.439\\.803\\.865',joined,re.I)))
+                  +' chars='+str(len(joined)))
             checkpost=pull(ftp,private+'/docs/82558.json')
             if checkpost:
               try: pd=json.loads(checkpost)
