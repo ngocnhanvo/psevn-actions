@@ -23,3 +23,9 @@ jobs:
           set -euo pipefail
           python3 -m py_compile scripts/pse-rag-financial-live-qa.py
           python3 scripts/pse-rag-financial-live-qa.py
+      - name: Verify real SSE chatbox response and source-grounded fallback
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-fiscal-sse-qa.py
+          python3 scripts/pse-rag-fiscal-sse-qa.py
