@@ -1,1 +1,1 @@
-PSE RAG v2 source-only CI trigger. Compare PHP master and existing Astro locale gate. Run kind: PDF text quality validation (do not deploy). Baseline PHP updated 014d6ba8e5b598a7aeab87ea9456a625fb0e5cbd.
+RAG V2 source regression after PHP commit ac0f7743e6abd04733aca2e793b6615248605971. Validate OCR queue SHA-public-source and 8/33 document fixtures; NO_DEPLOY.
