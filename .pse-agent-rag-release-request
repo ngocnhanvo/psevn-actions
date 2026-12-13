@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "94efd8f9d481441166f4bed2286608c1e35ab55b",
+  "php_sha": "1e33b6c5ff91c15ddac2c10848621b484317f162",
   "scope": "rag-only",
-  "objective": "Index explicitly linked public PSE corrected Q3 2026 PDFs independently of orphan Media Library parent/file pointer; v6 backfill",
-  "release_note": "CI #49129262980 SUCCESS; OCR immutable sidecar available; exact 4-file PHP FTPS guarded release no Astro build"
+  "objective": "When all explicitly configured reception models are unavailable, allow a narrow exact 9M pretax numeric answer only from v6 published corrected public PDF evidence; preserve model order and fail closed otherwise",
+  "release_note": "CI #49130174775 SUCCESS; no model config changes, no external provider fallback; guarded 4-file RAG-only PHP FTPS; NO ASTRO BUILD"
 }
