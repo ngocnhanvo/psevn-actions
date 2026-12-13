@@ -83,7 +83,7 @@ while time.monotonic() < end:
                     last_state = "index-has-no-documents"
                 elif not stats.get("locales", {}).get("vi"):
                     last_state = "index-missing-vi"
-                elif int(stats.get("document_index_version") or 0) < 4:
+                elif int(stats.get("document_index_version") or 0) < 5:
                     last_state = "historical-document-backfill-pending"
                 else:
                     payload = get_file(ftp, "search-vi.json.gz")
@@ -122,6 +122,20 @@ while time.monotonic() < end:
                                 last_state = "q3-2026-pdf-evidence-missing"
                                 time.sleep(5)
                                 continue
+                            correction = [
+                                row for row in q3_2026
+                                if "/2026/11/20261104-" in str(row.get("url", ""))
+                            ]
+                            correction_text = " ".join(str(row.get("text", "")) for row in correction)
+                            if not all(num in correction_text for num in (
+                                "21.439.803.865", "7.557.996.989"
+                            )):
+                                last_state = "q3-corrected-financial-ocr-figures-not-indexed"
+                                time.sleep(5)
+                                continue
+                            print("PSE_RAG_VERIFIED_FINANCIAL=PASS "
+                                  "corrected_pdf_chunks=" + str(len(correction)) +
+                                  " before_tax_9m=21439803865 before_tax_q3=7557996989")
                             print("PSE_RAG_INDEX_READY=PASS documents=" + str(stats["documents"]) +
                                   " vi_chunks=" + str(len(chunks)) +
                                   " locales=" + ",".join(sorted(stats["locales"])) +
