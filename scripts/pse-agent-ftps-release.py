@@ -378,6 +378,8 @@ try:
                     b"blob " + str(len(canonical)).encode("ascii") + bytes([0]) + canonical
                 ).hexdigest()
                 print("PSE_AGENT_AUDIT_STATUS file=" + str(rel)
+                      + " live_blob_sha1=" + actual
+                      + " expected_blob_sha1=" + expected
                       + " canonical_blob=" + str(actual == expected).lower()
                       + " candidate_approved=" + str(approved_audited_drift(rel, remote, ours)).lower())
             # Existing production may be customized. Refuse automated replacement
