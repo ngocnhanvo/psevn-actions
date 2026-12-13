@@ -1,1 +1,1 @@
-PSE RG2-043 admin source/index reconciliation, corrected private partial-failure audit fixture. PHP master 0c00b7e0c1d889743f85db2bee1a9c9b16701d4b. Source CI only; no deploy.
+PSE RAG v7 source regression RG2-044: separate actual configured model quota cooldown/rate limit, Cron lag, document extraction and pending OCR with admin-only safe counters. PHP master 1306b7245af691d781a875d36a72e83038ecfe44. NO DEPLOY.
