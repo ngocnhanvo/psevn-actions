@@ -1,1 +1,8 @@
-2026-10-28 final PSE sitewide Agent inherited-tenant isolation: all other PHP source fixes already deployed #40652271723 PASS, 8 topic live source QA PASS, old WordPress Page 53390 draft with backup #40654150209, Astro official WP-controlled rebuild #40655136498 PASS, old route HTTP404 #40655416857, full active PHP static inspection found remaining conditional read of inherited `thong-tin-chung` ACF in ContactSkill. Single-file PHP master PR #10 source 1e752733ea63883ce7b6cbec4e59eb2ba0376777; contract and previous PSE source QA #40656351867 PASS. Deploy EXACT ContactSkill only via verified original Git blob/FTPS backup+rollback, then two synthetic fresh contact chats and cleanup; no repeat 8 topic tests, no Astro build or env change.
+PSE Agent contact field retrieval production release
+source_repo: ngocnhanvo/psevn-php
+source_branch: master
+php_sha: 9873ce58581aae6210e6a9d52c9bf4012b2dca82
+source_qa_run: 49086195488
+scope: ContactSkill.php only
+objective: fix "Số đt liên hệ" returning raw [table ...] shortcodes; return official PSE contact fields from published referenced TablePress JSON without loading TablePress in REST.
+postdeploy: two synthetic contact chats; HOTLINE must contain 84-028 35 111 999; no shortcode leakage; clear test sessions.
