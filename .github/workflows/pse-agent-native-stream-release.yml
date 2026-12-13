@@ -120,6 +120,16 @@ jobs:
           python3 scripts/pse-agent-ftps-release.py --native-stream-only --check-only | tee /tmp/pse-agent-stream-readback.txt
           grep -q 'PSE_AGENT_FTPS_PREFLIGHT=PASS matched=6 mismatched_or_missing=0 missing=0 writes=0' /tmp/pse-agent-stream-readback.txt
           echo "PSE_NATIVE_STREAM_PHP_DEPLOY=PASS; EXACT_FILES=6; HASH_READBACK=PASS; NO_ASTRO_BUILD=PASS; NO_CMS_WRITE=PASS" >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify real PSE company-age answer with one cleaned synthetic session
+        if: "contains(github.event.head_commit.message, 'release(pse): approved six-file native provider SSE publish')"
+        shell: bash
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-agent-company-age-live-qa.py
+          python3 scripts/pse-agent-company-age-live-qa.py
+          echo 'PSE_COMPANY_AGE_POSTDEPLOY=PASS; NO_ASTRO_BUILD=PASS' >> "$GITHUB_STEP_SUMMARY"
       - name: Verify read-only preflight authorization is not a deploy
         if: "!contains(github.event.head_commit.message, 'release(pse): approved six-file native provider SSE publish')"
         shell: bash
