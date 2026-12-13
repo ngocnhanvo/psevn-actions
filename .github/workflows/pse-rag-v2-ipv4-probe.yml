@@ -1,0 +1,26 @@
+name: PSE RAG v2 IPv4 vs IPv6 origin HTTP diagnostic (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-rag-v2-ipv4-probe.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  http:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Compare bounded PSE origin HTTPS over IPv4 and IPv6 without auth
+        shell: bash
+        run: |
+          set -euo pipefail
+          for site in admin.pse.vn pse.vn; do
+            for family in -4 -6; do
+              out=$(curl "$family" --http1.1 --connect-timeout 5 --max-time 11                 --silent --show-error --output /dev/null                 --write-out 'http=%{http_code} connect=%{time_connect} tls=%{time_appconnect} total=%{time_total}'                 --user-agent 'Mozilla/5.0 PSE-ReadOnly-Source-Diagnostic'                 "https://$site/" 2>&1) && status=pass || status=blocked
+              echo "RG2_PROBE site=$site ip=$family result=$status $out"
+            done
+          done
+          echo 'RG2_IP_FAMILY_PROBE=COMPLETED NO_AUTH=1 NO_WRITE=1'
