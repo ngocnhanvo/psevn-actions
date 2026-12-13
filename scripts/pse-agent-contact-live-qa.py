@@ -13,7 +13,7 @@ for line in os.getenv("ENV_FILE","").splitlines():
     key,val=line.split("=",1)
     if key in ("WC_URL","WOO_KEY","WOO_SECRET"):env[key]=val.strip().strip("'\"")
 wp=urlsplit(env.get("WC_URL",""))
-assert wp.scheme=="https" and wp.hostname=="admin-pse.webnvn.com" and wp.port in (None,443) and wp.path in ("","/") and not wp.username and not wp.password and not wp.query and not wp.fragment
+assert wp.scheme=="https" and wp.hostname in ("admin-pse.webnvn.com","admin.pse.vn") and wp.port in (None,443) and wp.path in ("","/") and not wp.username and not wp.password and not wp.query and not wp.fragment
 assert env.get("WOO_KEY") and env.get("WOO_SECRET")
 base=wp.geturl().rstrip("/")
 def request(path,method="GET",payload=None):
@@ -44,11 +44,16 @@ for label,question in [
         data=json.dumps(steps,ensure_ascii=False,default=str)
         names=[str(x.get("skill"))+":"+str(x.get("action")) for x in steps.values() if isinstance(x,dict)] if isinstance(steps,dict) else []
         flags={"old_reply":bool(old.search(reply)),"old_skill_data":bool(old.search(data)),
-           "admin_link":("admin-pse.webnvn.com" in reply),"has_current_source":("/lien-he" in data or "info@pse.vn" in data or "Trang Liên hệ PSE" in data),
+           "admin_link":("admin-pse.webnvn.com" in reply or "admin.pse.vn" in reply),
+           "shortcode_leak":("[table " in reply.lower() or "[tablepress " in reply.lower()),
+           "has_current_source":("/lien-he" in data or "info@pse.vn" in data or "Trang Liên hệ PSE" in data),
+           "has_official_phone":("84-028 35 111 999" in reply or "84-028 35 111 999" in data),
            "skill_names":names}
         print("PSE_CONTACT_LIVE_"+label+"_FLAGS="+json.dumps(flags,ensure_ascii=False))
-        if flags["old_reply"] or flags["old_skill_data"] or flags["admin_link"] or not flags["has_current_source"]:
+        if flags["old_reply"] or flags["old_skill_data"] or flags["admin_link"] or flags["shortcode_leak"] or not flags["has_current_source"]:
             failed.append(label+":source")
+        if label=="HOTLINE" and not flags["has_official_phone"]:
+            failed.append(label+":official_phone")
     finally:
         status,_=request("/wp-json/esc/v1/clear-chat-history?session_id="+session,"POST",{})
         if status!=200:failed.append(label+":cleanup_"+str(status))
