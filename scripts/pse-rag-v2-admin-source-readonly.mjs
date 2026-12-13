@@ -31,6 +31,49 @@ try {
     await page.waitForFunction(()=>location.pathname.startsWith("/wp-admin/")&&!document.querySelector("#loginform"),null,{timeout:60000});
   }
   assert(await page.locator("#wpadminbar").count()===1);
+  // P0.3 provenance must target the exact migrated WordPress post ID.
+  // A title-search hit or the existence of a PDF on disk is not sufficient.
+  const targetId = 77294;
+  r=await page.goto(wp.origin+"/wp-admin/post.php?post="+targetId+"&action=edit",{
+    waitUntil:"domcontentloaded",timeout:60000
+  });
+  assert.equal(r?.status(),200,"Exact WordPress post must be readable in authenticated admin");
+  const targetProof=await page.evaluate(()=>{
+    const postId=Number(new URL(location.href).searchParams.get("post")||"0");
+    const status=document.querySelector('input#post_status')?.value
+      ||document.querySelector('input[name="post_status"]')?.value||"";
+    const fields=[...document.querySelectorAll(
+      'input[name*="product_lang"],select[name*="product_lang"],input[id*="product_lang"],select[id*="product_lang"]'
+    )];
+    const langs=[...new Set(fields.map(x=>String(x.value||"").trim().toLowerCase()).filter(x=>x==="vi"||x==="en"))];
+    const editor=document.querySelector("textarea#content")?.value||"";
+    const pageText=editor||document.documentElement.outerHTML;
+    const matches=[...pageText.matchAll(/(?:https?:\\/\\/[^\\s"'<>]+|\\/wp-content\\/uploads\\/[^\\s"'<>]+)\\.pdf(?:\\?[^\\s"'<>]*)?/gi)];
+    const pdfs=[];
+    for(const m of matches) {
+      const raw=m[0].replaceAll("&amp;","&");
+      try {
+        const u=new URL(raw,location.origin);
+        if (!["admin.pse.vn","admin-pse.webnvn.com","pse.vn"].includes(u.hostname)
+            || !u.pathname.startsWith("/wp-content/uploads/") || !/\\.pdf$/i.test(u.pathname))continue;
+        if(!pdfs.includes(u.pathname))pdfs.push(u.pathname);
+      } catch {}
+    }
+    return {id:postId,status:status||"UNKNOWN",languages:langs,
+      languageFieldCount:fields.length,pdfPaths:pdfs.slice(0,8),pdfCount:pdfs.length,
+      targetPdfInSource:pageText.includes("pse-legacy-a76dc497f143887c")};
+  });
+  console.log("RG2_P03_AUTH_POST77294="+JSON.stringify(targetProof));
+  const statusVerified=targetProof.id===targetId && ["publish","draft","private","pending","future"].includes(targetProof.status);
+  const langVerified=targetProof.languages.length===1;
+  const pdfVerified=targetProof.pdfPaths.length>0;
+  console.log("RG2_P03_GATE="+JSON.stringify({
+    authenticatedPostReadback:targetProof.id===targetId,
+    statusVerified,languageVerified:langVerified,pdfLinkVerified:pdfVerified,
+    releaseApproved:false
+  }));
+  assert(statusVerified && langVerified && pdfVerified,
+    "P0.3 provenance cannot be marked PASS without exact status, product_lang and linked PDF");
   const queries=["Báo cáo tài chính Quý 3/2025","20251016"];
   const matches=[];
   for (const q of queries) {
