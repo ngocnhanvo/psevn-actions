@@ -1,1 +1,1 @@
-PSE RAG v7 RG2-019 shared documents.lock for sync/publish/rebuild; concurrency contention requeues all three Cron jobs; deterministic regression. PHP aee9db8d7ed6846004a11471c541ad566b74fc97. NO DEPLOY.
+PSE RG2-019 two-phase full rebuild with immutable candidate and resumable docs rename interruption, checksum rejection. PHP 66925146e0c493ba3d3ad2d653b93c7359d4216b. SOURCE CI ONLY, NO DEPLOY.
