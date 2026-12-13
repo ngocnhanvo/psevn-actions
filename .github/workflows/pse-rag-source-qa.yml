@@ -29,6 +29,17 @@ jobs:
         run: |
           set -euo pipefail
           git -C php rev-parse HEAD
+          node --check scripts/pse-rag-v2-admin-source-readonly.mjs
+          node --test scripts/pse-rag-v2-source-gate.test.mjs
+          node - <<'JS'
+          const fs=require('node:fs');
+          const s=fs.readFileSync('scripts/pse-rag-v2-admin-source-readonly.mjs','utf8');
+          if (!s.includes('const targetId = 77294;')
+              || !s.includes('evaluateP03Proof(targetProof)')
+              || s.includes('wp-admin/edit.php?post_type=post&s='))
+            throw new Error('P0.3 must read exact post only, without title-search side effects');
+          console.log('PSE_RAG_P03_EXACT_ONLY=PASS');
+          JS
           php -l php/wp-content/mu-plugins/pse-agent-rag.php
           php -l php/wp-content/mu-plugins/pse-agent-rag-documents.php
           php -l php/wp-content/mu-plugins/pse-agent-rag-finance.php
