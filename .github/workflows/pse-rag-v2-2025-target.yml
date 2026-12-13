@@ -1,0 +1,28 @@
+name: PSE RAG v2 2025 precise file/index source trace (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-rag-v2-2025-target.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  trace:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Trace 2025 Q3 public PDF and WP indexed file
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-v2-2025-target.py
+          python3 scripts/pse-rag-v2-2025-target.py
