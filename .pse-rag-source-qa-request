@@ -1,1 +1,1 @@
-PSE RAG v7 atomic generation, v6 legacy snapshot, previous checksum validation, malicious generation pointer fail-closed, retention pruning. PHP master 356edc9f2f90486fb781a1ffd066ba6003190098. NO DEPLOY.
+PSE RAG v7 atomic publish keeps version and skip reason metadata in same generation manifest, v6 rollback snapshot and invalid pointer regression. PHP b354da983923a7bae982f45a9e93a4aedaf4bbef. NO DEPLOY.
