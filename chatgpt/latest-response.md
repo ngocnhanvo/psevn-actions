@@ -1,3 +1,33 @@
+# PSE Agent — Audit hiệu suất luồng chatbox (13/12/2026)
+
+Mục tiêu user: "Kiểm tra xem có tăng hiệu suất cho luồng chatbox agent đc ko nhé".
+Phạm vi: READ-ONLY review of ngocnhanvo/psevn-php@master, ngocnhanvo/psevn-astro@master and anonymized FTPS live Agent logs. Chưa sửa / deploy source PHP hoặc Astro, không gọi model thật.
+Audit: https://github.com/ngocnhanvo/psevn-actions/actions/runs/49110904745 (SUCCESS).
+Read-only telemetry script commit 4cd3031bb19ba06fcb851085dbc99de3792600de.
+
+## Bằng chứng
+- Cửa sổ log gần 3h có 3 request hoàn chỉnh: p50=2947ms, max=3278ms; 2 error, 1 success. Chưa đủ để suy ra p50 hội thoại thành công trong production.
+- 7 llm_response Tiếp nhận: latency p50=1221ms, p90=1256ms, max=2244ms. Tổng 4 failover, 5 skipped cooldown; 2 planner_failed; chưa có llm_response synthesis trong mẫu.
+- Một Skill product thực thi 484ms (n=1). Không có số liệu đủ cho general Skill/RAG latency.
+- PSE Astro chat-stream proxy AbortSignal.timeout(70000), upstream WP timeout(65000). OpenAICompatible/Gemini JSON per model 15s, SSE provider 20s; 3 model*15s planner + 3*20s synthesis=105s worst case (chưa tính retries), có nguy cơ kết thúc ở proxy trước khi hết fallback.
+- Local RagIndex::searchPublished() file_get_contents+gzdecode+json_decode mỗi lần được gọi. PseAgentLocalRag::searchWithContext() có thể thử 3 biến thể câu hỏi + 1 query bổ sung trong cùng request, giải nén lặp. Safe optimization: request-scoped memoization of published index (không cache xuyên request; công bố index mới xuất hiện ở lượt tiếp).
+- plugins_loaded hook in esc-agent.php eagerly scans/requires/reflection/instantiates Skills on every public WP request (trừ admin). Candidate optimization: lazy bootstrap only for chat routes, evaluate dependencies before modification.
+- WP chat-stream emits status padding 8KiB, first native delta 8KiB and subsequent up to 99 deltas 4KiB each to bypass Apache buffering; high bandwidth overhead, do NOT remove blindly without measuring first-token arrival and cross-proxy behavior.
+- KnowledgeAwarePlanner deliberately always calls Tiếp nhận before deterministic latest news/docs handling; skipping would alter established semantic-contract. Require explicit design/QA if considering exact-CTA fast paths.
+
+## Đề xuất ưu tiên
+P0: deadline-aware staged fallback bounded below Astro upstream timeout; preserve exact three models, stored cooldown and safe failure. Need regression tests with simulated slow/failing providers and stream disconnect.
+P1: request-local index memoization; test ranking/citations, newly published index and locales, benchmark replay before/after.
+P2: lazy Agent boot and measurable first-token/Skill/provider instrumentation, careful with WP REST and long-lived state.
+P3: selective deterministic fast paths and SSE padding only if benchmark shows value and semantics unchanged.
+Không thêm paid semantic/vector service. Track p50/p90 completed successful requests and TTFB on ≥30 valid QA samples rather than claiming speedups from n=3.
+
+Chế độ code: auto-build
+Cổng ghi source: bypass
+Trạng thái: DONE — hoàn tất (phạm vi kiểm tra/đánh giá)
+
+---
+
 # PSE Agent — LLM sticky quota failover (13/12/2026, Asia/Ho_Chi_Minh)
 
 **STATUS: DONE — production code deployed and verified.**
