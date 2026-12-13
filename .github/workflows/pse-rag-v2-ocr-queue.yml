@@ -1,0 +1,52 @@
+name: PSE RAG v2 private OCR queue (NO ASTRO BUILD)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-rag-v2-ocr-queue.yml
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+permissions:
+  contents: read
+concurrency:
+  group: pse-rag-v2-private-ocr
+  cancel-in-progress: false
+jobs:
+  ocr:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate queue tool and check private pending digests (read-only)
+        id: pending
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-v2-ocr-queue.py
+          python3 scripts/pse-rag-v2-ocr-queue.py check
+      - name: Install OCR tools ONLY on disposable runner with verified pending jobs
+        if: steps.pending.outputs.pending == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq poppler-utils tesseract-ocr tesseract-ocr-vie
+      - name: OCR at most one fully validated document and atomically verify private sidecar
+        if: steps.pending.outputs.pending == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/pse-rag-v2-ocr-queue.py publish
+      - name: No additional API, no public hosting mutation
+        shell: bash
+        run: |
+          echo 'RG2_OCR_RUN=COMPLETE PUBLIC_UPLOAD_WRITES=0 NO_MODEL_API=1 NO_ASTRO_BUILD=1'
