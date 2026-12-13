@@ -1,1 +1,1 @@
-PSE RG2-019 immutable generation pointer, single ready.json commit, rollback test. PHP master af00e4af28fd96dcedeae773eed64eba9379ed5d. NO DEPLOY.
+PSE RAG v7 RG2-019 first upgrade snapshot legacy v6, admin rollback hold, tested immutable search+finance generations. PHP c024872be25785bc1cb9c7f15c2addeeb8553133. SOURCE CI ONLY.
