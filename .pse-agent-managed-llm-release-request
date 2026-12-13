@@ -2,7 +2,7 @@
   "site": "pse.vn",
   "repo": "ngocnhanvo/psevn-php",
   "branch": "master",
-  "sha": "0bcf0ee750eb4f95c9139d07ccccf8ee5b7cc074",
+  "sha": "b9e5bd73b4a159f1978ac60fb02a6bafea1751c3",
   "scope": "managed-llm-only",
-  "note": "Final guarded LLM admin release: 7 scoped files, supports OpenAI and existing PSE models, avoids extra hosting services, keeps legacy fallback."
+  "note": "2026-12-13 strictly managed-only three independent LLM queues, no implicit old key fallback, native SSE request logs. Read-only admin preflight must confirm live active queues before FTP writes; no Astro build."
 }
