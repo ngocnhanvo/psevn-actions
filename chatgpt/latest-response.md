@@ -1,30 +1,38 @@
-# Kiểm tra thứ tự LLM PSE — 13/12/2026 (Asia/Ho_Chi_Minh)
+# PSE Agent — Strict LLM queues / Gemini-Groq legacy fallback (13/12/2026, Asia/Ho_Chi_Minh)
 
 Project: pse.vn
-Source: ngocnhanvo/psevn-php@master 93aebdf6349cb11c9fa9f1d4fd0b95404f918eaa
+Source: ngocnhanvo/psevn-php@master `b9e5bd73b4a159f1978ac60fb02a6bafea1751c3`
 Actions: ngocnhanvo/psevn-actions@main
-Phạm vi: phân tích source, chưa sửa PHP, chưa deploy, chưa xác minh cấu hình bí mật trên WordPress production.
+Production: https://admin.pse.vn/wp-admin/tools.php?page=pse-agent-llm
 
-## Phản hồi dự định gửi
+## Phản hồi dự định gửi người dùng
 
-**Chưa đúng hoàn toàn.** PSE có quản lý LLM, nhưng vẫn có đường quay về Gemini/Groq trong wp-config.php nếu hàng quản lý chưa active hoặc đọc cấu hình mã hóa thất bại.
+Đã sửa và phát hành thành công cơ chế LLM của PSE theo hướng chỉ dùng model thuộc các hàng được quản trị viên chọn:
 
-- Tiếp nhận: đúng thứ tự đã chọn khi managed config active và hợp lệ, dùng planner_priority.
-- Phản hồi: đúng thứ tự đã chọn khi managed config active và hợp lệ, dùng synthesis_priority.
-- Trợ lý quản trị: module PSE chỉ định nghĩa hai hàng reception/response; không có hàng riêng thứ ba.
-- Fallback: chỉ giới hạn trong hàng được chọn nếu managed active. Nếu pause/queue rỗng/managed lỗi, LlmProviderConfig vẫn fallback sang ESC_AGENT_LLM_PROVIDERS hoặc GEMINI_API_KEY/GROQ_API_KEY (và Cloudflare legacy).
-- Khi thiếu cấu hình: client có thông báo lỗi an toàn; nhưng việc tự gọi model legacy là không đúng yêu cầu strict fail closed.
-- Nhật ký: llm_request/llm_response ghi provider/model/attempt, lọc api_key; tuy nhiên phản hồi SSE native dùng ProviderSseTransport trực tiếp nên nhánh này thiếu log llm_request/llm_response tương ứng. Có thể có các sự kiện failover/cooldown riêng.
-- Planner.php còn mã Groq/Gemini trực tiếp, nhưng luồng chat bình thường khởi tạo KnowledgeAwarePlanner → TelemetryPlanner nên không được coi riêng đoạn mã đó là bằng chứng nó đang được gọi khi managed hợp lệ.
+- Tiếp nhận: chỉ dùng reception, giữ ưu tiên.
+- Phản hồi: chỉ dùng response, giữ ưu tiên.
+- Trợ lý quản trị: hàng admin tách biệt, có lưu model và hàm runtime riêng; không đưa model admin vào chatbox khách. PSE chưa có Agent quản trị riêng tiêu thụ hàng này.
+- Fallback: bỏ nhánh tự lấy ESC_AGENT_LLM_PROVIDERS hoặc GEMINI_API_KEY/GROQ_API_KEY/Cloudflare cũ khi hàng quản lý bị pause, trống hoặc lỗi. Chỉ cho phép explicit admin import để sao chép cấu hình cũ khi được chọn chủ động.
+- Khi thiếu model/key: fail closed, trả thông báo an toàn, không lộ lỗi API nội bộ.
+- Log: ghi provider, model, attempt cho cả nonstream và SSE; mask api_key; bỏ chạy lại toàn bộ hàng nonstream sau khi stream cạn model.
 
-Kết luận: Nếu PSE đã lưu và kích hoạt đủ 2 hàng, không trộn model cũ trong luồng chính. Chưa kiểm tra được trạng thái active thực tế trên production vì cấu hình này nằm trong kho key mã hóa có quyền quản trị. Cần sửa fail-closed, tách hàng trợ lý quản trị nếu có agent quản trị tương ứng, và bổ sung log SSE; sau đó kiểm thử hội thoại thực tế.
+Đã xác thực:
+- CI #49098894251 SUCCESS, PHP SHA b9e5bd7, kiểm thử priority 3 hàng, admin isolation, import thủ công, strict fail-closed, SSE audit, stream exhaustion.
+- Production guarded FTPS #49099014916 SUCCESS: preflight WordPress active reception=5, response=5; 8 file hash đồng nhất cuối đợt; history auth PASS; postcheck có 3 hàng, trạng thái reception=5, response=5, admin=0, không build Astro.
+- Read-only log audit #49099705046 SUCCESS: từ 10:38 UTC sau khi phát hành, 7 lượt llm_request tại planner dùng định danh managed `pse-...`; 0 lượt unmanaged/legacy. Chưa có lượt synthesis mới trong cửa sổ hậu kiểm; synthesis order và logging đã qua kiểm thử CI. Không ghi API key.
+- Smoke #49099331848 FAILED: ba lượt chat HTTP 200 nhưng hai lượt trả thông báo an toàn dài 64 ký tự; lịch sử không đủ 3 bot turns vì các lượt thất bại. Audit tổng hợp ghi nhận quota_exceeded/rate_limit và một số planner/synthesis failed. Đây là hạn chế khả dụng của model đã chọn, không phải bằng chứng route ngầm sang provider cũ. Không tự chuyển sang provider ngoài hàng được chọn.
 
-Nguồn:
-- https://github.com/ngocnhanvo/psevn-php/blob/master/wp-content/mu-plugins/pse-ai-llm-manager.php
-- https://github.com/ngocnhanvo/psevn-php/blob/master/wp-content/mu-plugins/esc-agent/src/Core/LlmProviderConfig.php
-- https://github.com/ngocnhanvo/psevn-php/blob/master/wp-content/mu-plugins/esc-agent/src/Core/TelemetryPlanner.php
-- https://github.com/ngocnhanvo/psevn-php/blob/master/wp-content/mu-plugins/esc-agent/src/Core/EscAgentLogger.php
+Nguồn chứng cứ:
+- https://github.com/ngocnhanvo/psevn-php/commit/b9e5bd73b4a159f1978ac60fb02a6bafea1751c3
+- https://github.com/ngocnhanvo/psevn-actions/actions/runs/49098894251
+- https://github.com/ngocnhanvo/psevn-actions/actions/runs/49099014916
+- https://github.com/ngocnhanvo/psevn-actions/actions/runs/49099705046
+- https://github.com/ngocnhanvo/psevn-actions/actions/runs/49099331848
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
-Trạng thái: DONE — hoàn tất kiểm tra source (chưa khắc phục cấu hình)
+Trạng thái: PARTIAL — chưa hoàn tất
+
+## Checkpoint
+
+Implementation/production config cutover: DONE. Postrelease routing proof: PASS on 7 managed planner attempts, no legacy route. End-to-end chat quality: PARTIAL because quota/rate limit on existing selected models and smoke test bot-history mismatch. No further code/deploy needed to enforce the routing policy; real model availability requires configured models/quotas to recover or user choice among approved profiles. Do not silently re-enable legacy fallback.
