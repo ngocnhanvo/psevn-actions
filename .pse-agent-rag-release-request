@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "df8c8f11cbc5233f7af7dd8a320220006acfc089",
+  "php_sha": "be8303ebd1a14ba2eba216b2a1aefbd888f9d927",
   "scope": "rag-only",
-  "objective": "Complete PSE public pse.vn attachment URL canonicalization and linked-file priority in document RAG",
-  "release_note": "PSE source QA #49083255887 SUCCESS; guarded 4-file FTPS, follow-up production document-index verification."
+  "objective": "One-time complete PSE legacy PDF document index version 2 backfill via WordPress cron",
+  "release_note": "Source QA #49083422145 SUCCESS; source module and guarded FTPS. Final read-only index verification follows."
 }
