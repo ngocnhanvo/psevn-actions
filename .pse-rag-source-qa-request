@@ -1,4 +1,3 @@
-PSE source-only fiscal factual response when reception LLM quota exhausted
-php_master=1e33b6c5ff91c15ddac2c10848621b484317f162
-index_version=6
-expect=exact corrected PDF 9m pretax fact without any unconfigured provider
+PSE OCR-damaged but numerically corroborated 9M profit QA
+php_master=cd81828528bc5f332fae3dd05470ee2043120e5a
+must_cover=real_world_dropped_consonants,income_code50,current9m_cashflow,crosscheck_mismatch_abstains,wrong_year_abstains
