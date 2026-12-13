@@ -1,0 +1,109 @@
+name: PSE verified Q3 2026 OCR text into private RAG (NO ASTRO BUILD)
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/pse-rag-verified-q3-ocr-publish.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-agent-wordpress-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - name: Install Vietnamese OCR on disposable runner only
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq poppler-utils tesseract-ocr tesseract-ocr-vie
+      - name: Verify source PDF and atomically publish SHA256-bound OCR into private RAG directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import ftplib, hashlib, io, os, re, secrets, ssl, subprocess, tempfile
+          from pathlib import Path
+          from urllib.parse import urlsplit
+          vals=[l.split('=',1)[1].strip().strip("'\"") for l in os.environ['ENV_FILE'].splitlines() if l.strip().startswith('WC_URL=')]
+          assert len(vals)==1, 'Missing or ambiguous private WordPress host'
+          wp=urlsplit(vals[0])
+          assert wp.scheme=='https' and wp.hostname in ('admin.pse.vn','admin-pse.webnvn.com') and wp.path in ('','/') and not wp.query and not wp.fragment
+          ftp_url=urlsplit(os.environ['FTP_SERVER'] if '://' in os.environ['FTP_SERVER'] else 'ftps://'+os.environ['FTP_SERVER'])
+          assert ftp_url.scheme in ('ftp','ftps') and ftp_url.hostname and ftp_url.port in (None,21)
+          pub='/domains/'+wp.hostname+'/public_html/wp-content/uploads/2026/11/20261104-CV-26-83-DNB-HDQT-Dinh_chinh_thong_tin_da_cong_bo_trong_BCTC_quy_3.2026.pdf'
+          base='/domains/'+wp.hostname+'/.pse-rag-index'
+          limit=16_777_216
+          with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=30) as ftp:
+            ftp.connect(ftp_url.hostname,ftp_url.port or 21);ftp.auth()
+            ftp.login(os.environ['FTP_USERNAME'],os.environ['FTP_PASSWORD']);ftp.prot_p()
+            raw=io.BytesIO()
+            def bounded_append(chunk):
+              if raw.tell()+len(chunk)>limit: raise ValueError('public source PDF exceeds verified document limit')
+              raw.write(chunk)
+            ftp.retrbinary('RETR '+pub,bounded_append,blocksize=128*1024)
+            pdf=raw.getvalue()
+            assert pdf.startswith(b'%PDF-') and len(pdf)>100_000,'Public PDF missing/invalid'
+            source_hash=hashlib.sha256(pdf).hexdigest()
+            with tempfile.TemporaryDirectory() as temp:
+              original=Path(temp)/'original.pdf';original.write_bytes(pdf)
+              chunks=[]
+              for page in (4,5):
+                image_prefix=Path(temp)/('financial-page-'+str(page))
+                render=subprocess.run(['pdftoppm','-f',str(page),'-l',str(page),'-r','155','-gray',
+                    '-singlefile','-png',str(original),str(image_prefix)],capture_output=True,timeout=60)
+                assert render.returncode==0,'Cannot render reported profit page'
+                image=Path(str(image_prefix)+'.png')
+                result=subprocess.run(['tesseract',str(image),'stdout','-l','vie+eng','--psm','3'],
+                    capture_output=True,text=True,timeout=60)
+                assert result.returncode==0 and len(result.stdout)>250,'OCR unavailable for published financial page'
+                chunks.append('Trang '+str(page)+' của báo cáo đã đính chính:\n'+result.stdout)
+              transcript='Báo cáo tài chính quý 3 năm 2026 của PSE, đính chính ngày 05/11/2026.\n'+'\n'.join(chunks)
+              assert re.search(r'21[.,]439[.,]803[.,]865',transcript),'Lũy kế lợi nhuận trước thuế 9 tháng not independently confirmed'
+              assert re.search(r'7[.,]557[.,]996[.,]989',transcript),'Quý 3 before-tax profit not confirmed'
+              assert len(transcript.encode('utf-8'))<180_000,'Private OCR transcript exceeds bounded local RAG limit'
+              payload=transcript.encode('utf-8')
+              ocrdir=base+'/ocr'
+              ftp.cwd(base)
+              try: ftp.mkd(ocrdir)
+              except ftplib.error_perm as exc:
+                if not str(exc).startswith('550'): raise
+              ftp.cwd(ocrdir)
+              name=source_hash+'.txt'
+              existing=io.BytesIO()
+              try: ftp.retrbinary('RETR '+name, existing.write, blocksize=16384)
+              except ftplib.error_perm as exc:
+                if not str(exc).startswith('550'): raise
+              else:
+                if existing.getvalue()!=payload:
+                  raise RuntimeError('Existing private hash-bound OCR text differs; refusing overwrite')
+                print('PSE_Q3_VERIFIED_OCR=PASS existing=1 source_sha256_prefix='+source_hash[:12]+' text_bytes='+str(len(payload)))
+                raise SystemExit(0)
+              tmp='.'+name+'.tmp-'+secrets.token_hex(6)
+              published=False
+              try:
+                ftp.storbinary('STOR '+tmp,io.BytesIO(payload),blocksize=16384)
+                ftp.rename(tmp,name)
+                published=True
+                verify=io.BytesIO();ftp.retrbinary('RETR '+name,verify.write,blocksize=16384)
+                assert verify.getvalue()==payload,'Read-back mismatch for private transcript'
+              except BaseException:
+                if not published:
+                  try: ftp.delete(tmp)
+                  except ftplib.all_errors: pass
+                else:
+                  try: ftp.delete(name)
+                  except ftplib.all_errors: pass
+                raise
+              print('PSE_Q3_VERIFIED_OCR=PASS existing=0 source_sha256_prefix='+source_hash[:12]+' text_bytes='+str(len(payload)))
+          print('PSE_Q3_OCR_PRIVATE_RAG=PASS NO_WORDPRESS_RECORD_WRITE=TRUE NO_ASTRO_BUILD=TRUE')
+          PY
