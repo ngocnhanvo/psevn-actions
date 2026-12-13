@@ -5,6 +5,8 @@ on:
     paths:
       - .github/workflows/pse-rag-v2-admin-source-readonly.yml
       - scripts/pse-rag-v2-admin-source-readonly.mjs
+      - scripts/pse-rag-v2-source-gate.mjs
+      - scripts/pse-rag-v2-source-gate.test.mjs
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +26,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Validate P0.3 provenance gate without network
+        run: |
+          node --check scripts/pse-rag-v2-source-gate.mjs
+          node --check scripts/pse-rag-v2-admin-source-readonly.mjs
+          node --test scripts/pse-rag-v2-source-gate.test.mjs
       - name: Install pinned Playwright wrapper
         run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
       - name: Validate published 2025 source in authenticated WP admin (no write)
