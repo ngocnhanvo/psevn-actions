@@ -45,6 +45,25 @@ try:
             print("PSE_HOST_FTPS_" + name + "_ROOT=READABLE")
         except ftplib.error_perm:
             print("PSE_HOST_FTPS_" + name + "_ROOT=UNAVAILABLE")
+    # Published Q3/2026 reports: diagnose whether legacy public PDFs physically
+    # live in WordPress uploads, frontend uploads, both, or neither.
+    source_files = {
+        "Q3_2026_CBTT": "2026/10/pse-legacy-76977-01-285604171799.pdf",
+        "Q3_2026_CORRECTION": "2026/11/20261104-CV-26-83-DNB-HDQT-Dinh_chinh_thong_tin_da_cong_bo_trong_BCTC_quy_3.2026.pdf",
+    }
+    try:
+        ftp.voidcmd("TYPE I")
+    except ftplib.all_errors:
+        pass
+    for name, root in roots.items():
+        for source_name, relative in source_files.items():
+            path = root + "/wp-content/uploads/" + relative
+            try:
+                bytes_found = ftp.size(path)
+                print("PSE_FISCAL_PDF_" + name + "_" + source_name + "_BYTES="
+                      + str(bytes_found if isinstance(bytes_found, int) else "UNKNOWN"))
+            except ftplib.all_errors:
+                print("PSE_FISCAL_PDF_" + name + "_" + source_name + "=NOT_PRESENT")
     origin = "/domains/" + hosts["WC_URL"]
     indexroot = origin + "/.pse-rag-index"
     try:
