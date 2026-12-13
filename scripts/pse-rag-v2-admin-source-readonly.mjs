@@ -48,14 +48,14 @@ try {
     const langs=[...new Set(fields.map(x=>String(x.value||"").trim().toLowerCase()).filter(x=>x==="vi"||x==="en"))];
     const editor=document.querySelector("textarea#content")?.value||"";
     const pageText=editor||document.documentElement.outerHTML;
-    const matches=[...pageText.matchAll(/(?:https?:\\/\\/[^\\s"'<>]+|\\/wp-content\\/uploads\\/[^\\s"'<>]+)\\.pdf(?:\\?[^\\s"'<>]*)?/gi)];
+    const matches=[...pageText.matchAll(/(?:https?:\/\/[^\s"'<>]+|\/wp-content\/uploads\/[^\s"'<>]+)\.pdf(?:\?[^\s"'<>]*)?/gi)];
     const pdfs=[];
     for(const m of matches) {
       const raw=m[0].replaceAll("&amp;","&");
       try {
         const u=new URL(raw,location.origin);
         if (!["admin.pse.vn","admin-pse.webnvn.com","pse.vn"].includes(u.hostname)
-            || !u.pathname.startsWith("/wp-content/uploads/") || !/\\.pdf$/i.test(u.pathname))continue;
+            || !u.pathname.startsWith("/wp-content/uploads/") || !/\.pdf$/i.test(u.pathname))continue;
         if(!pdfs.includes(u.pathname))pdfs.push(u.pathname);
       } catch {}
     }
