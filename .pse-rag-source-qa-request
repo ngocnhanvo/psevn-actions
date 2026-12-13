@@ -1,1 +1,1 @@
-PSE RAG v7 source QA: published compressed generation retrieves row 205 then removes stale TablePress page-3 result. PHP fedac335e8c669d9955fd376f5d6ec5b1ebb376a. NO DEPLOY.
+PSE RAG v7 published compressed TablePress row 205 and stale-page cleanup with locale-aligned fixture. PHP a1d4be78dd4c8580a01dbe65e64d7dcea1474293. NO DEPLOY.
