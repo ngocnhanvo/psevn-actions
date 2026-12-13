@@ -59,8 +59,8 @@ jobs:
               ('wp-content/mu-plugins/pse-agent-rag-documents.php','e92b99761e62799be16b92dd9b3fc0b6b9289247'),
           ]:
               blob=Path('php')/relative
-              content=blob.read_bytes().replace(b'\\r\\n',b'\\n')
-              digest=hashlib.sha1(b'blob '+str(len(content)).encode()+b'\\x00'+content).hexdigest()
+              content=blob.read_bytes().replace(b'\r\n',b'\n')
+              digest=hashlib.sha1(b'blob '+str(len(content)).encode()+b'\x00'+content).hexdigest()
               assert digest==expected_sha and expected_sha in script, relative
           assert '73af662ddcf19d05e4753d41d865630fc5bec518' in script
           assert 'c8a5df1da151127ea10fa29b1bcba6e7776d77ca' in script
