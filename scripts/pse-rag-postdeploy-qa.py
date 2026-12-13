@@ -83,7 +83,7 @@ while time.monotonic() < end:
                     last_state = "index-has-no-documents"
                 elif not stats.get("locales", {}).get("vi"):
                     last_state = "index-missing-vi"
-                elif int(stats.get("document_index_version") or 0) < 3:
+                elif int(stats.get("document_index_version") or 0) < 4:
                     last_state = "historical-document-backfill-pending"
                 else:
                     payload = get_file(ftp, "search-vi.json.gz")
