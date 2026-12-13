@@ -72,43 +72,5 @@ try {
   console.log("RG2_P03_GATE="+JSON.stringify(gate));
   assert(gate.provenancePass,
     "P0.3 source not verified: need published VI post 77294 with linked original PDF in editor");
-  const queries=["Báo cáo tài chính Quý 3/2025","20251016"];
-  const matches=[];
-  for (const q of queries) {
-    r=await page.goto(wp.origin+"/wp-admin/edit.php?post_type=post&s="+encodeURIComponent(q),{
-      waitUntil:"domcontentloaded",timeout:60000
-    });
-    assert.equal(r?.status(),200);
-    const rows=await page.locator("a.row-title").evaluateAll(nodes=>nodes.map(n=>({title:n.textContent?.trim()||"",href:n.getAttribute("href")||""})));
-    console.log("RG2_ADMIN_SEARCH_RESULT_COUNT="+JSON.stringify({query:q,count:rows.length}));
-    for (const row of rows) {
-      if (/2025/.test(row.title) && /(quý\s*3|quy\s*3|q3|bctc)/i.test(row.title)) {
-        const id=new URL(row.href,wp.origin).searchParams.get("post");
-        if (id && /^\d+$/.test(id))matches.push({id:Number(id),title:row.title});
-      }
-    }
-    if (matches.length)break;
-  }
-  const unique=[...new Map(matches.map(x=>[x.id,x])).values()];
-  console.log("RG2_ADMIN_MATCHING_POST_IDS="+unique.map(x=>x.id).join(","));
-  for (const m of unique.slice(0,4)) {
-    r=await page.goto(wp.origin+"/wp-admin/post.php?post="+m.id+"&action=edit",{waitUntil:"domcontentloaded",timeout:60000});
-    assert.equal(r?.status(),200);
-    const proof=await page.evaluate(()=>{
-      const data=document.documentElement.outerHTML;
-      const editor=document.querySelector("textarea#content")?.value||"";
-      const wpJson=document.querySelector('script[type="application/json"]')?.textContent||"";
-      const inputs=[...document.querySelectorAll('input[name*="product_lang"],select[name*="product_lang"],input[id*="product_lang"],select[id*="product_lang"]')];
-      return {contentLen:editor.length,
-        pdfInEditor:editor.includes("pse-legacy-a76dc497f143887c"),
-        pdfLinkCount:(editor.match(/\.pdf/gi)||[]).length,
-        pdfAppearsInPage:data.includes("pse-legacy-a76dc497f143887c"),
-        languageFieldCount:inputs.length,
-        languageValues:inputs.map(x=>String(x.value||"").slice(0,12)),
-        pagePostStatus:document.querySelector('input#post_status')?.value||"UNKNOWN"
-      };
-    });
-    console.log("RG2_ADMIN_POST_PROVENANCE="+JSON.stringify({id:m.id,...proof}));
-  }
   console.log("RG2_ADMIN_SOURCE_READONLY=PASS CMS_WRITES=0 LLM_CALLS=0");
 } finally { await page.close();await browser.close(); }
