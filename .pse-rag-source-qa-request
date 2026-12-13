@@ -1,1 +1,1 @@
-PSE RAG v7 RG2-025 final signed amounts in thousand and million VND source income/cashflow, exact decimal scale, negative values, greedy unit label fixed. PHP bbeba855cc836317fd74adb2076ebdc76b954e93. NO DEPLOY.
+PSE RG2-025 fix negative signs swallowed by regex row delimiters, preserves signed profits only when income + cash flow agree; exact VND thousand million scaling. PHP 7d752e9bb60e7b351533a2dc5da43bd9c0ac6d2b. SOURCE ONLY NO DEPLOY.
