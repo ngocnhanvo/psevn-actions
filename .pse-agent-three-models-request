@@ -1,0 +1,16 @@
+{
+  "site": "pse.vn",
+  "scope": "one-model-per-provider-reception-response",
+  "providers": [
+    "cloudflare",
+    "groq",
+    "gemini"
+  ],
+  "models": [
+    "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "openai/gpt-oss-120b",
+    "gemini-3.5-flash-lite"
+  ],
+  "preserve_registered_profiles": true,
+  "reason": "User requests exactly 3 models, one independent provider each, in both public Agent queues. WordPress Admin one scoped settings write. No secret changes, no PHP or Astro build."
+}

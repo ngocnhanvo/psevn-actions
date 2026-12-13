@@ -1,0 +1,51 @@
+name: PSE Agent three approved models guarded WordPress Admin update (NO PHP/ASTRO DEPLOY)
+on:
+  push:
+    branches: [main]
+    paths: [.pse-agent-three-models-request]
+permissions:
+  contents: read
+concurrency:
+  group: pse-agent-wordpress-llm-settings
+  cancel-in-progress: false
+jobs:
+  change:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify exact owner-approved scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/pse-agent-reduce-to-three-models.mjs
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          x=json.loads(Path('.pse-agent-three-models-request').read_text())
+          assert x['site']=='pse.vn'
+          assert x['scope']=='one-model-per-provider-reception-response'
+          assert x['providers']==['cloudflare','groq','gemini']
+          assert x['models']==[
+              '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+              'openai/gpt-oss-120b',
+              'gemini-3.5-flash-lite']
+          assert x['preserve_registered_profiles'] is True
+          print('PSE_3LLM_REQUEST=PASS no_secrets_in_request=true')
+          PY
+      - name: Install pinned Playwright driver
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Update exactly two selected model queues through WordPress admin with nonce
+        run: node scripts/pse-agent-reduce-to-three-models.mjs apply
+      - name: Read back fresh WordPress admin session (no writes)
+        run: node scripts/pse-agent-reduce-to-three-models.mjs verify
