@@ -69,6 +69,8 @@ try:
             if isinstance(stats, dict):
                 docs = stats.get("documents")
                 locales = stats.get("locales")
+                print("PSE_HOST_FTPS_RAG_DOCUMENT_INDEX_VERSION=" +
+                      str(stats.get("document_index_version", "legacy")))
                 if isinstance(docs, int) and 0 <= docs < 10000000:
                     print("PSE_HOST_FTPS_RAG_DOCUMENTS=" + str(docs))
                 if isinstance(locales, dict):
@@ -78,6 +80,14 @@ try:
                             print("PSE_HOST_FTPS_RAG_CHUNKS_" + lang.upper() + "=" + str(n))
         except (ftplib.error_perm, ValueError, UnicodeDecodeError, OSError):
             print("PSE_HOST_FTPS_RAG_STATS=UNAVAILABLE")
+        building = io.BytesIO()
+        try:
+            ftp.retrbinary("RETR build.json", building.write, blocksize=8192)
+            state = json.loads(building.getvalue().decode("utf-8"))
+            print("PSE_HOST_FTPS_RAG_BUILD_OFFSET=" + str(state.get("offset", 0)))
+            print("PSE_HOST_FTPS_RAG_BUILD_INDEXED=" + str(state.get("indexed", 0)))
+        except (ftplib.error_perm, ValueError, UnicodeDecodeError, OSError):
+            print("PSE_HOST_FTPS_RAG_BUILD=NOT_ACTIVE")
     print("PSE_HOST_FTPS_CPU_RAM_DISK_QUOTA=NOT_OBSERVABLE_OVER_FTPS")
     print("PSE_HOST_FTPS_AUDIT=PASS READ_ONLY=true")
 finally:
