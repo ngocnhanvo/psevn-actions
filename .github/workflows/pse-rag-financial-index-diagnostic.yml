@@ -43,6 +43,18 @@ jobs:
             ftp.login(os.environ['FTP_USERNAME'],os.environ['FTP_PASSWORD']);ftp.prot_p()
             ready=json.loads(pull(ftp,private+'/ready.json'))
             print('PSE_FINANCE_INDEX_STATE version='+str(ready.get('document_index_version'))+' docs='+str(ready.get('documents'))+' chunks='+str(ready.get('locales',{}).get('vi')))
+            running=pull(ftp,private+'/build.json')
+            if running:
+              state=json.loads(running)
+              print('PSE_FINANCE_INDEX_BUILD_ACTIVE=TRUE offset='+str(state.get('offset',0))+' indexed='+str(state.get('indexed',0))+' skipped='+str(state.get('skipped',0)))
+            else:
+              print('PSE_FINANCE_INDEX_BUILD_ACTIVE=FALSE')
+            status=pull(ftp,private+'/health.json')
+            if status:
+              health=json.loads(status)
+              latest=health.get('latest',{})
+              err=health.get('unresolved_error') or {}
+              print('PSE_FINANCE_INDEX_HEALTH latest_operation='+str(latest.get('operation'))+' latest_ok='+str(latest.get('ok'))+' unresolved_error_operation='+str(err.get('operation'))+' unresolved_error_class='+str(err.get('error_class')))
             raw=pull(ftp,private+'/search-vi.json.gz')
             index=json.loads(gzip.decompress(raw))
             chunks=index.get('chunks',{})
