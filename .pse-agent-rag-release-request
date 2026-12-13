@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "b070ad14d8a9ccdfb5ddbe25c3d205bc2c8eecf8",
+  "php_sha": "c05fdbcdf3de0db4f53bf724061e9efc731b58e4",
   "scope": "rag-only",
-  "objective": "Prevent wrong-year financial RAG answers and index local public legacy PDFs without Media Library entries",
-  "release_note": "PHP RAG regression PASS in run 49126170717; guarded FTP deploy only, NO ASTRO BUILD"
+  "objective": "Index public PSE 2026 financial PDFs linked to verified former admin-pse.webnvn.com hostname and rebuild v4",
+  "release_note": "CI #49127178121 SUCCESS; guarded FTPS release exact 4-file RAG allowlist, no Astro build"
 }
