@@ -1,1 +1,1 @@
-PSE RG2-043 admin finalized generation total, eligible, skipped, dedup versus partial/failed source audit status. PHP 27a70cefcd1086bdbc28aefed99af85824d5ee8d. SOURCE QA ONLY; NO DEPLOY.
+PSE RG2-043 admin source/index reconciliation, corrected private partial-failure audit fixture. PHP master 0c00b7e0c1d889743f85db2bee1a9c9b16701d4b. Source CI only; no deploy.
