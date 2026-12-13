@@ -1,1 +1,1 @@
-PSE RAG v7 preserve duplicate TablePress headings and bounded conversion, corrected regression PHP namespace. PHP 035c9278b50dcd87dd9a087fbf0b1c34745367e2. SOURCE QA NO DEPLOY.
+PSE RAG v7 RG2-043: incomplete TablePress sources counted in admin audit, PHP a6cbba186ffa20bf0ebb7658d61a21f0c224fcfa. Source regression only, NO DEPLOY.
