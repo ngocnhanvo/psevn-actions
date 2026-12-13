@@ -48,9 +48,11 @@ try {
   const body = await page.locator(".wrap").innerText();
   for (const phrase of [
     "Theo dõi đồng bộ tự động", "Trạng thái:", "Tác vụ chờ:",
-    "Lần xử lý gần nhất:", "Làm mới trạng thái", "Xây dựng lại chỉ mục",
+    "Lần xử lý gần nhất:", "Làm mới trạng thái",
   ]) assert(body.includes(phrase), "Missing live RAG monitoring field: " + phrase);
   assert.equal(await page.locator('input[name="action"][value="pse_rag_rebuild"]').count(), 1);
+  assert.equal(await page.locator('input[type="submit"][value="Xây dựng lại chỉ mục"]').count(), 1,
+    "Rebuild button must be present, but must never be clicked by QA");
   assert.equal(await page.locator('a[href*="tools.php?page=pse-rag"]').count() >= 1, true);
   const pending = Number(body.match(/Tác vụ chờ:\s*(\d+)/)?.[1] || 0);
   if (pending > 0) {
