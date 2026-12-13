@@ -43,5 +43,13 @@ jobs:
                    ' acf_keys='+','.join(sorted(str(k)[:50] for k in (row.get('acf') or {}) if 'file' in str(k).lower() or 'pdf' in str(k).lower() or 'document' in str(k).lower()))+
                    ' meta_keys='+','.join(sorted(str(k)[:50] for k in (row.get('meta') or {}) if 'file' in str(k).lower() or 'pdf' in str(k).lower() or 'document' in str(k).lower())))
               for p in allowed[:5]:print('PSE_Q3_WP_LINK='+p[:210])
+          for term in ('20261104-CV-26-83','pse-legacy-76977-01'):
+            url=origin.geturl().rstrip('/')+'/wp-json/wp/v2/media?'+urlencode({'search':term,'per_page':10,'_fields':'id,source_url,post,mime_type,status'})
+            request=urllib.request.Request(url,headers={'User-Agent':'PSE-Finance-Source-ReadOnly/1.0'})
+            with urllib.request.urlopen(request,timeout=30) as reply:
+              media=json.loads(reply.read(150000))
+            print('PSE_Q3_WP_MEDIA_SEARCH term='+term+' results='+str(len(media)))
+            for row in media[:6]:
+              print('PSE_Q3_WP_MEDIA_FOUND id='+str(row.get('id'))+' attached_post='+str(row.get('post'))+' mime='+str(row.get('mime_type'))+' url='+str(row.get('source_url'))[:160])
           print('PSE_WP_PUBLIC_SOURCE_DIAGNOSTIC=PASS NO_WRITE=TRUE')
           PY
