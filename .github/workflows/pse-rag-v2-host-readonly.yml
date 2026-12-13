@@ -1,0 +1,24 @@
+name: PSE RAG v2 approved WordPress host HTTP reachability (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-rag-v2-host-readonly.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  health:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Probe only known PSE public WordPress and Astro hosts, no secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          for host in admin.pse.vn admin-pse.webnvn.com pse.vn; do
+            result=$(curl -k -L --max-time 9 -sS -o /dev/null -w '%{http_code} %{time_total}' "https://$host/wp-login.php" 2>&1 || true)
+            echo "RG2_HTTP_HOST=$host STATUS_AND_SECONDS=$result"
+          done
+          echo 'RG2_HTTP_PROBE=COMPLETE READ_ONLY=TRUE'
