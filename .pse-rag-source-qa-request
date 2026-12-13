@@ -1,1 +1,1 @@
-PSE RAG v7 RG2-025 exact signed units VND/nghin/trieu dong, integer conversion and source income cashflow scaled fact. PHP master 7849198a92eb019ad42cb9673f2b7b30447d7fb5. SOURCE CI ONLY NO DEPLOY.
+PSE RG2-025 exact integer-safe million/thousand decimal scaling fix, 21.5 million and signed/zero cases and dual-statement source fact. PHP master 9acd0e3f4fbee256e31aae5aad3a43d49d59ce18. SOURCE ONLY, NO DEPLOY.
