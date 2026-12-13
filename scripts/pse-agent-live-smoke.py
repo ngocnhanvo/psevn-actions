@@ -27,7 +27,7 @@ for line in os.environ.get("ENV_FILE","").splitlines():
     if key in ("WC_URL","WOO_KEY","WOO_SECRET"):
         config[key]=value.strip().strip("\"'")
 wp=urlsplit(config.get("WC_URL",""))
-if not (wp.scheme=="https" and wp.hostname=="admin-pse.webnvn.com"
+if not (wp.scheme=="https" and wp.hostname in ("admin.pse.vn","admin-pse.webnvn.com")
         and wp.port in (None,443) and wp.path in ("","/")
         and not wp.username and not wp.password and not wp.query and not wp.fragment):
     error("invalid_wp_origin")
