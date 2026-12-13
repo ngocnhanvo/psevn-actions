@@ -10,8 +10,34 @@ concurrency:
   group: pse-agent-wordpress-release
   cancel-in-progress: false
 jobs:
+  verify-p03:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify source provenance gate and exact live WordPress 77294
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/pse-rag-v2-source-gate.mjs
+          node --check scripts/pse-rag-v2-admin-source-readonly.mjs
+          node --test scripts/pse-rag-v2-source-gate.test.mjs
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+          node scripts/pse-rag-v2-admin-source-readonly.mjs
+          echo 'PSE_RAG_P03_AUTHORIZED_SOURCE=PASS CMS_WRITE=0'
   release-rag:
     if: github.repository == 'ngocnhanvo/psevn-actions'
+    needs: verify-p03
     runs-on: ubuntu-latest
     timeout-minutes: 22
     steps:
