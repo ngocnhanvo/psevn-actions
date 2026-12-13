@@ -86,8 +86,7 @@ jobs:
           ]
           missing=[word for word in required if word not in runbook]
           assert not missing, 'Incomplete RAG recovery contract: '+repr(missing)
-          rows=re.findall(r'^\\| RG2-\\d{3} \\|.*?\\| (?:TODO|CI_PASS|INDEX_PASS|LIVE_PASS) \\|
-,matrix,re.M)
+          rows=re.findall(r'^\| RG2-\d{3} \|.*?\| (?:TODO|CI_PASS|INDEX_PASS|LIVE_PASS) \|$',matrix,re.M)
           assert len(rows)==55, 'RAG acceptance rows must remain 55'
           assert 'SOURCE_IMPLEMENTED / CI_PARTIAL, NOT DEPLOYED' in entry
           assert 'NEXT_TASK WIP=1' in checkpoint
