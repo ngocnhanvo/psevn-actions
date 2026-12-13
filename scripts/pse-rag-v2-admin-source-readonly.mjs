@@ -1,5 +1,6 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { evaluateP03Proof } from "./pse-rag-v2-source-gate.mjs";
 
 const env = {};
 for (const line of String(process.env.ENV_FILE || "").split(/\r?\n/)) {
@@ -67,18 +68,10 @@ try {
       targetPdfInSource:pageText.includes("pse-legacy-a76dc497f143887c")};
   });
   console.log("RG2_P03_AUTH_POST77294="+JSON.stringify(targetProof));
-  // A draft/private/future record must never unlock production source ingestion.
-  const statusVerified=targetProof.id===targetId && targetProof.status==="publish";
-  const langVerified=targetProof.languages.length===1 && targetProof.languages[0]==="vi";
-  const pdfVerified=targetProof.editorSourceAvailable && targetProof.pdfPaths.length>0
-    && targetProof.targetPdfInSource;
-  console.log("RG2_P03_GATE="+JSON.stringify({
-    authenticatedPostReadback:targetProof.id===targetId,
-    statusVerified,languageVerified:langVerified,pdfLinkVerified:pdfVerified,
-    releaseApproved:false
-  }));
-  assert(statusVerified && langVerified && pdfVerified,
-    "P0.3 provenance requires published VI post 77294 and linked original Q3 PDF in editor source");
+  const gate = evaluateP03Proof(targetProof);
+  console.log("RG2_P03_GATE="+JSON.stringify(gate));
+  assert(gate.provenancePass,
+    "P0.3 source not verified: need published VI post 77294 with linked original PDF in editor");
   const queries=["Báo cáo tài chính Quý 3/2025","20251016"];
   const matches=[];
   for (const q of queries) {
