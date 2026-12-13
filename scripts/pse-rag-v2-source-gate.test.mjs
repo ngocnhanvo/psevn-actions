@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {evaluateP03Proof} from "./pse-rag-v2-source-gate.mjs";
 
 const valid = {
-  id:77294,status:"publish",languages:["vi"],editorSourceAvailable:true,
+  id:77294,editorPostId:77294,status:"publish",languages:["vi"],editorSourceAvailable:true,
   pdfPaths:["/wp-content/uploads/2026/10/pse-legacy-a76dc497f143887c.pdf"]
 };
 test("exact published VI post and linked original PDF passes source provenance only",()=>{
@@ -13,6 +13,8 @@ test("exact published VI post and linked original PDF passes source provenance o
 });
 for(const [reason,change] of [
   ["wrong post ID",{id:77295}],
+  ["URL is correct but editor belongs to another post",{editorPostId:77295}],
+  ["editor identity missing",{editorPostId:null}],
   ["unpublished draft",{status:"draft"}],
   ["private source",{status:"private"}],
   ["EN source",{languages:["en"]}],
