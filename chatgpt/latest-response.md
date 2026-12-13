@@ -1,3 +1,29 @@
+# PSE Agent — Giảm về ba model, tách 3 nhà cung cấp (13/12/2026)
+
+Production: https://admin.pse.vn/wp-admin/tools.php?page=pse-agent-llm
+PHP master: b9e5bd73b4a159f1978ac60fb02a6bafea1751c3 (giữ nguyên, không có build/deploy)
+Actions request/workflow: ngocnhanvo/psevn-actions/main, run #49107713145 SUCCESS.
+
+## Đã làm
+- Chốt 3 model đã đăng ký, mỗi provider một model: Cloudflare @cf/meta/llama-3.3-70b-instruct-fp8-fast, Groq openai/gpt-oss-120b, Gemini gemini-3.5-flash-lite.
+- Cả hai hàng reception và response hiện đúng 3 model theo thứ tự Cloudflare -> Groq -> Gemini, kiểm tra sau POST và phiên đọc lại mới đều PASS.
+- Run #49107713145: preflight PASS; WordPress Save POST 1, removed=0, reordered=2; đọc lại độc lập reception=3, response=3, Trợ lý quản trị admin=0; không gọi provider.
+- Thực tế tại thời điểm chạy, user/agent đã loại hai model Groq 20B và Gemini 3.1 khỏi hàng, do đó automation không xóa hàng nào mà chỉ đồng bộ thứ tự; không thay model registration hoặc API key.
+- Run đầu #49107487871 FAILED do đăng nhập không hoàn tất; script được sửa để theo dõi chuyển trang và phân loại xác thực rồi chạy lại PASS, không ghi WordPress trong lần đầu.
+- Audit riêng #49107556727 SUCCESS: Cloudflare first rate_limit; Groq 120B có một lần quota_exceeded và một lần success; Gemini 3.1, 3.5 đều được gọi nhưng chưa có llm_response tương ứng trong cửa sổ. Giảm xuống 3 model không tăng quota và không bảo đảm hết 429. Không tự bật provider cũ.
+- Không phát hành PHP hay Astro. Không thêm dịch vụ hosting, không tăng chi phí cố định.
+
+## Evidence
+- https://github.com/ngocnhanvo/psevn-actions/actions/runs/49107713145
+- https://github.com/ngocnhanvo/psevn-actions/actions/runs/49107556727
+- https://github.com/ngocnhanvo/psevn-actions/actions/runs/49107487871
+
+Chế độ code: auto-build
+Cổng ghi source: bypass
+Trạng thái: DONE — hoàn tất
+
+---
+
 # PSE Agent — Strict LLM queues / Gemini-Groq legacy fallback (13/12/2026, Asia/Ho_Chi_Minh)
 
 Project: pse.vn
