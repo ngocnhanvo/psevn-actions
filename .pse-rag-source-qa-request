@@ -1,1 +1,1 @@
-PSE RAG v7 RG2-017 TablePress 3 bounded row pages, row 205 retrieval source, and stale-page cleanup. PHP c1a893c118050703062c7da5f1352102f8cc29f7. SOURCE QA ONLY - NO DEPLOY.
+PSE RAG v7 RG2-017 TablePress paginated rows end-to-end BM25 source regression. PHP f24ec42c5f44ce9335e97748c65cf686fa647ef2. NO DEPLOY.
