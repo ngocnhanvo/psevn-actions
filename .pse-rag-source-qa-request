@@ -1,1 +1,1 @@
-PSE RAG v7 RG2-043: incomplete TablePress sources counted in admin audit, PHP a6cbba186ffa20bf0ebb7658d61a21f0c224fcfa. Source regression only, NO DEPLOY.
+PSE RAG v7 RG2-017: invalid public TablePress shortcode must mark indexed source incomplete. PHP 4a1e8acaea4051d6e9ecda09eef9fd3a20dd9fa2. SOURCE QA ONLY NO DEPLOY.
