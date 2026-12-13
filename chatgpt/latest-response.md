@@ -1,3 +1,25 @@
+# Update: 2025 Q3 pre-tax 9M question — diagnosed 2026-12-13 (23:15 ICT)
+
+User reported Agent answered 2026 accurately but for 2025 said "Dữ liệu website hiện tại chưa có thông tin xác thực để trả lời câu hỏi này." User asked whether quota was exhausted.
+
+## Verified diagnosis (read-only)
+- Production 2025 exact-question diagnostic run: https://github.com/ngocnhanvo/psevn-actions/actions/runs/49133056840 SUCCESS.
+- Agent returned HTTP 200, success, ~75-character "not verified" direct response.
+- Authenticated model telemetry: one reception candidate skipped due **cooldown**, next Planner LLM `llm_response result=success`, then `plan_validated`. **No synthesis attempt on this 2025 turn**, so **do not attribute this response to synthesis quota exhaustion**. Some model was in cooldown, but the question was processed by another reception model.
+- Private Vietnamese RAG index v6 contains **one relevant Q3 2025 post chunk, zero Q3 2025 PDF chunks**. Thus answer erroneously says no validated data even though primary source exists. No CMS changes were made; synthetic diagnostic session cleanup PASS.
+- **Official PSE original 2025 Q3 financial statement DOES contain the exact 9M before-tax profit**: **21.766.639.761 VND**. Official PDF: https://www.pse.vn/wp-content/uploads/2026/10/pse-legacy-a76dc497f143887c.pdf. Its income statement code 50 (cumulative current year) and cash-flow statement code 1 (01/01–30/09/2025) agree. Independently verified in PDF via web text extraction; OCR website screenshot tool returned inaccessible, but primary PDF text verified. Also appears as comparative prior-year 9M in corrected 2026 Q3 report.
+- Published official 2025 announcement https://www.pse.vn/20251016-cbtt-bao-cao-tai-chinh-quy-3-2025-va-giai-trinh-chenh-lech-lnst-so-voi-cung-ky.
+
+## Pending if user requests 2025/generalized fix
+1. Inspect why this exact public PDF (2026/10 legacy filename but 2025 report) has **zero indexed PDF chunks**: link/path extraction, WordPress article's links, PDF text layer, language/product_lang, and uploader/canonical host; verify before changing source. The index date/filename alone is not the reporting year.
+2. Generic proper-period evidence search for all years rather than special-cased 2026 OCR fallback. Direct-response Planner for financial fact should not assert "no verified data" when published financial source exists. Keep locale and source access rules.
+3. Fix source only if explicitly tasked, run PHP regression and source QA, guarded scoped FTPS deploy, then live 2025 REST/SSE exact-source citation QA and synthetic cleanup. Do not claim done until evidence passes.
+4. Do not reconfigure the user's three LLM priorities or call unauthorized model providers.
+
+**This turn: diagnosis complete, 2025 production code NOT modified.**
+
+---
+
 # ChatGPT latest response — PSE Agent fiscal RAG fix DONE
 Date: 2026-12-13 (Asia/Ho_Chi_Minh)
 
