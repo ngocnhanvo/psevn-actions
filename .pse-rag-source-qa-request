@@ -1,1 +1,1 @@
-PSE RG2-019 two-phase source promotion, crash after first and second rename, after pointer activation cleanup, tampered manifest fail closed. PHP 988f10a1f4ce146a04e8426bdd177aeb6fe7c079. CI SOURCE ONLY NO DEPLOY.
+PSE RG2-019 crash-consistent RAG cutover: first/second rename, pointer-after-cleanup resume, block racing sync/publish on promoting cursor and schedule replay. PHP 6f97f5d9218fe79ec1d8f71bab751d0eef3f7b7f. NO DEPLOY.
