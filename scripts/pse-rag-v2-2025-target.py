@@ -50,4 +50,56 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
         posturl="/"+slug+"/"
         hits=[v for v in data.get("chunks",{}).values() if slug in str(v.get("url",""))]
         print("RG2_TARGET_POST_INDEX_CHUNKS="+str(len(hits)))
+    # P0.3: inspect the EXACT private indexer's source ID, not the legacy
+    # Joomla migration state. Only boolean/count/status labels are logged.
+    # FTP reads are bounded and never display article, PDF or secret bytes.
+    def private_json(relative,limit=65536):
+        buf=io.BytesIO()
+        try:
+            ftp.retrbinary("RETR "+base+"/.pse-rag-index/"+relative,
+                           lambda chunk: (buf.write(chunk) if buf.tell()+len(chunk)<=limit
+                               else (_ for _ in ()).throw(ValueError("private metadata too large"))),
+                           blocksize=8192)
+        except ftplib.error_perm as exc:
+            if str(exc).startswith(("550","450")):return None
+            raise
+        value=json.loads(buf.getvalue())
+        return value if isinstance(value,dict) else None
+    ready=private_json("ready.json")
+    status=private_json("source-status/77294.json")
+    record=private_json("docs/77294.json",limit=524288)
+    print("RG2_SOURCE77294_STATUS_EXISTS="+str(status is not None).lower())
+    if status is not None:
+        print("RG2_SOURCE77294_INDEXER_STATE="+str(status.get("state","unknown"))[:60])
+        for field in ("indexed_post","document_count","ocr_pending","failed_document_count"):
+            print("RG2_SOURCE77294_"+field.upper()+"="+str(status.get(field,"unknown"))[:15])
+        print("RG2_SOURCE77294_FAILED_REASONS="+json.dumps(sorted({
+            str(v.get("reason","unknown"))[:40] for v in status.get("failed_documents",[])
+            if isinstance(v,dict)
+        })))
+        print("RG2_SOURCE77294_LAST_INDEXER_CHECK="+str(status.get("checked_at","unknown"))[:35])
+    print("RG2_SOURCE77294_LIVE_DOC_EXISTS="+str(record is not None).lower())
+    if record is not None:
+        print("RG2_SOURCE77294_RECORD_LANGUAGE="+str(record.get("lang","unknown"))[:8])
+        print("RG2_SOURCE77294_RECORD_TYPE="+str(record.get("type","unknown"))[:20])
+        print("RG2_SOURCE77294_RECORD_PUBLIC_URL_MATCH="+str(slug in str(record.get("url",""))).lower())
+    if ready is not None:
+        print("RG2_SOURCE77294_READY_VERSION="+str(ready.get("document_index_version","unknown")))
+        print("RG2_SOURCE77294_READY_GENERATION_EXISTS="+str(bool(ready.get("generation"))).lower())
+    try:
+        private_files=ftp.nlst(base+"/.pse-rag-index/docs")
+        exact_owned=[v for v in private_files if re.search(r"/media-77294-[^/]*\\.json$",v)]
+        print("RG2_SOURCE77294_OWNED_MEDIA_FILES="+str(len(exact_owned)))
+    except ftplib.all_errors as exc:
+        print("RG2_SOURCE77294_OWNED_MEDIA_FILES=UNAVAILABLE")
+    try:
+        qfiles=ftp.nlst(base+"/.pse-rag-index/ocr-queue")
+        print("RG2_SOURCE77294_OCR_QUEUE_FILES="+str(sum(
+            v.endswith("-77294.json") for v in qfiles)))
+    except ftplib.all_errors:
+        print("RG2_SOURCE77294_OCR_QUEUE_FILES=UNAVAILABLE")
+    # The private source-status report reflects a previous indexing attempt.
+    # It is NOT a current authenticated wp_posts post_status/product_lang read.
+    print("RG2_SOURCE77294_CURRENT_WP_STATUS=NOT_VERIFIED_BY_FTPS")
+    print("RG2_SOURCE77294_CURRENT_WP_LANGUAGE=NOT_VERIFIED_BY_FTPS")
 print("RG2_TARGET_READONLY=PASS")
