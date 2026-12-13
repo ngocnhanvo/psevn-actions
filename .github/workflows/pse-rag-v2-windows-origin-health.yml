@@ -1,0 +1,29 @@
+name: PSE RAG v2 WordPress reachability alternate Windows runner (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/pse-rag-v2-windows-origin-health.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - name: Probe only approved PSE routes from independent Windows networking
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $targets = @(
+            @{ Label = 'wordpress'; Url = 'https://admin.pse.vn/wp-json/' },
+            @{ Label = 'wordpress_login'; Url = 'https://admin.pse.vn/wp-login.php' },
+            @{ Label = 'astro'; Url = 'https://pse.vn/' },
+            @{ Label = 'public_history'; Url = 'https://pse.vn/api/agent/history' }
+          )
+          foreach ($entry in $targets) {
+            $result = & curl.exe --ipv4 --http1.1 --silent --show-error --location --connect-timeout 5 --max-time 16 --output NUL --write-out "HTTP=%{http_code} connect=%{time_connect} time=%{time_total}" $entry.Url 2>&1
+            Write-Output "RG2_WINDOWS_ROUTE label=$($entry.Label) $result"
+          }
+          Write-Output 'RG2_WINDOWS_DIAGNOSTIC=COMPLETE NO_AUTH=1 NO_CMS_WRITE=1'
