@@ -83,7 +83,7 @@ while time.monotonic() < end:
                     last_state = "index-has-no-documents"
                 elif not stats.get("locales", {}).get("vi"):
                     last_state = "index-missing-vi"
-                elif int(stats.get("document_index_version") or 0) < 2:
+                elif int(stats.get("document_index_version") or 0) < 3:
                     last_state = "historical-document-backfill-pending"
                 else:
                     payload = get_file(ftp, "search-vi.json.gz")
@@ -112,6 +112,16 @@ while time.monotonic() < end:
                             assert all(str(row.get("text", "")).strip()
                                        and str(row.get("url", "")).startswith("/wp-content/uploads/")
                                        for row in pdf_chunks), "Unsafe or empty PDF evidence"
+                            q3_2026 = [row for row in pdf_chunks
+                                       if "2026" in str(row.get("title", ""))
+                                       and any(q in str(row.get("title", "")).lower()
+                                               for q in ("q3", "quý 3", "quy 3", "9 tháng"))]
+                            print("PSE_RAG_FINANCE_PROOF q3_2026_pdf_chunks=" + str(len(q3_2026))
+                                  + " total_pdf_chunks=" + str(len(pdf_chunks)))
+                            if not q3_2026:
+                                last_state = "q3-2026-pdf-evidence-missing"
+                                time.sleep(5)
+                                continue
                             print("PSE_RAG_INDEX_READY=PASS documents=" + str(stats["documents"]) +
                                   " vi_chunks=" + str(len(chunks)) +
                                   " locales=" + ",".join(sorted(stats["locales"])) +
