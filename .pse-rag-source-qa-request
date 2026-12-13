@@ -1,1 +1,1 @@
-PSE RAG v7 secure document discovery: reject external same-path media aliases before attachment lookup. PHP master a3136459b489de576e60329429bb94daad59fce6. Regression after #49144397377; no deploy.
+PSE RAG v7 regression: guard linked and Media attachment host identity, deduplicate public PDF/embed/source references. PHP master b4d1a31a67f2bb116c006e8d81f0e48b422ae5c5. Source-only; no deploy.
