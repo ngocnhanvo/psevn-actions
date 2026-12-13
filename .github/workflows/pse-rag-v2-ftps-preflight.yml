@@ -1,0 +1,47 @@
+name: PSE RAG v2 guarded FTPS read-only preflight (NO DEPLOY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-rag-v2-ftps-preflight.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preflight:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: master
+          path: source-php
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - name: Pin and lint current PSE RAG source including structured financial facts
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C source-php rev-parse HEAD
+          python3 -m py_compile scripts/pse-agent-ftps-release.py
+          php -l source-php/wp-content/mu-plugins/pse-agent-rag.php
+          php -l source-php/wp-content/mu-plugins/pse-agent-rag-documents.php
+          php -l source-php/wp-content/mu-plugins/pse-agent-rag-finance.php
+          php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/Agent.php
+          php source-php/wp-content/mu-plugins/esc-agent/tests/pse-rag-regression.php
+      - name: Verify approved PSE hosting identity and five-file source scope, without uploading
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/pse-agent-ftps-release.py --rag-only --check-only
+          echo 'RG2_PRODUCTION_PREFLIGHT=PASS FTPS_WRITE=0'
