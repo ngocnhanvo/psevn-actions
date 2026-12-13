@@ -1,1 +1,1 @@
-RG2-008 cross-parent binary dedup and owner provenance, unpublish one parent retaining second; PHP master 39beb0152c7b9b1cc87db799168be60fba227941. Source-only CI; NO DEPLOY.
+PSE RAG v7 RG2-008 cross-parent dedup / provenance / owner unpublish / contradictory content fail-closed. PHP 62bb9721b4ff5fb18aafa5acef833d3fafebf929. Source CI only, no deploy.
