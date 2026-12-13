@@ -1,0 +1,58 @@
+name: PSE fiscal Q3 source PDF text-layer audit (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/pse-rag-fiscal-pdf-text-audit.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - name: Inspect published financial PDFs from the correct PSE WordPress uploads (FTPS read only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v pdftotext >/dev/null || { echo 'PDF_TEXT_AUDIT=BLOCKED tool_missing_pdftotext'; exit 1; }
+          python3 - <<'PY'
+          import ftplib, io, os, ssl, subprocess, tempfile
+          from pathlib import Path
+          from urllib.parse import urlsplit
+          values=[line.split('=',1)[1].strip().strip("'\"") for line in os.environ['ENV_FILE'].splitlines() if line.strip().startswith('WC_URL=')]
+          assert len(values)==1
+          wp=urlsplit(values[0])
+          assert wp.scheme=='https' and wp.hostname in ('admin.pse.vn','admin-pse.webnvn.com') and wp.path in ('','/')
+          f=urlsplit(os.environ['FTP_SERVER'] if '://' in os.environ['FTP_SERVER'] else 'ftps://'+os.environ['FTP_SERVER'])
+          assert f.scheme in ('ftp','ftps') and f.hostname and f.port in (None,21)
+          base='/domains/'+wp.hostname+'/public_html/wp-content/uploads/'
+          targets=[
+            ('q3-2026-original','2026/10/pse-legacy-76977-01-285604171799.pdf'),
+            ('q3-2026-correction','2026/11/20261104-CV-26-83-DNB-HDQT-Dinh_chinh_thong_tin_da_cong_bo_trong_BCTC_quy_3.2026.pdf')
+          ]
+          with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=30) as ftp:
+            ftp.connect(f.hostname,f.port or 21);ftp.auth()
+            ftp.login(os.environ['FTP_USERNAME'],os.environ['FTP_PASSWORD']);ftp.prot_p()
+            for label,relative in targets:
+              data=io.BytesIO()
+              ftp.retrbinary('RETR '+base+relative,data.write,blocksize=128*1024)
+              raw=data.getvalue()
+              assert raw.startswith(b'%PDF-') and 0<len(raw)<16_777_217
+              with tempfile.TemporaryDirectory() as tmp:
+                path=Path(tmp)/'public.pdf';path.write_bytes(raw)
+                result=subprocess.run(['pdftotext','-layout','-enc','UTF-8',str(path),'-'],
+                    capture_output=True,timeout=35)
+                txt=result.stdout.decode('utf-8','replace')
+                normalized=' '.join(txt.casefold().split())
+                print(f'PSE_FISCAL_PDF label={label} bytes={len(raw)} pdftotext_rc={result.returncode} text_chars={len(txt)}')
+                for key,expression in [('profit','lợi nhuận'),('before_tax','trước thuế'),('year','2026'),('nine_month','9 tháng'),('accumulated','lũy kế')]:
+                    print(f'PSE_FISCAL_PDF_FIELD label={label} key={key} present={int(expression in normalized)}')
+          print('PSE_FINANCE_SOURCE_PDF_TEXT_AUDIT=PASS NO_SITE_CHANGE=TRUE')
+          PY
