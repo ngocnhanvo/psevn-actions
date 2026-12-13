@@ -1,0 +1,87 @@
+name: PSE Q3 2026 corrected financial numeric OCR QA (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/pse-rag-q3-profit-ocr-audit.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ocr:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - name: Install OCR only on disposable GitHub runner (not PSE hosting)
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq poppler-utils tesseract-ocr tesseract-ocr-vie
+      - name: Read corrected PSE public financial PDF from FTPS and inspect bounded profit rows
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import ftplib, io, os, re, ssl, subprocess, tempfile, unicodedata
+          from pathlib import Path
+          from urllib.parse import urlsplit
+          vals=[l.split('=',1)[1].strip().strip("'\"") for l in os.environ['ENV_FILE'].splitlines() if l.strip().startswith('WC_URL=')]
+          assert len(vals)==1
+          wp=urlsplit(vals[0])
+          assert wp.scheme=='https' and wp.hostname in ('admin.pse.vn','admin-pse.webnvn.com') and wp.path in ('','/')
+          f=urlsplit(os.environ['FTP_SERVER'] if '://' in os.environ['FTP_SERVER'] else 'ftps://'+os.environ['FTP_SERVER'])
+          assert f.scheme in ('ftp','ftps') and f.hostname and f.port in (None,21)
+          base='/domains/'+wp.hostname+'/public_html/wp-content/uploads/'
+          targets=[
+           ('corrected','2026/11/20261104-CV-26-83-DNB-HDQT-Dinh_chinh_thong_tin_da_cong_bo_trong_BCTC_quy_3.2026.pdf'),
+           ('original','2026/10/pse-legacy-76977-01-285604171799.pdf'),
+          ]
+          def fold(text):
+            s=unicodedata.normalize('NFKD',text).casefold().replace('đ','d')
+            return ' '.join(''.join(ch for ch in s if not unicodedata.combining(ch)).split())
+          with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=30) as ftp:
+            ftp.connect(f.hostname,f.port or 21);ftp.auth()
+            ftp.login(os.environ['FTP_USERNAME'],os.environ['FTP_PASSWORD']);ftp.prot_p()
+            with tempfile.TemporaryDirectory() as temp:
+              for label,relative in targets:
+                dst=Path(temp)/'input.pdf';buf=io.BytesIO()
+                ftp.retrbinary('RETR '+base+relative,buf.write,blocksize=128*1024)
+                raw=buf.getvalue()
+                assert raw.startswith(b'%PDF-') and 0<len(raw)<=16_777_216
+                dst.write_bytes(raw)
+                meta=subprocess.run(['pdfinfo',str(dst)],capture_output=True,text=True,timeout=30)
+                m=re.search(r'^Pages:\s*(\d+)',meta.stdout,re.M)
+                assert m,'Cannot determine PDF page count'
+                pages=int(m.group(1))
+                print(f'PSE_FISCAL_OCR_DOCUMENT={label} pages={pages} bytes={len(raw)}')
+                hits=0
+                # Review first 14 pages of both original and corrected statement.
+                # No full document, secrets, or OCR files are uploaded anywhere.
+                for page in range(1,min(14,pages)+1):
+                  prefix=Path(temp)/'page'
+                  render=subprocess.run(['pdftoppm','-f',str(page),'-l',str(page),'-r','135',
+                    '-gray','-singlefile','-png',str(dst),str(prefix)],
+                    capture_output=True,timeout=45)
+                  if render.returncode!=0: continue
+                  image=Path(str(prefix)+'.png')
+                  out=subprocess.run(['tesseract',str(image),'stdout','-l','vie+eng','--psm','3'],
+                    capture_output=True,text=True,timeout=55)
+                  image.unlink(missing_ok=True)
+                  if out.returncode!=0: continue
+                  lines=out.stdout.splitlines()
+                  for i,line in enumerate(lines):
+                    plain=fold(line)
+                    if ('loi nhuan' in plain and ('thue' in plain or 'ke toan' in plain)) or 'tong loi nhuan' in plain:
+                      ctx=' | '.join(lines[max(i-1,0):min(i+3,len(lines))])
+                      ctx=re.sub(r'[^\w\s.,;:()/%+|\-]',' ',ctx,flags=re.UNICODE)[:650]
+                      print(f'PSE_FISCAL_OCR_PROFIT label={label} page={page} context={ctx}')
+                      hits+=1
+                  print(f'PSE_FISCAL_OCR_PAGE label={label} page={page} chars={len(out.stdout)}')
+                print(f'PSE_FISCAL_OCR_RESULT label={label} profit_rows={hits}')
+          print('PSE_FISCAL_OCR_AUDIT=PASS FTPS_READ_ONLY=TRUE HOSTING_UNCHANGED=TRUE')
+          PY
