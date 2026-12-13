@@ -130,6 +130,8 @@ jobs:
           php -l php/wp-content/mu-plugins/esc-agent/src/Core/Agent.php
           php -l php/wp-content/mu-plugins/esc-agent/src/Core/TelemetryPlanner.php
           php -l php/wp-content/mu-plugins/esc-agent/src/Core/KnowledgeAwarePlanner.php
+          php -l php/wp-content/mu-plugins/esc-agent/tests/pse-global-cross-topic-contract.php
+          php php/wp-content/mu-plugins/esc-agent/tests/pse-global-cross-topic-contract.php
           php -l php/wp-content/mu-plugins/esc-agent/tests/pse-latest-news-list.php
           php php/wp-content/mu-plugins/esc-agent/tests/pse-latest-news-list.php
           php -l php/wp-content/mu-plugins/esc-agent.php
