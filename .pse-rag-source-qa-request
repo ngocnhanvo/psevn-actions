@@ -1,1 +1,1 @@
-PSE RG2-025 parser fixes greedy unit detection that misread 'Đơn vị tính: nghìn đồng' as plain VND; exact signed and integer scaling with source income/cashflow crosscheck. PHP da94f8686799be8eb619738abeafbca6c594fd0a. SOURCE ONLY NO DEPLOY.
+PSE RAG v7 RG2-025 final signed amounts in thousand and million VND source income/cashflow, exact decimal scale, negative values, greedy unit label fixed. PHP bbeba855cc836317fd74adb2076ebdc76b954e93. NO DEPLOY.
