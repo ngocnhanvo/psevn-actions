@@ -1,3 +1,3 @@
-PSE OCR-damaged but numerically corroborated 9M profit QA
-php_master=cd81828528bc5f332fae3dd05470ee2043120e5a
-must_cover=real_world_dropped_consonants,income_code50,current9m_cashflow,crosscheck_mismatch_abstains,wrong_year_abstains
+PSE finance OCR corrected 9M crosscheck v2
+php_master=b8a74135f4d063d92f926a8448e3a0f0e4206f25
+checks=statement_code50,optional_cashflow_code1,real_OCR_dropped_chars,crosscheck_mismatch_abstains
