@@ -46,13 +46,15 @@ days={now.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).strftime("%Y-%m-%d"),
       (now-dt.timedelta(days=1)).strftime("%Y-%m-%d")}
 allowed={"request_start","request_end","llm_request","llm_response","llm_failover",
          "llm_retry","llm_candidate_skipped","llm_provider_cooldown",
-         "planner_failed","synthesis_failed","plan_validated","plan_rejected"}
+         "planner_failed","synthesis_failed","plan_validated","plan_rejected", "skill_result"}
 counts=collections.Counter()
 # Correlate bounded events in memory, but never print request IDs or message text.
 traces={}
 qa_start=dt.datetime(2026,12,12,21,22,tzinfo=dt.timezone.utc)
 qa_end=dt.datetime(2026,12,12,21,27,tzinfo=dt.timezone.utc)
 errors=collections.Counter()
+stage_latency=collections.defaultdict(list)
+skill_latency=collections.defaultdict(list)
 request_starts=set()
 request_ends=set()
 read_files=0
@@ -102,6 +104,14 @@ try:
                     kind=e.get("event")
                     if kind not in allowed:continue
                     counts[kind]+=1
+                    duration=e.get("latency_ms") if kind=="llm_response" else e.get("duration_ms")
+                    if isinstance(duration,int) and 0<=duration<=120000:
+                        if kind=="llm_response" and str(e.get("stage")) in ("planner","synthesis"):
+                            stage_latency[str(e["stage"])].append(duration)
+                        elif kind=="skill_result":
+                            skill=str(e.get("skill",""))
+                            if skill in ("knowledge","knowledgeSearch","company","contact","product","productDetail","promotion","policy","payment"):
+                                skill_latency[skill].append(duration)
                     if kind in ('llm_request','llm_response','llm_candidate_skipped'):
                         provider=str(e.get('provider',''))
                         model=str(e.get('model',''))
@@ -148,6 +158,15 @@ try:
                             errors[kind+":"+result]+=1
                 except (ValueError,TypeError,UnicodeError):
                     continue
+    def latency_summary(data):
+        if not data:return None
+        ordered=sorted(data)
+        n=len(ordered)
+        return {"n":n,"p50_ms":ordered[(n-1)//2],"p90_ms":ordered[(9*(n-1))//10],"max_ms":ordered[-1]}
+    print("PSE_AGENT_AUDIT_STAGE_LATENCY="+json.dumps({
+      name:latency_summary(values) for name,values in sorted(stage_latency.items())},sort_keys=True))
+    print("PSE_AGENT_AUDIT_SKILL_LATENCY="+json.dumps({
+      name:latency_summary(values) for name,values in sorted(skill_latency.items())},sort_keys=True))
     print("PSE_LLM_AUDIT_FILES_SCANNED="+str(read_files))
     print("PSE_LLM_AUDIT_LAST_3H_EVENTS="+json.dumps(dict(sorted(counts.items())),sort_keys=True))
     print("PSE_LLM_AUDIT_LAST_3H_STATUSES="+json.dumps(dict(sorted(errors.items())),sort_keys=True))

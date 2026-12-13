@@ -1,1 +1,1 @@
-PSE performance audit 2026-12-13 (strict read-only). Examine anonymous request_end durations, p50/p90, LLM requests, failovers, cooldown counts, no prompts/answers/identifiers. Compare before and after sticky cooldown if data window available; no LLM calls, no production changes.
+PSE performance diagnostic 2026-12-13. Read-only FTPS rollups over last 3h: planner/synthesis provider latency, Skill duration, request p50/p90, cooldown and failover counts. Do not disclose prompts/responses/secrets/session IDs. No writes to WordPress, no new model calls.
