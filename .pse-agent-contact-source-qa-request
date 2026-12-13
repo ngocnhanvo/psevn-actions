@@ -1,3 +1,3 @@
-PSE contact field retrieval regression
-PHP master source SHA: e2db536c2dd1162802d04b804183b9c1d6c00244
-Reproduce "Số đt liên hệ"; read published referenced TablePress JSON without loading plugin; no shortcode leakage; warehouse targeting.
+PSE contact field retrieval regression retry
+PHP master source SHA: 9873ce58581aae6210e6a9d52c9bf4012b2dca82
+Fix unquoted [table id=...] parsing; reproduce "Số đt liên hệ"; no shortcode leakage; warehouse targeting.
