@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "43328fadb477968c60d7c8e125db123be17b8444",
+  "php_sha": "4dd816d852ac2cff86161c328689ce5c6c2a7cb6",
   "scope": "rag-only",
-  "objective": "Index public WordPress PDF and office documents through local RAG with native PHP fallback.",
-  "release_note": "Scoped 4-file guarded FTPS. Source QA #49082865613 SUCCESS. No Astro build, no external AI service."
+  "objective": "Backfill previously published PDF/Office documents through existing WP-Cron; index PDF-only posts.",
+  "release_note": "Source QA #49083061534 SUCCESS; scoped guarded FTPS, no Astro build and no additional service."
 }
