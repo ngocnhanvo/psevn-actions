@@ -1,1 +1,1 @@
-RAG V2 source regression after PHP commit ac0f7743e6abd04733aca2e793b6615248605971. Validate OCR queue SHA-public-source and 8/33 document fixtures; NO_DEPLOY.
+RAG v2 OCR backfill source gate. PHP 1191f1794b082507b128db36de6868de9e300060; test schedule/reindex/ack/unpublish; NO DEPLOY.
