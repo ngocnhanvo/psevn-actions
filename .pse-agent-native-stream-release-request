@@ -3,8 +3,9 @@
   "repo": "ngocnhanvo/psevn-php",
   "branch": "master",
   "scope": "native-provider-sse-six-files-only",
-  "php_sha": "cfd0be615b15aafbaa2fa71bd2f629b86c934e27",
-  "astro_sha": "9b6a8538c108c1d7876cc3db59d0385b6a4e2f14",
-  "ci_run_id": 49015281892,
-  "mode": "deploy"
+  "php_sha": "93aebdf6349cb11c9fa9f1d4fd0b95404f918eaa",
+  "astro_sha": "19aa16faa6cf766afc244389cbe51864fbe08b82",
+  "ci_run_id": 49088360202,
+  "mode": "preflight",
+  "objective": "Read-only PSE CompanySkill founded-year answer guard; publish only if existing six-file native-stream release scope is safe"
 }
