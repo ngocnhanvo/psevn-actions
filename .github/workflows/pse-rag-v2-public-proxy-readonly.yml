@@ -1,0 +1,24 @@
+name: PSE RAG v2 public Astro to WordPress proxy reachability (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-rag-v2-public-proxy-readonly.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prove HTTP cookie, first local session and WordPress upstream history
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-v2-public-proxy-readonly.py
+          python3 scripts/pse-rag-v2-public-proxy-readonly.py
