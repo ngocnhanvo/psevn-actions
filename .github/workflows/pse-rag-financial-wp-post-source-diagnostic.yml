@@ -1,0 +1,47 @@
+name: PSE Q3 financial published WordPress post source diagnostic (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/pse-rag-financial-wp-post-source-diagnostic.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+    steps:
+      - name: Compare public WordPress post content to Astro PDF links (READ ONLY)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+          from urllib.parse import urlsplit, urlencode
+          conf={}
+          for l in os.environ['ENV_FILE'].splitlines():
+            if '=' in l:
+              k,v=l.strip().removeprefix('export ').split('=',1)
+              if k in ('WC_URL','WOO_KEY','WOO_SECRET'):conf[k]=v.strip().strip("'\"")
+          origin=urlsplit(conf.get('WC_URL',''))
+          assert origin.scheme=='https' and origin.hostname in ('admin.pse.vn','admin-pse.webnvn.com') and origin.path in ('','/')
+          for slug in ('20261105-cbtt-dinh-chinh-thong-tin-da-cong-bo-trong-bctc-quy-3-2026','20261019-cbtt-bao-cao-tai-chinh-q3-2026'):
+            url=origin.geturl().rstrip('/')+'/wp-json/wp/v2/posts?'+urlencode({'slug':slug,'per_page':3,'_fields':'id,slug,link,title,content,acf,meta'})
+            request=urllib.request.Request(url,headers={'User-Agent':'PSE-Finance-Source-ReadOnly/1.0'})
+            with urllib.request.urlopen(request,timeout=30) as reply:
+              data=json.loads(reply.read(1500000))
+            print('PSE_Q3_WP_SOURCE slug='+slug+' result_count='+str(len(data)))
+            for row in data:
+              body=str((row.get('content') or {}).get('rendered',''))
+              pdf_links=re.findall(r'(?:https?://|/)[^\s\x22\x27<>]+\.pdf(?:\?[^\s\x22\x27<>]*)?',body,re.I)
+              allowed=[p for p in pdf_links if any(w in p for w in ('admin.pse.vn','admin-pse.webnvn.com','pse.vn','/wp-content/uploads/'))]
+              print('PSE_Q3_WP_SOURCE id='+str(row.get('id'))+' content_chars='+str(len(body))+
+                   ' pdf_links='+str(len(allowed))+
+                   ' acf_keys='+','.join(sorted(str(k)[:50] for k in (row.get('acf') or {}) if 'file' in str(k).lower() or 'pdf' in str(k).lower() or 'document' in str(k).lower()))+
+                   ' meta_keys='+','.join(sorted(str(k)[:50] for k in (row.get('meta') or {}) if 'file' in str(k).lower() or 'pdf' in str(k).lower() or 'document' in str(k).lower())))
+              for p in allowed[:5]:print('PSE_Q3_WP_LINK='+p[:210])
+          print('PSE_WP_PUBLIC_SOURCE_DIAGNOSTIC=PASS NO_WRITE=TRUE')
+          PY
