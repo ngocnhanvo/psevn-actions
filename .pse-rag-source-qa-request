@@ -1,1 +1,1 @@
-PSE RAG v7 scoped fiscal evidence: never merge separate vs consolidated, preserve correction precedence within scope. PHP master 00b829ebf6eb2c2ed294e84b5f525211c207daf5. Source-only; no deploy.
+PSE RAG v7 published document discovery/host canonicalization and unsafe path regression. PHP master 8222f08478541976655a6678533144f1536fb6c2. Source-only; no deploy.
