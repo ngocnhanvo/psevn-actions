@@ -1,1 +1,1 @@
-PSE RG2-019 v7 crash cursor bootstraps recovery despite active v7 pointer, resists concurrent sync/publish, verifies two-phase generation cutover. PHP ff03a981299bd8ccf9210b76b172988dbe9e64c3. NO DEPLOY.
+PSE RG2-043 admin finalized generation total, eligible, skipped, dedup versus partial/failed source audit status. PHP 27a70cefcd1086bdbc28aefed99af85824d5ee8d. SOURCE QA ONLY; NO DEPLOY.
