@@ -1,3 +1,3 @@
-PSE document index version 2 regression
-PHP source SHA: be8303ebd1a14ba2eba216b2a1aefbd888f9d927
-Backfill legacy PDF links after cross-domain migration, prevent repeated full builds
+PSE RAG fiscal evidence QA
+php_master=7feb311c9975ea6043166d53794bcab601e57668
+focus=legacy-public-pdf+2026-quarter-no-2011
