@@ -41,6 +41,9 @@ try {
   assert.equal(r?.status(),200,"Exact WordPress post must be readable in authenticated admin");
   const targetProof=await page.evaluate(()=>{
     const postId=Number(new URL(location.href).searchParams.get("post")||"0");
+    // Verify rendered WordPress editor identity independently from the URL.
+    const editorPostId=Number(document.querySelector('input#post_ID')?.value
+      || document.querySelector('input[name="post_ID"]')?.value||"0");
     const status=document.querySelector('input#post_status')?.value
       ||document.querySelector('input[name="post_status"]')?.value||"";
     const fields=[...document.querySelectorAll(
@@ -62,7 +65,7 @@ try {
         if(!pdfs.includes(u.pathname))pdfs.push(u.pathname);
       } catch {}
     }
-    return {id:postId,status:status||"UNKNOWN",languages:langs,
+    return {id:postId,editorPostId,status:status||"UNKNOWN",languages:langs,
       languageFieldCount:fields.length,pdfPaths:pdfs.slice(0,8),pdfCount:pdfs.length,
       editorSourceAvailable:editor.trim().length>0,
       targetPdfInSource:pageText.includes("pse-legacy-a76dc497f143887c")};
