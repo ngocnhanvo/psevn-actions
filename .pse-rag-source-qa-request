@@ -1,1 +1,1 @@
-PSE RAG v7 source-only QA stale OCR SHA queue cleanup when owner removes old PDF; PHP master 4da260d2e76c5d286eedfef3872fdce2f22fb5ac. NO DEPLOY.
+PSE RAG v7 RG2-019 shared documents.lock for sync/publish/rebuild; concurrency contention requeues all three Cron jobs; deterministic regression. PHP aee9db8d7ed6846004a11471c541ad566b74fc97. NO DEPLOY.
