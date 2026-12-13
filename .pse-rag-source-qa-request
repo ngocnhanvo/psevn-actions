@@ -1,1 +1,1 @@
-PSE RAG v7 RG2-017: invalid public TablePress shortcode must mark indexed source incomplete. PHP 4a1e8acaea4051d6e9ecda09eef9fd3a20dd9fa2. SOURCE QA ONLY NO DEPLOY.
+PSE RAG v7 RG2-017 reject malformed TablePress IDs with slash suffix and mark source incomplete. PHP 9852b37a05a03a4c7e247a45d05028d31a40c10b. SOURCE QA NO DEPLOY.
