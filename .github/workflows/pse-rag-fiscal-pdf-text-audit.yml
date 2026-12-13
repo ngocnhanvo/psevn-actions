@@ -38,6 +38,7 @@ jobs:
           assert f.scheme in ('ftp','ftps') and f.hostname and f.port in (None,21)
           base='/domains/'+wp.hostname+'/public_html/wp-content/uploads/'
           targets=[
+            ('q3-2025-original','2026/10/pse-legacy-a76dc497f143887c.pdf'),
             ('q3-2026-original','2026/10/pse-legacy-76977-01-285604171799.pdf'),
             ('q3-2026-correction','2026/11/20261104-CV-26-83-DNB-HDQT-Dinh_chinh_thong_tin_da_cong_bo_trong_BCTC_quy_3.2026.pdf')
           ]
@@ -58,7 +59,7 @@ jobs:
                 folded=unicodedata.normalize('NFKD',txt).casefold()
                 normalized=' '.join((''.join(c for c in folded if not unicodedata.combining(c))).replace('đ','d').split())
                 print(f'PSE_FISCAL_PDF label={label} bytes={len(raw)} pdftotext_rc={result.returncode} text_chars={len(txt)}')
-                for key,expression in [('profit','loi nhuan'),('before_tax','truoc thue'),('year','2026'),('nine_month','9 thang'),('accumulated','luy ke')]:
+                for key,expression in [('profit','loi nhuan'),('before_tax','truoc thue'),('year','2025' if label=='q3-2025-original' else '2026'),('nine_month','9 thang'),('accumulated','luy ke')]:
                     print(f'PSE_FISCAL_PDF_FIELD label={label} key={key} occurrences={normalized.count(expression)}')
                 for term in ('loi nhuan truoc thue','luy ke','2026'):
                     at=normalized.find(term)
