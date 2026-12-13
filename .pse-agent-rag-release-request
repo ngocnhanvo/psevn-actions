@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "59148975a0547cf2fe5b025f240976ebdbd7c09e",
+  "php_sha": "25ed859e59ca3a360eccd99e6cb95993ba8fae9b",
   "scope": "rag-only",
-  "objective": "Deploy admin RAG sync queue, last-run status and WP-Cron overdue warnings without changing retrieval or adding services.",
+  "objective": "Stage 1/2: private RAG telemetry helper only; preserve drift guard, source tests and rollback",
   "release_note": "Validate RAG regression, PHP lint and three-file FTPS hash readback. No Astro build."
 }
