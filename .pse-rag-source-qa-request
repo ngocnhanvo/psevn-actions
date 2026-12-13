@@ -1,1 +1,1 @@
-PSE RAG v7 RG2-019 first upgrade snapshot legacy v6, admin rollback hold, tested immutable search+finance generations. PHP c024872be25785bc1cb9c7f15c2addeeb8553133. SOURCE CI ONLY.
+PSE RAG v7 atomic generation, v6 legacy snapshot, previous checksum validation, malicious generation pointer fail-closed, retention pruning. PHP master 356edc9f2f90486fb781a1ffd066ba6003190098. NO DEPLOY.
