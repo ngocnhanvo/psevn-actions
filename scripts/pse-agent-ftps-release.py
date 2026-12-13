@@ -65,7 +65,7 @@ audited_live_blobs = {
     "wp-content/mu-plugins/esc-agent/src/Skills/PolicySkill.php":
         "2effe295a633c3b9825463ebf04d927c154442e6",
     "wp-content/mu-plugins/esc-agent/src/Skills/ContactSkill.php":
-        "f7ff91461e3c818b3289e7a830471a2d1a3ed344",
+        "3236e01e19e44584992990c0951ae948252391d8",
 }
 
 
@@ -116,6 +116,24 @@ def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
             canonical = raw.replace(b"\r\n", b"\n")
             return hashlib.sha1(b"blob " + str(len(canonical)).encode("ascii") + bytes([0]) + canonical).hexdigest()
         return blob_sha(live) == old_blob and blob_sha(candidate) == new_blob
+    # Exact one-time PSE contact phone/shortcode hotfix. The current production
+    # ContactSkill fingerprint was read in a no-write FTPS preflight. Permit only
+    # that exact live baseline -> exact QA-reviewed Git blob transition.
+    if args.contact_source_only and str(rel) == "wp-content/mu-plugins/esc-agent/src/Skills/ContactSkill.php":
+        def contact_blob(raw: bytes) -> str:
+            canonical = raw.replace(b"\r\n", b"\n")
+            return hashlib.sha1(
+                b"blob " + str(len(canonical)).encode("ascii") + bytes([0]) + canonical
+            ).hexdigest()
+        return (
+            contact_blob(live) == "3236e01e19e44584992990c0951ae948252391d8"
+            and contact_blob(candidate) == "dc2f2352fdecdaf293e1e6715f1374dba8868617"
+            and b"'name' => 'lien-he'" in candidate
+            and b"'post_type' => 'page'" in candidate
+            and b"get_post_meta(" not in candidate
+            and b"thong-tin-tieng-viet" not in candidate
+        )
+
     expected = audited_live_blobs.get(str(rel))
     if expected is None:
         return False
