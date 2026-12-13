@@ -95,7 +95,7 @@ jobs:
                 pos=joined.find(word,fromwhere)
                 if pos<0: break
                 context=joined[max(0,pos-110):pos+135]
-                context=re.sub(r'[^\\w\\s.,;:()/%+\\-|]',' ',context,flags=re.UNICODE)
+                context=re.sub(r'[\\r\\n\\t]',' ',context)
                 print('PSE_FINANCE_DIAG_CONTEXT word='+word.replace(' ','_')+' occurrence='+str(occurrence)+' ctx='+context)
                 fromwhere=pos+len(word)
             checkpost=pull(ftp,private+'/docs/82558.json')
