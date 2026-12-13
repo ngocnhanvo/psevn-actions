@@ -1,0 +1,5 @@
+project: pse.vn
+source_php_sha: 355219555456305175f1ad294e453a03b1d58a36
+release_run: 49081051950
+scope: read-only WordPress Admin RAG queue/health UI
+assertions: authenticated, queue, alert, last_run, refresh, no rebuild submission
