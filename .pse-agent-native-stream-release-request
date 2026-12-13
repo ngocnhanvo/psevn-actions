@@ -6,6 +6,6 @@
   "php_sha": "93aebdf6349cb11c9fa9f1d4fd0b95404f918eaa",
   "astro_sha": "19aa16faa6cf766afc244389cbe51864fbe08b82",
   "ci_run_id": 49088360202,
-  "mode": "preflight",
-  "objective": "Read-only PSE CompanySkill founded-year answer guard; publish only if existing six-file native-stream release scope is safe"
+  "mode": "deploy",
+  "objective": "Fix PSE company founded-year factual reply; validated six-file FTPS preflight #49088453810 (5 matched, 1 scoped file delta), CI #49088360202 PASS"
 }
