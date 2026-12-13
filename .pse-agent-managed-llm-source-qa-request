@@ -1,1 +1,1 @@
-Test PSE admin model management, encrypted vault, independent planner/synthesis ordering and legacy fallback. PHP HEAD 630312654ba2fccb11f89a9d9402943156fbe2e0. No model calls, no deploy.
+PSE Strict LLM source QA, PHP master b9e5bd73b4a159f1978ac60fb02a6bafea1751c3, 2026-12-13 17:37 Asia/Ho_Chi_Minh. No real model calls, no FTP, no Astro build. Verify 3 independent lanes, explicit-only legacy import, native stream request/response audit and no repeated exhausted queues.
