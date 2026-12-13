@@ -1,1 +1,1 @@
-PSE RG2-019 crash-consistent RAG cutover: first/second rename, pointer-after-cleanup resume, block racing sync/publish on promoting cursor and schedule replay. PHP 6f97f5d9218fe79ec1d8f71bab751d0eef3f7b7f. NO DEPLOY.
+PSE RG2-019 v7 crash cursor bootstraps recovery despite active v7 pointer, resists concurrent sync/publish, verifies two-phase generation cutover. PHP ff03a981299bd8ccf9210b76b172988dbe9e64c3. NO DEPLOY.
