@@ -2,7 +2,9 @@ name: PSE Agent contact single-file guarded FTPS and live QA (NO ASTRO BUILD)
 on:
   push:
     branches: [main]
-    paths: [.pse-agent-contact-source-release-request]
+    paths:
+      - .pse-agent-contact-source-release-request
+      - .pse-agent-contact-phone-release-request
 permissions:
   contents: read
 concurrency:
