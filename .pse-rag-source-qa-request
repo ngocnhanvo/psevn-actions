@@ -1,3 +1,3 @@
-PSE RAG cross-domain public PDF link regression
-PHP master source SHA: c305ac925eecb6e8d5755b734af49103f071ccc9
-Covers actual Astro domain pse.vn to WordPress Media origin; bounded PDF/Office parsing; auto-backfill
+PSE RAG latest document indexing regression
+PHP source: df8c8f11cbc5233f7af7dd8a320220006acfc089
+Real public pse.vn file urls; attached file priority; bounded PDF Office extraction; auto-backfill
