@@ -1,3 +1,3 @@
-PSE RAG public document extraction source QA
-PHP master: 43328fadb477968c60d7c8e125db123be17b8444
-PDF, DOCX, XLSX, PPTX, ODT, TXT, locale and media-security regression
+PSE RAG document rollout regression
+PHP source SHA: 4dd816d852ac2cff86161c328689ce5c6c2a7cb6
+One-time full document backfill; published PDF-only posts; Office ZIP fallback; linked file deletion; locale isolation
