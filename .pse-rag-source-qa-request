@@ -1,1 +1,1 @@
-PSE RAG v7 preserve duplicate TablePress headings and bound row/column conversion. PHP 371dab97eec7d879355f96784d04a1f6af61838c. SOURCE QA ONLY NO DEPLOY.
+PSE RAG v7 preserve duplicate TablePress headings and bounded conversion, corrected regression PHP namespace. PHP 035c9278b50dcd87dd9a087fbf0b1c34745367e2. SOURCE QA NO DEPLOY.
