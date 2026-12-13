@@ -1,1 +1,1 @@
-PSE RAG v7 cumulative archive budget regression, 2 x 5MiB Office entry fixture. PHP master 3a643ad1bc9e291bf6756919b64b84ee3e9cb961. Source CI only.
+PSE RAG v7 secure archive extraction: bounded ZIP expansion, no truncated content, independent high-entropy cumulative fixture. PHP master 5393c163143ed11a7e49a69c4a3a860164844506. NO DEPLOY.
