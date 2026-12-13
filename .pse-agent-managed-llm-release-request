@@ -2,7 +2,7 @@
   "site": "pse.vn",
   "repo": "ngocnhanvo/psevn-php",
   "branch": "master",
-  "sha": "b9e5bd73b4a159f1978ac60fb02a6bafea1751c3",
+  "sha": "ed399cd0cd43910eb073fd3c78a94e3341f6dcf2",
   "scope": "managed-llm-only",
-  "note": "2026-12-13 strictly managed-only three independent LLM queues, no implicit old key fallback, native SSE request logs. Read-only admin preflight must confirm live active queues before FTP writes; no Astro build."
+  "note": "2026-12-13 sticky quota failover: lazy attempt selection, durable WordPress option flags, skip cooled models on following turns, retry only after reset. PSE source CI #49108653742 PASS. Exact ten-file guarded FTPS, no Astro build, no API secret changes."
 }
