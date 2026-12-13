@@ -89,6 +89,15 @@ jobs:
             print('PSE_FINANCE_DIAG_JOIN cashflow='+str(bool(re.search(r'(?:^|\\s)1\\.\\s*Lợi\\s+nhuận\\s+trước\\s+thuế\\s*(?:1|I)\\s*(\\d{1,3}(?:\\.\\d{3}){3})',joined,re.I)))
                   +' income='+str(bool(re.search(r'Tổng\\s+lợi\\s+nhuận.{0,90}trước\\s+thuế.{0,200}21\\.439\\.803\\.865',joined,re.I)))
                   +' chars='+str(len(joined)))
+            for word in ('21.439.803.865','7.557.996.989','Lợi nhuận trước thuế','Tổng lợi nhuận'):
+              fromwhere=0
+              for occurrence in range(4):
+                pos=joined.find(word,fromwhere)
+                if pos<0: break
+                context=joined[max(0,pos-110):pos+135]
+                context=re.sub(r'[^\\w\\s.,;:()/%+\\-|]',' ',context,flags=re.UNICODE)
+                print('PSE_FINANCE_DIAG_CONTEXT word='+word.replace(' ','_')+' occurrence='+str(occurrence)+' ctx='+context)
+                fromwhere=pos+len(word)
             checkpost=pull(ftp,private+'/docs/82558.json')
             if checkpost:
               try: pd=json.loads(checkpost)
