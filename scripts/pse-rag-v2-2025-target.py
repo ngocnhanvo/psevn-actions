@@ -15,8 +15,12 @@ assert wp.scheme=="https" and wp.hostname in ("admin.pse.vn","admin-pse.webnvn.c
 origin=wp.scheme+"://"+wp.netloc
 slug="20251016-cbtt-bao-cao-tai-chinh-quy-3-2025-va-giai-trinh-chenh-lech-lnst-so-voi-cung-ky"
 path="/wp-json/wp/v2/posts?slug="+quote(slug)+"&_fields=id,title,content,slug,link"
-with urlopen(Request(origin+path,headers={"Accept":"application/json","User-Agent":"PSE-RAG-V2-Focused/1.0"}),timeout=30) as res:
-    posts=json.loads(res.read(200000))
+try:
+    with urlopen(Request(origin+path,headers={"Accept":"application/json","User-Agent":"PSE-RAG-V2-Focused/1.0"}),timeout=8) as res:
+        posts=json.loads(res.read(200000))
+except (OSError,TimeoutError) as exc:
+    posts=[]
+    print("RG2_TARGET_WP_PUBLIC_REST_UNAVAILABLE="+type(exc).__name__)
 print("RG2_TARGET_POSTS="+str(len(posts)))
 target="/wp-content/uploads/2026/10/pse-legacy-a76dc497f143887c.pdf"
 for p in posts:
