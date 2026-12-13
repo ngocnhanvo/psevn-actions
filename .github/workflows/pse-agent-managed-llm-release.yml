@@ -10,7 +10,27 @@ concurrency:
   group: pse-agent-wordpress-release
   cancel-in-progress: false
 jobs:
+  admin-config-preflight:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned browser driver
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Require active model queues before fail-closed release
+        run: node scripts/pse-agent-managed-llm-admin-preflight.mjs pre
   release:
+    needs: admin-config-preflight
     if: github.repository == 'ngocnhanvo/psevn-actions'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -73,7 +93,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/pse-agent-ftps-release.py --managed-llm-only --check-only
-      - name: Publish exact seven files, verify hashes and retain rollback
+      - name: Publish exact eight files, verify hashes and retain rollback
         shell: bash
         env:
           ENV_FILE: ${{ secrets.ENV_FILE }}
@@ -104,3 +124,23 @@ jobs:
           assert status in (401,403), 'Public history authentication weakened'
           print('PSE_LLM_HISTORY_AUTH=PASS')
           PY
+  admin-config-postcheck:
+    needs: release
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned browser driver
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Verify three independent lanes and active managed-only runtime UI
+        run: node scripts/pse-agent-managed-llm-admin-preflight.mjs post
