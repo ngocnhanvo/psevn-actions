@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "b8a74135f4d063d92f926a8448e3a0f0e4206f25",
+  "php_sha": "e66a30e3777891230c7ab800e6b1ecd149c4f760",
   "scope": "rag-only",
-  "objective": "Read corrected Q3 2026 financial numbers from code-50 columns and corroborate exact 9M figure against cash flow despite OCR dropped letters; source-only answer if selected planner LLMs fail",
-  "release_note": "CI #49131240775 SUCCESS including damaged OCR and mismatch negative tests; guarded RAG-only 4 PHP files, no Astro build"
+  "objective": "When synthesis queue exhausts, answer Q3/9M pre-tax question only from corroborated corrected PDF OCR, no unconfigured LLM fallback",
+  "release_note": "CI #49132097592 SUCCESS; regression diagnostics confirm plan_validated then synthesis_failed, index #49129525167 PASS; 4-file FTPS only NO ASTRO BUILD"
 }
