@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "25ed859e59ca3a360eccd99e6cb95993ba8fae9b",
+  "php_sha": "355219555456305175f1ad294e453a03b1d58a36",
   "scope": "rag-only",
-  "objective": "Stage 1/2: private RAG telemetry helper only; preserve drift guard, source tests and rollback",
-  "release_note": "Validate RAG regression, PHP lint and three-file FTPS hash readback. No Astro build."
+  "objective": "Stage 2/2: finish RAG queue and WP-Cron health admin UI after audited stage 1 release.",
+  "release_note": "PHP lint, private status regression, FTPS hash readback; keep drift guard and no Astro build."
 }
