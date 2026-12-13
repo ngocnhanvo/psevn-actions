@@ -218,6 +218,7 @@ elif args.rag_only:
         Path("wp-content/mu-plugins/esc-agent/src/Core/Agent.php"),
         Path("wp-content/mu-plugins/pse-agent-rag.php"),
         Path("wp-content/mu-plugins/pse-agent-rag-documents.php"),
+        Path("wp-content/mu-plugins/pse-agent-rag-finance.php"),
     ]
 elif args.managed_llm_only:
     # New MU plugins are installed before the LlmProviderConfig bridge.
@@ -276,6 +277,7 @@ new_rag_files = {
     Path("wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php"),
     Path("wp-content/mu-plugins/pse-agent-rag.php"),
     Path("wp-content/mu-plugins/pse-agent-rag-documents.php"),
+    Path("wp-content/mu-plugins/pse-agent-rag-finance.php"),
 } if args.rag_only else (
     {
         Path("wp-content/mu-plugins/esc-agent/src/Core/ProviderSseDecoder.php"),
