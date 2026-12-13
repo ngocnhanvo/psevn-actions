@@ -435,6 +435,12 @@ try:
             remote_lines = remote.replace(b"\r\n", b"\n").splitlines()
             source_lines = ours.replace(b"\r\n", b"\n").splitlines()
             ratio = difflib.SequenceMatcher(None, remote_lines, source_lines, autojunk=False).ratio()
+            if not args.deploy and args.rag_only and str(rel) == "wp-content/mu-plugins/esc-agent/src/Data/TablePressData.php":
+                canonical = remote.replace(b"\r\n", b"\n")
+                reviewed_blob = hashlib.sha1(
+                    b"blob " + str(len(canonical)).encode("ascii") + bytes([0]) + canonical
+                ).hexdigest()
+                print("PSE_RAG_TABLEPRESS_LIVE_BLOB_SHA1=" + reviewed_blob)
             print("PSE_AGENT_FTPS_DIFF file=" + str(rel)
                   + " remote_lines=" + str(len(remote_lines))
                   + " reviewed_lines=" + str(len(source_lines))
