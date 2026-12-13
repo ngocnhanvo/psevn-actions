@@ -30,6 +30,9 @@ jobs:
           php -l php/wp-content/mu-plugins/pse-ai-llm-manager.php
           php -l php/wp-content/mu-plugins/esc-agent/src/Core/LlmProviderConfig.php
           php -l php/wp-content/mu-plugins/esc-agent/src/Core/TelemetryPlanner.php
+          php -l php/wp-content/mu-plugins/esc-agent/src/Core/LlmHealthStore.php
+          php -l php/wp-content/mu-plugins/esc-agent/src/Core/LlmRouter.php
+          php -l php/wp-content/mu-plugins/esc-agent/tests/pse-llm-sticky-failover.php
           php -l php/wp-content/mu-plugins/esc-agent/tests/pse-managed-llm.php
           php php/wp-content/mu-plugins/esc-agent/tests/pse-managed-llm.php
           php php/wp-content/mu-plugins/esc-agent/tests/pse-managed-llm-legacy-constants.php
@@ -43,6 +46,7 @@ jobs:
           php php/wp-content/mu-plugins/esc-agent/tests/llm-provider-config.php
           php php/wp-content/mu-plugins/esc-agent/tests/llm-cloudflare-priority.php
           php php/wp-content/mu-plugins/esc-agent/tests/llm-health-router.php
+          php php/wp-content/mu-plugins/esc-agent/tests/pse-llm-sticky-failover.php
           php php/wp-content/mu-plugins/esc-agent/tests/pse-planner-stream-integration.php
           php php/wp-content/mu-plugins/esc-agent/tests/pse-agent-llm-regression-diagnostics.php
-          echo 'PSE_MANAGED_LLM_STRICT_PHASES=PASS; SSE_LOG=PASS; NO_LEGACY_FALLBACK=PASS; NO_NETWORK_LLM=PASS; NO_DEPLOY=PASS'
+          echo 'PSE_MANAGED_LLM_STICKY_FALLBACK=PASS; STRICT_PHASES=PASS; SSE_LOG=PASS; NO_LEGACY_FALLBACK=PASS; NO_NETWORK_LLM=PASS; NO_DEPLOY=PASS'
