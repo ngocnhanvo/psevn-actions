@@ -1,1 +1,1 @@
-PSE RAG v7 source regression validate corrected PHP binary signature literals and fake-extension media. PHP master 97d72aa3d15668dbae791fb2b3f1c3d04c21cdc6. NO DEPLOY.
+PSE RAG v7 source regression: signature validation, real NUL binary-spoof fixture, valid Office and PDF retained. PHP master b6edc88dde70ffd0bff36b6bdb8ce939dfe8ac07. NO DEPLOY.
