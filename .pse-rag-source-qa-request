@@ -1,1 +1,1 @@
-PSE RG2-025 exact integer-safe million/thousand decimal scaling fix, 21.5 million and signed/zero cases and dual-statement source fact. PHP master 9acd0e3f4fbee256e31aae5aad3a43d49d59ce18. SOURCE ONLY, NO DEPLOY.
+PSE RG2-025 parser fixes greedy unit detection that misread 'Đơn vị tính: nghìn đồng' as plain VND; exact signed and integer scaling with source income/cashflow crosscheck. PHP da94f8686799be8eb619738abeafbca6c594fd0a. SOURCE ONLY NO DEPLOY.
