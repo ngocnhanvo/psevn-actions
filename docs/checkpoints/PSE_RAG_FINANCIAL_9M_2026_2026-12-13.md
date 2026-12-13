@@ -1,24 +1,36 @@
-# PSE Agent — financial 9M 2026 source correctness (2026-12-13)
-## User incident
-Customer asked `Lợi nhuận trước thuế lũy kế 9 tháng đầu năm 2026` and Agent incorrectly summarized PSE 2011 six-month conference article. The official published Q3 2026 statement exists in PSE shareholder / financial documents, with a November 2026 correction.
+# PSE — Financial RAG incident Q3/9M 2026 — DONE (2026-12-13)
 
-## Root causes
-1. KnowledgeSearch / local BM25 had no hard fiscal-year+quarter evidence gate. Older articles could be considered useful Skill evidence and bypass local RAG.
-2. WordPress RAG Documents only indexed attachments registered in the WP Media Library; imported Joomla static PDFs physically under uploads but without attachment rows were skipped.
+## Acceptance result
+The exact user question `giúp tôi thông tin về Lợi nhuận trước thuế Lũy kế của 9 tháng đầu năm 2026` now returns **21.439.803.865 đồng** and a **corrected official Q3 2026 PDF source** on production PSE Agent, even when the configured synthesis LLM queue is exhausted. The answer no longer cites the irrelevant 2011 six-month conference article. This was tested against both REST JSON and streamed SSE Chatbox routes with cleaned-up synthetic sessions.
 
-## Changes in PSE PHP master
-Current PHP SHA: `b070ad14d8a9ccdfb5ddbe25c3d205bc2c8eecf8`.
-- `pse-agent-rag-documents.php`: trusted-host and strict local-path verified PDF/doc link ingestion without WP attachment IDs.
-- `pse-agent-rag.php`: financialPeriod + matchesFinancialPeriod match single explicit year and quarter (9 months=>Q3), filter both knowledge Skills and published BM25 results; document_index_version=3 ensures one-time backfill.
-- `esc-agent/tests/pse-rag-regression.php`: fixtures verify exact-period retrieval, drop 2011 article, fallback to PDF, unpublish behavior, auto-backfill.
+Official metric context: PSE consolidated Q3/2026 statement, line 50 in the income statement; 9-month amount `21.439.803.865`, Q3 amount `7.557.996.989`, confirmed against 9-month cash-flow pre-tax profit. Both are VND. The corrected published source can be found through PSE's Q3 report correction dated 2026-11-05, with PDF `/wp-content/uploads/2026/11/20261104-CV-26-83-DNB-HDQT-Dinh_chinh_thong_tin_da_cong_bo_trong_BCTC_quy_3.2026.pdf`.
 
-## Evidence
-- Source CI `https://github.com/ngocnhanvo/psevn-actions/actions/runs/49126170717` SUCCESS (PHP, Astro locale).
-- RAG-only 4-file guarded FTPS release `https://github.com/ngocnhanvo/psevn-actions/actions/runs/49126231133` SUCCESS. No Astro build. Post-release history protection PASS.
-- Production read-only index QA `https://github.com/ngocnhanvo/psevn-actions/actions/runs/49126421870` STARTED; must check final result and logs. QA requires version 3 and at least one indexed Q3 2026 PDF chunk, not just other old PDFs.
-- Third-party CafeF reported PSE profit before tax Q1 2026=5,399,891 thousand VND, Q2=8,481,915 thousand VND, Q3=7,557,997 thousand VND; total 9M=21,439,803 thousand VND. This is cross-checked math but NOT verified from corrected original BCTC. Do not publish unqualified as PSE official figure.
+## Changes in source
+Repository: `ngocnhanvo/psevn-php`, branch `master`, verified final SHA `e66a30e3777891230c7ab800e6b1ecd149c4f760`.
 
-## Next actions
-1. Check index QA run #49126421870. If fail inspect job logs. If missing Q3 PDF, investigate actual WP versus Astro uploads / OCR and repair properly. Do not claim full completion if missing.
-2. Test exact user question on live chatbox after updated document index, only if feasible without exposing secrets/quota or damaging production data. Expected: exact Q3/9M 2026 source or transparent abstention, never 2011.
-3. Update `chatgpt/latest-response.md` with final outcome; record final project code/source/status contract.
+- `wp-content/mu-plugins/pse-agent-rag.php`: enforce specific fiscal year/quarter; prioritize matching numeric financial PDF evidence over article titles; guard against misleading old-period search; private verified OCR source and exact YTD cross-check; source-only fallback when a configured model stage is truly exhausted; version 6 auto backfill.
+- `wp-content/mu-plugins/pse-agent-rag-documents.php`: index explicit public linked PDFs even with orphan Media Library entries; only physically verified local uploads; trusted hosts and canonical file paths, size limits, no duplicates, no private paths; accept SHA256-validated private OCR text sidecars.
+- `wp-content/mu-plugins/esc-agent/src/Core/Agent.php`: use matching published factual evidence after either `planner_failed` or `synthesis_failed` (the observed live case), without requesting additional, unconfigured model providers. Maintain safe abstention otherwise.
+- `wp-content/mu-plugins/esc-agent/tests/pse-rag-regression.php`: cross-year, 2011 decoy, migrated PDF, broken attachment metadata, OCR mismatch, OCR corrupted text, contradictory financial columns, unpublish and index-version regression.
+
+## Production evidence
+| Verification | Evidence | Outcome |
+| --- | --- | --- |
+| Original PDF and corrected PDF present on private hosting FTPS | #49127286538 | PASS |
+| Independent OCR of corrected report financial lines | #49127692351 | PASS |
+| SHA256-bound private corrected PDF OCR transcript installed | #49127954219 | PASS |
+| RAG v6 reindex and exact financial PDF fields visible | #49129525167 | PASS |
+| Final PHP regression CI + Astro locale tests | #49132097592 | PASS |
+| Latest guarded FTPS four-file WordPress release | #49132166992 | SUCCESS |
+| Live exact question, WordPress REST + SSE, both history cleanup | #49132495122 | **PASS** |
+
+GitHub Action runs at `https://github.com/ngocnhanvo/psevn-actions/actions/runs/<RUN_ID>`.
+
+## Correctness and scope
+- No additional heavy service or OCR installation on WordPress hosting. Temporary OCR tools run only in GitHub Actions.
+- No site articles were edited; no Astro build, no manual WordPress upload change.
+- Public fact is only returned when two independent rows of the same corrected source corroborate current cumulative nine-month value. Other periods or contradictory/absent data intentionally return a safe, non-fabricated result.
+- The configured three-model priority/fallback remains untouched. The exact fact fallback is only used after all **configured synthesis** models cannot produce an answer; this does not imply the LLM quota problem itself is solved.
+- No outstanding implementation/verification steps for this incident.
+
+**Final state: DONE.**
