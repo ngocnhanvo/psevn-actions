@@ -107,6 +107,17 @@ try:
             print("PSE_HOST_FTPS_RAG_BUILD_INDEXED=" + str(state.get("indexed", 0)))
         except (ftplib.error_perm, ValueError, UnicodeDecodeError, OSError):
             print("PSE_HOST_FTPS_RAG_BUILD=NOT_ACTIVE")
+    # Confirm only the existence/count of immutable private OCR transcripts.
+    # Never print private filenames or data. This is an FTPS read-only audit.
+    try:
+        ftp.cwd(indexroot + "/ocr")
+        import re
+        names = ftp.nlst()
+        verified = sum(1 for item in names
+                       if re.fullmatch(r"[0-9a-f]{64}\\.txt", item.rsplit("/", 1)[-1]))
+        print("PSE_RAG_PRIVATE_VERIFIED_OCR_FILES=" + str(verified))
+    except ftplib.all_errors:
+        print("PSE_RAG_PRIVATE_VERIFIED_OCR_FILES=UNAVAILABLE")
     print("PSE_HOST_FTPS_CPU_RAM_DISK_QUOTA=NOT_OBSERVABLE_OVER_FTPS")
     print("PSE_HOST_FTPS_AUDIT=PASS READ_ONLY=true")
 finally:
