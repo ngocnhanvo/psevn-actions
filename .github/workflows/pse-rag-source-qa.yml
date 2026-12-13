@@ -57,6 +57,7 @@ jobs:
           for relative,expected_sha in [
               ('wp-content/mu-plugins/pse-agent-rag.php','9f942a86b4a3047ffbc0a1620fa290097951a744'),
               ('wp-content/mu-plugins/pse-agent-rag-documents.php','e92b99761e62799be16b92dd9b3fc0b6b9289247'),
+              ('wp-content/mu-plugins/esc-agent/src/Data/TablePressData.php','94c58b931be73018073d8fb4256726fa5bc6c2d0'),
           ]:
               blob=Path('php')/relative
               content=blob.read_bytes().replace(b'\r\n',b'\n')
@@ -64,6 +65,7 @@ jobs:
               assert digest==expected_sha and expected_sha in script, relative
           assert '73af662ddcf19d05e4753d41d865630fc5bec518' in script
           assert 'c8a5df1da151127ea10fa29b1bcba6e7776d77ca' in script
+          assert '5ec45eddbc4092fdc3e9ebf6de0b7bd334feed36' in script
           assert 'needs: verify-p03' in release
           assert "node scripts/pse-rag-v2-admin-source-readonly.mjs" in release
           assert "php -l source-php/wp-content/mu-plugins/esc-agent/src/Data/TablePressData.php" in release
