@@ -96,6 +96,21 @@ def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
             and b"public function nextCandidate(" in candidate
             and b"private function admitCandidate(" in candidate
         )
+    # PSE TablePress RAG: the small shared reader expands from 89 to 104 lines.
+    # FTPS read-only #49177994268 audited the exact old blob. Only this
+    # exact baseline -> source-tested candidate may cross the 85% drift cap.
+    if args.rag_only and str(rel) == "wp-content/mu-plugins/esc-agent/src/Data/TablePressData.php":
+        def table_blob(raw: bytes) -> str:
+            canonical = raw.replace(b"\r\n", b"\n")
+            return hashlib.sha1(
+                b"blob " + str(len(canonical)).encode("ascii") + bytes([0]) + canonical
+            ).hexdigest()
+        return (
+            table_blob(live) == "5ec45eddbc4092fdc3e9ebf6de0b7bd334feed36"
+            and table_blob(candidate) == "94c58b931be73018073d8fb4256726fa5bc6c2d0"
+            and b"public static function getRows(" in candidate
+            and b"private static function rowsFromData(" in candidate
+        )
     # Exact baseline 73af662d independently read from production FTPS
     # (NO DEPLOY preflight #49177622858), candidate 9f942a86 from PHP master
     # with source-only CI #49177706565. No wildcard or general drift override.
