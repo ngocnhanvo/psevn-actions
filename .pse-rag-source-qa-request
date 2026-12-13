@@ -1,1 +1,1 @@
-PSE RAG v7 published document discovery/host canonicalization and unsafe path regression. PHP master 8222f08478541976655a6678533144f1536fb6c2. Source-only; no deploy.
+PSE RAG v7 secure document discovery: reject external same-path media aliases before attachment lookup. PHP master a3136459b489de576e60329429bb94daad59fce6. Regression after #49144397377; no deploy.
