@@ -241,6 +241,7 @@ elif args.rag_only:
     files = [
         Path("wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php"),
         Path("wp-content/mu-plugins/esc-agent/src/Core/Agent.php"),
+        Path("wp-content/mu-plugins/esc-agent/src/Data/TablePressData.php"),
         Path("wp-content/mu-plugins/pse-agent-rag.php"),
         Path("wp-content/mu-plugins/pse-agent-rag-documents.php"),
         Path("wp-content/mu-plugins/pse-agent-rag-finance.php"),
