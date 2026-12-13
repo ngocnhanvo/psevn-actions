@@ -19,6 +19,8 @@ jobs:
           $targets = @(
             @{ Label = 'wordpress'; Url = 'https://admin.pse.vn/wp-json/' },
             @{ Label = 'wordpress_login'; Url = 'https://admin.pse.vn/wp-login.php' },
+            @{ Label = 'wordpress_legacy_origin'; Url = 'https://admin-pse.webnvn.com/wp-json/' },
+            @{ Label = 'wordpress_legacy_login'; Url = 'https://admin-pse.webnvn.com/wp-login.php' },
             @{ Label = 'astro'; Url = 'https://pse.vn/' },
             @{ Label = 'public_history'; Url = 'https://pse.vn/api/agent/history' }
           )
