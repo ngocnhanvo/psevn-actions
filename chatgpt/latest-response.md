@@ -1,34 +1,34 @@
-# PSE — Xác minh lại chức năng quản lý LLM production (2026-12-13, Asia/Ho_Chi_Minh)
+# PSE RAG — Monitoring đồng bộ WordPress (13/12/2026, 14:21 Asia/Ho_Chi_Minh)
 
 Project: pse.vn
-Repo PHP: ngocnhanvo/psevn-php@master 0bcf0ee750eb4f95c9139d07ccccf8ee5b7cc074
-Repo Astro: ngocnhanvo/psevn-astro@master 19aa16faa6cf766afc244389cbe51864fbe08b82
-Repo Actions: ngocnhanvo/psevn-actions@main
+Source: ngocnhanvo/psevn-php@master `355219555456305175f1ad294e453a03b1d58a36`
+Actions: ngocnhanvo/psevn-actions@main
+Production: https://admin.pse.vn/wp-admin/tools.php?page=pse-rag
 
-## Phản hồi gửi người dùng
+## Phản hồi dự định gửi người dùng
 
-**Đã kiểm tra lại bằng GitHub repo và log chạy thật; chức năng quản lý LLM PSE đã hoàn thành và không cần sửa/deploy lại.**
+Đã cải thiện và phát hành giao diện theo dõi chỉ mục RAG PSE. WordPress Admin → Công cụ → PSE RAG hiện có:
+- Số lượng và danh sách tối đa 12 tác vụ chờ, bao gồm ID và tiêu đề bài viết, ngày giờ dự kiến chạy.
+- Trạng thái lần xử lý gần nhất, lỗi chưa phục hồi và cảnh báo WP-Cron quá hạn 5 phút / full rebuild quá 15 phút.
+- Tiến độ xây dựng toàn bộ, nút làm mới trạng thái; giữ nút xây dựng lại cho trường hợp cần thiết.
+- Log trạng thái tại thư mục riêng ngoài webroot; không thêm API embedding, LLM, dịch vụ hoặc tác động đường tìm kiếm mỗi lượt chat.
 
-| Kiểm chứng | Bằng chứng |
-|---|---|
-| PHP source master | 0bcf0ee — đúng SHA đã phát hành, chưa có commit mới |
-| CI bảo mật và hồi quy | #49031069932 SUCCESS |
-| FTPS production | #49031117013 SUCCESS; 7/7 file khớp hash sau triển khai |
-| Chuyển cấu hình cũ | #49031474209 SUCCESS; 5 profile, 5 Tiếp nhận, 5 Phản hồi, encryption |
-| Đọc lại Admin production | #49031599378 SUCCESS; HTTP 200, 2 lanes, active=true, profiles=5, không hiển thị API key |
+**Bằng chứng hoàn tất:**
+- PHP source HEAD: `355219555456305175f1ad294e453a03b1d58a36`.
+- CI + FTPS staging release #49080901870 SUCCESS.
+- CI + FTPS final release #49081051950 SUCCESS; 1 file thay, 2 file trùng hash, rollback private giữ; nguồn RAG và PHP syntax test PASS; Agent history unauth trả 401; không build Astro.
+- Production UI Playwright #49081260927 SUCCESS: quản trị WordPress HTTP 200, pending=0, warning=false, đúng trường theo dõi và nút làm mới, CMS_WRITE=0, MODEL_CALLS=0.
+- Hệ thống mới bắt đầu ghi lịch sử từ lần đồng bộ sau khi nâng cấp; không truy hồi nhật ký đã qua.
 
-Mã nguồn đã kiểm tra: `pse-ai-key-vault.php`, `pse-ai-llm-manager.php`, `LlmProviderConfig.php`; có kiểm tra quyền `manage_options`, nonce; Sodium vault ngoài public_html; cơ chế tắt cấu hình mới về wp-config.php.
-
-Giao diện: https://admin.pse.vn/wp-admin/tools.php?page=pse-agent-llm
-
-Không chạy lại CI/FTPS đã PASS và không phát sinh cuộc gọi thử tới nhà cung cấp AI. Hạn mức/quota của provider, cùng kiểm thử hội thoại RAG nhiều lượt trước đây, là vấn đề riêng; quản lý LLM không tự xử lý các vấn đề này.
-
-Link bằng chứng:
-- https://github.com/ngocnhanvo/psevn-actions/actions/runs/49031069932
-- https://github.com/ngocnhanvo/psevn-actions/actions/runs/49031117013
-- https://github.com/ngocnhanvo/psevn-actions/actions/runs/49031474209
-- https://github.com/ngocnhanvo/psevn-actions/actions/runs/49031599378
+Link:
+- https://github.com/ngocnhanvo/psevn-php/commit/355219555456305175f1ad294e453a03b1d58a36
+- https://github.com/ngocnhanvo/psevn-actions/actions/runs/49080901870
+- https://github.com/ngocnhanvo/psevn-actions/actions/runs/49081051950
+- https://github.com/ngocnhanvo/psevn-actions/actions/runs/49081260927
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
 Trạng thái: DONE — hoàn tất
+
+## Checkpoint kỹ thuật
+Initial direct release #49080746214 BLOCKED: drift similarity 0.824, guarded release rejected before writes (rollback PASS). Solved via two guarded deployments without reducing threshold: stage 1 25ed859, stage 2 3552195 (similarity 0.870). First live admin QA #49081157203 failed because QA read input submit value through innerText; corrected test then #49081260927 PASS. No outstanding items.
