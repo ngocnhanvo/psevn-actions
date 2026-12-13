@@ -3,3 +3,4 @@ php_sha: 9873ce58581aae6210e6a9d52c9bf4012b2dca82
 source_qa_run: 49086195488
 scope: ContactSkill.php only
 assertions: official phone 84-028 35 111 999; no [table] shortcode leakage; warehouse phone targeting; no Astro build.
+retry: 2
