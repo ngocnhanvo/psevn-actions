@@ -38,6 +38,7 @@ jobs:
           assert f.scheme in ('ftp','ftps') and f.hostname and f.port in (None,21)
           base='/domains/'+wp.hostname+'/public_html/wp-content/uploads/'
           targets=[
+           ('q3-2025','2026/10/pse-legacy-a76dc497f143887c.pdf'),
            ('corrected','2026/11/20261104-CV-26-83-DNB-HDQT-Dinh_chinh_thong_tin_da_cong_bo_trong_BCTC_quy_3.2026.pdf'),
            ('original','2026/10/pse-legacy-76977-01-285604171799.pdf'),
           ]
