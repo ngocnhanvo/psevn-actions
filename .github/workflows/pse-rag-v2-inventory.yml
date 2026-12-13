@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - .github/workflows/pse-rag-v2-inventory.yml
+      - scripts/pse-rag-v2-inventory.py
   workflow_dispatch:
 permissions:
   contents: read
