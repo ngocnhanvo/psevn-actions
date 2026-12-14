@@ -18,12 +18,16 @@ import ssl
 from pathlib import Path
 from urllib.parse import urlsplit
 
-EXPECTED_PHP_BLOB="16d9cd85810676afb4c57138ab0866ec5684c446"
-EXPECTED_PHP_SOURCE="b3f131a1c598fdf1eb736aac7d48c06357989e51"
+EXPECTED_PHP_BLOB="6a07380b3d291f61c5f7a1eb6caf634d81609311"
+EXPECTED_PHP_SOURCE="962c7e009b40a141a8cc2df656849b89640c8897"
 MIN_BYTES=16777216
 MAX_BYTES=67108864
-MAX_TOTAL_BYTES=512*1024*1024
-MAX_FILES=16
+MAX_TOTAL_BYTES=64*1024*1024
+MAX_FILES=1
+# Exact independently observed published owner IDs from source/index audit
+# #49295055268. A new owner needs new independent source approval.
+ALLOW_OVERSIZED_OWNER_IDS={77372,77825,78107,78846,79292,79378,82291,
+                           82425,82428,82529,82560,82562,82564}
 MIN_ROOT="/wp-content/uploads/"
 request=json.loads(Path(".pse-rag-large-pdf-seed-request").read_text())
 assert request=={
@@ -31,6 +35,7 @@ assert request=={
   "php_sha":EXPECTED_PHP_SOURCE,
   "scope":"sha_verified_oversized_pdf_only",
   "max_files":MAX_FILES,
+  "audited_owner_ids":sorted(ALLOW_OVERSIZED_OWNER_IDS),
 }, "Unapproved or stale write request"
 inventory=json.loads(Path("pse-rag-auth-source-inventory.json").read_text())
 assert inventory.get("source")=="wordpress-authenticated" and inventory.get("complete") is True
@@ -104,29 +109,48 @@ try:
     assert int(ready.get("document_index_version",0))==7
     generation=ready.get("generation","")
     assert re.fullmatch(r"[0-9]{14}-[a-f0-9]{12}",generation)
-    compressed=read(private+"/generations/"+generation+"/search-vi.json.gz",16000000)
-    with gzip.GzipFile(fileobj=io.BytesIO(compressed)) as zipped:
-        index_bytes=zipped.read(90000000)
-        assert len(index_bytes)<90000000,"Private index unexpectedly large"
-        assert not zipped.read(1),"Private index outside decompression budget"
-    index=json.loads(index_bytes)
-    assert index.get("locale")=="vi" and isinstance(index.get("chunks"),dict)
-    indexed={str(x.get("url","")) for x in index["chunks"].values()
-             if isinstance(x,dict) and x.get("type")=="document"}
-    assert len(indexed)>=80,"Published index missing too many documents"
+    # Deliberately avoid downloading/decompressing the growing multi-MB
+    # source index on FTPS. That work exhausted the previous 30-minute run
+    # before seeding any manifest. The exact audited 13 published owner IDs
+    # are the fail-closed scope; WordPress body-link and original PDF SHA are
+    # checked again below for each candidate.
+    print("RG2_LARGE_SEED_OWNER_SCOPE=SOURCE_AUDITED owner_count="+str(len(ALLOW_OVERSIZED_OWNER_IDS))+
+          " index_full_transfer=0")
+    # The queue is private and capped. Already SHA-validated owner+URL
+    # manifests may have been written before a cancellation; avoid streaming
+    # the same original again. Workers independently recheck binary SHA.
+    queued={}
+    for q in ftp.nlst(queue):
+        name=str(q).rsplit("/",1)[-1]
+        matched=re.fullmatch(r"([a-f0-9]{64})-([1-9][0-9]*)\\.json",name)
+        if not matched:
+            continue
+        owner=int(matched.group(2))
+        if owner not in ALLOW_OVERSIZED_OWNER_IDS:
+            continue
+        payload=existing(queue+"/"+name)
+        if payload is None: continue  # WordPress-Cron may acknowledge during scan.
+        obj=json.loads(payload)
+        if not isinstance(obj,dict) or (obj.get("sha256")!=matched.group(1)
+            or obj.get("source_post_id")!=owner or obj.get("locale")!="vi"
+            or not valid_url(obj.get("public_url"))
+            or not isinstance(obj.get("bytes"),int)):
+            raise RuntimeError("Conflicting private oversized OCR manifest")
+        queued[(owner,obj["public_url"])]=obj
+    print("RG2_LARGE_SEED_PREEXISTING_SHA_MANIFESTS="+str(len(queued)))
 
     candidates=set()
     unsupported=0
     for kind in ("post","page","product"):
         for owner in ids[kind]:
-            if str(sources[owner].get("lang"))!="vi":
+            if owner not in ALLOW_OVERSIZED_OWNER_IDS or str(sources[owner].get("lang"))!="vi":
                 continue
             detail=details[kind][str(owner)]
             links=detail.get("linked_document_urls") or []
             provenance=detail.get("linked_document_sources") or {}
             assert isinstance(links,list) and isinstance(provenance,dict)
             for path in links:
-                if not isinstance(path,str) or path in indexed or not path.lower().endswith(".pdf"):
+                if not isinstance(path,str) or not path.lower().endswith(".pdf"):
                     continue
                 if "content" not in (provenance.get(path) or []):
                     continue
@@ -134,7 +158,7 @@ try:
                     unsupported+=1
                     continue
                 candidates.add((owner,path))
-    assert len(candidates)<=411
+    assert 0 < len(candidates)<=16
     print("RG2_LARGE_SEED_PUBLISHED_URL_CANDIDATES="+str(len(candidates))+
           " unsupported_link_spellings="+str(unsupported))
     written=0
@@ -157,6 +181,12 @@ try:
             continue
         if length>MAX_BYTES:
             over_limit+=1
+            continue
+        previous=queued.get((owner,path))
+        if previous is not None and previous.get("bytes")==length:
+            # Previous immutable private seed already read back, and the
+            # offline worker must refuse any modified PDF byte SHA.
+            matched+=1
             continue
         if written>=MAX_FILES or inspected_bytes+length>MAX_TOTAL_BYTES:
             print("RG2_LARGE_SEED_BUDGET_LIMIT=HIT eligible_remaining=1")
