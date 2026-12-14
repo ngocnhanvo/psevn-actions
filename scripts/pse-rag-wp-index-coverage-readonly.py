@@ -124,6 +124,8 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
     authoritative=data.get("authoritative_db") or []
     assert len(authoritative)==sum(map(len,ids.values())),"Private WordPress source inventory absent"
     source={int(r["id"]):r for r in authoritative}
+    kind_of={pid:kind for kind in ("post","page","product") for pid in ids[kind]}
+    assert len(kind_of)==len(source),"Authoritative owner type map collision"
     assert len(source)==len(authoritative),"Duplicated database source ID"
     assert set(source)==set().union(*ids.values()),"Database identities differ from REST"
     status_counts=collections.Counter()
@@ -366,6 +368,8 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
     gap_reasons=collections.Counter()
     gap_unknown_owners=set()
     gap_types=collections.Counter()
+    gap_provenance=collections.Counter()
+    unresolved_provenance=collections.Counter()
     owners_with_numeric_media=set()
     for owner,url in sorted(missing_without_ocr):
         # PSE converts public href paths using PHP rawurldecode() before
@@ -381,6 +385,13 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
         extension=canonical.rsplit(".",1)[-1].lower() if "." in canonical else "none"
         if not re.fullmatch(r"[a-z0-9]{1,8}",extension): extension="invalid"
         gap_types[extension]+=1
+        locations=data["details"][kind_of[owner]][str(owner)].get(
+            "linked_document_sources",{}).get(url,[])
+        assert isinstance(locations,list) and locations and all(
+            item in ("content","excerpt","acf") for item in locations
+        ),"Missing bounded link provenance for a verified owner URL"
+        field_group="+".join(sorted(set(locations)))
+        gap_provenance[field_group]+=1
         if len(exact)==1:
             gap_reasons["exact:"+exact[0]]+=1
         else:
@@ -390,8 +401,11 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
                    for doc_id,_ in failure_by_owner.get(owner,[])):
                 owners_with_numeric_media.add(owner)
             gap_reasons["unresolved_link_or_attachment_identity"]+=1
+            unresolved_provenance[field_group]+=1
             gap_unknown_owners.add(owner)
     print("RG2_OCR_UNQUEUED_LINK_EXTENSIONS="+json.dumps(dict(gap_types),sort_keys=True))
+    print("RG2_OCR_UNQUEUED_LINK_PROVENANCE="+json.dumps(dict(gap_provenance),sort_keys=True))
+    print("RG2_OCR_UNRESOLVED_LINK_PROVENANCE="+json.dumps(dict(unresolved_provenance),sort_keys=True))
     print("RG2_OCR_UNRESOLVED_NUMERIC_MEDIA_OWNER_COUNT="+str(len(owners_with_numeric_media)))
     assert sum(gap_reasons.values())==len(missing_without_ocr)
     print("RG2_OCR_UNQUEUED_LINK_CLASSIFICATION="+json.dumps(
