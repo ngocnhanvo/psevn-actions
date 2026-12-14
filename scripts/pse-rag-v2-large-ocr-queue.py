@@ -135,11 +135,11 @@ def names(path):
 
 def candidate():
     holds=sorted(x for x in names(private+"/ocr-held")
-                 if re.fullmatch(r"[a-f0-9]{64}\\.json",x)
+                 if re.fullmatch(r"[a-f0-9]{64}\.json",x)
                  and shard(x[:64])==SHARD)
     queued=names(queue)
     queue_names={x for x in queued
-                 if re.fullmatch(r"[a-f0-9]{64}-[1-9][0-9]*\\.json",x)
+                 if re.fullmatch(r"[a-f0-9]{64}-[1-9][0-9]*\.json",x)
                  and shard(x[:64])==SHARD}
     for name in holds:
         digest=name[:64]
@@ -165,7 +165,7 @@ def candidate():
                 item.get("locale") not in ("vi","en") or
                 not isinstance(size,int) or not 0<size<=MAX_PDF or
                 not isinstance(u,str) or not re.fullmatch(
-                    r"/wp-content/uploads/[a-zA-Z0-9_./%-]+\\.pdf",u,re.I) or
+                    r"/wp-content/uploads/[a-zA-Z0-9_./%-]+\.pdf",u,re.I) or
                 "%" in u or ".." in u.split("/") or "//" in u):
                 raise ValueError("Unsafe SHA-bound long OCR owner metadata")
             return item,pages
@@ -204,7 +204,7 @@ def publish(meta,pages):
         pdf.write_bytes(original)
         info=subprocess.run(["pdfinfo",str(pdf)],text=True,capture_output=True,
                             timeout=30,check=True)
-        m=re.search(r"^Pages:\\s*(\\d+)",info.stdout,re.M)
+        m=re.search(r"^Pages:\s*(\d+)",info.stdout,re.M)
         if not m or int(m.group(1))!=pages:
             raise ValueError("Long OCR pages do not match private held proof")
         reconnect()
