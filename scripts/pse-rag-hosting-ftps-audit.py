@@ -101,6 +101,21 @@ try:
         return "EXISTS_ZERO_BYTES" if size==0 else "EXISTS_NONEMPTY"
     print("PSE_HOST_WP_CONTENT_HTACCESS="+file_state(".htaccess"))
     print("PSE_HOST_WP_CONTENT_DEBUG_LOG="+file_state("debug.log"))
+    # Cross-check .htaccess absence without reading or exposing its contents.
+    # A 550 SIZE alone cannot distinguish absence from access denial.
+    htaccess_visibility="UNKNOWN"
+    try:
+        entries=list(ftp.mlsd(wp_content))
+        htaccess_visibility=("PRESENT" if any(name.rsplit("/",1)[-1]==".htaccess"
+                             for name,_ in entries) else "ABSENT_BY_MLSD")
+    except ftplib.all_errors:
+        try:
+            listed=ftp.nlst(wp_content)
+            htaccess_visibility=("PRESENT" if any(name.rsplit("/",1)[-1]==".htaccess"
+                                 for name in listed) else "ABSENT_BY_NLST_WEAK")
+        except ftplib.all_errors:
+            pass
+    print("PSE_HOST_WP_CONTENT_HTACCESS_LISTING="+htaccess_visibility)
     origin = "/domains/" + hosts["WC_URL"]
     indexroot = origin + "/.pse-rag-index"
     try:
