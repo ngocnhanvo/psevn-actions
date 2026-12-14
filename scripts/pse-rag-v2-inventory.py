@@ -42,7 +42,29 @@ def fetch(url):
     req=urllib.request.Request(url,headers={"User-Agent":"PSE-RAG-V2-Coverage-Audit/1.0","Accept":"application/json"})
     with urllib.request.urlopen(req,timeout=35) as res:
         return json.loads(res.read(10000000)),int(res.headers.get("X-WP-Total","0"))
+def optional_json(relpath):
+    try:
+        return json.loads(getftp(root+"/"+relpath,200000))
+    except ftplib.error_perm as exc:
+        if str(exc).startswith("550"):
+            return None
+        raise
+
 try:
+    # Safe, one-shot producer diagnosis. No index rebuild, no WP-Cron writes.
+    build=optional_json("build.json")
+    ready_preflight=optional_json("ready.json")
+    print("RG2_BUILD_PRESENT="+str(isinstance(build,dict)).lower())
+    if isinstance(build,dict):
+        print("RG2_BUILD_PROGRESS="+json.dumps({
+            "phase":str(build.get("phase","unknown"))[:24],
+            "offset":int(build.get("offset") or 0),
+            "indexed":int(build.get("indexed") or 0),
+            "skipped":int(build.get("skipped") or 0),
+            "started":int(build.get("started") or 0)
+        },sort_keys=True))
+    print("RG2_BUILD_READY_VERSION="+str((ready_preflight or {}).get("document_index_version","missing")))
+    print("RG2_BUILD_ROLLBACK_HOLD="+str(bool((ready_preflight or {}).get("rollback_hold"))).lower())
     ready=json.loads(getftp(root+"/ready.json"))
     idx=json.loads(gzip.decompress(getftp(root+"/search-vi.json.gz")))
     chunks=idx.get("chunks",{})
