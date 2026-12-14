@@ -4,3 +4,8 @@ source_index_proof=49201666959
 parser_revision=3
 required=cross_statement_ytd9_2025_exact_pdf_and_live_json_sse
 cleanup_synthetic_sessions=true
+
+release_run=49202311019
+index_postdeploy=49202672946
+parser_revision=4
+required=2025_original_live_json_and_sse_and_cleanup
