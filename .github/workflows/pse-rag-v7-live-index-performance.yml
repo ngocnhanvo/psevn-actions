@@ -1,0 +1,51 @@
+name: PSE RAG v7 private index search memory and latency baseline (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-rag-v7-live-index-performance.yml
+      - scripts/pse-rag-v7-live-index-performance.py
+      - scripts/pse-rag-v7-live-index-performance.php
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-rag-v7-private-index-perf-readonly
+  cancel-in-progress: false
+jobs:
+  index-search:
+    if: github.repository == 'ngocnhanvo/psevn-actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: master
+          path: source-php
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - name: Source integrity and PHP/FTPS syntax (NO DEPLOY)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C source-php rev-parse HEAD
+          php -v | head -1
+          php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php
+          php -l scripts/pse-rag-v7-live-index-performance.php
+          python3 -m py_compile scripts/pse-rag-v7-live-index-performance.py
+      - name: Measure active production RAG index COPY on PHP 256MiB runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/pse-rag-v7-live-index-performance.py
+      - name: Strict read-only completion
+        run: echo 'RG2_046_MEASUREMENT_SCOPE=RUNNER_COPY_NO_DEPLOY NO_FTPS_WRITE=1 NO_MODEL_API=1 NO_CMS_WRITE=1'
