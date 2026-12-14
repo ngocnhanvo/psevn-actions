@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "b3f131a1c598fdf1eb736aac7d48c06357989e51",
+  "php_sha": "962c7e009b40a141a8cc2df656849b89640c8897",
   "scope": "rag-only",
-  "objective": "Accept originally published linked PDFs 16-64MiB only through SHA-bounded offline OCR queue/verified private text sidecar; leave PHP direct parser 16MiB and per-post 256MiB SHA IO cap.",
-  "release_note": "PHP+Astro source QA #49294638812 SUCCESS including 17MiB original PDF regression sidecar readback and queue acknowledge; Actions OCR workers MAX_PDF 64MiB SHA lock and bounded pages. Exact 6-file protected WordPress FTPS release, P0.3 proof, private backups and hash readback, no Astro build or editorial writes."
+  "objective": "Consume 8 published original legacy Word DOC files only from full-original-SHA-verified private offline text, schedule bounded exact owner reindex through private doc-ready receipts; preserve existing 16MiB hosting parser cap, 64MiB PDF SHA IO cap and all other live PSE RAG contracts.",
+  "release_note": "Source PHP+Astro QA #49300912313 SUCCESS, independent original 8/8 OLE DOC offline UTF-8/readability audit #49300361481 SUCCESS; private sidecar SHA manifest release #49301205157 gated and may still be in progress. Release only the original six guarded PSE RAG PHP files, one expected content diff, P0.3 read-only proof, rollback backup and 6/6 hash readback, unauth history 401. No Astro build, no source/document editorial writes."
 }
