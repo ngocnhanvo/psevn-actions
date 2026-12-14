@@ -90,6 +90,12 @@ try{
       const suffixCodepoints=[...new Set(tokens.filter(t=>t.includes(target)).map(t=>
         [...t.slice(t.indexOf(target)+target.length, t.indexOf(target)+target.length+10)]
         .map(c=>c.codePointAt(0)).join(",")).filter(Boolean))].slice(0,6);
+      const prefixPathCodes=[...new Set(tokens.filter(t=>t.includes(target)).map(t=>{
+        try{const p=new URL(t,origin.origin).pathname;const at=p.indexOf(target);
+          return at<0?"unmatched":"count="+at+";codes="+
+            [...p.slice(0,at)].map(c=>c.codePointAt(0)).slice(0,12).join(",");
+        }catch{return "invalid";}
+      }))].slice(0,5);
       console.log("RG2_001_SMALL_PDF_LINK_SHAPE="+JSON.stringify({
         owner:id, expected_document_link:1,token_includes_path:rawToken,
         exact_parsed_path:exactPath,embedded_in_query:queryContains,
@@ -97,6 +103,7 @@ try{
         parse_error:parseFailed,encoded_path_token:encodedPath,
         has_quoted_or_query_prefix_hint:quotedOrSeparated,
         pdf_token_trailing_char_codes:suffixCodepoints,
+        parsed_path_prefix_codes:prefixPathCodes,
         raw_content_available:typeof c.raw==="string",
         read_only:true,no_source_url_or_body:true
       }));
