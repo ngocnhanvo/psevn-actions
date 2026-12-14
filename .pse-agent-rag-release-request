@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "d96611030d18db11ec21b1ba68961f972b0c75e4",
+  "php_sha": "f330d24af0ce32eb16a44ea94bb29314b613dcdf",
   "scope": "rag-only",
-  "objective": "Ensure PSE public source-status diagnostic answers remain safe and available when all configured reception LLM candidates fail quota; no arbitrary LLM fallback.",
-  "release_note": "Root cause hypothesis: Agent::process exits on Planner::isFailure before source-fact hook; existing PSE grounded-on-planner-failure hook now returns exact same verified published-source status. Source regression #49339820212 both jobs SUCCESS, including provider outage and draft/locale privacy. Six-file PHP only, existing rollback/hashes/history401, no Astro build/CMS edits; rerun independent synthetic SSE with cleanup."
+  "objective": "Preserve complete bounded native PDF page/numeric column extraction and fail closed when text exceeds original private 180 KB transcript budget; queue SHA-verified offline OCR rather than silently index a truncated prefix.",
+  "release_note": "Three-page PDF with real xref, three ordered markers and two independently labeled fiscal numeric rows passed PHP source QA #49341469408 both jobs SUCCESS. PDF normalization no longer silently truncates. Existing guarded six-file PHP FTPS release only; no Astro build, no CMS content mutations. Real immutable fiscal index QA #49342023490 SUCCESS with three 2025/2026 source facts, exact corrected 2026 primary citation; negative ambiguity handled."
 }
