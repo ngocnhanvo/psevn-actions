@@ -66,38 +66,66 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
         dest=rootdir/"generations"/generation
         dest.mkdir(parents=True)
         (dest/"search-vi.json.gz").write_bytes(compressed)
-        result=subprocess.run(
-            ["php","-d","memory_limit=256M","-d","max_execution_time=30",
-             "scripts/pse-rag-v7-live-index-performance.php",str(rootdir)],
-            capture_output=True,text=True,timeout=180,check=False
-        )
-        if result.returncode!=0:
-            # Private source snippets, stack trace, secrets or paths must never
-            # be echoed from the child process. Classify only the exit status.
-            stderr=result.stderr.lower()
-            if "allowed memory size" in stderr and "exhausted" in stderr:
-                failure="php_memory_exhausted"
-            elif "maximum execution time" in stderr:
-                failure="php_execution_timeout"
-            elif "uncaught" in stderr and "runtimeexception" in stderr:
-                failure="benchmark_runtime_contract"
-            elif "parse error" in stderr or "syntax error" in stderr:
-                failure="php_parse_failure"
-            else:
-                failure="other_php_runtime_error"
-            # No stack traces or file paths; metadata-only classification.
-            print("RG2_046_PRIVATE_BENCHMARK=FAIL class="+failure+
-                  " nonzero="+str(result.returncode))
-            raise SystemExit(1)
-        outputs=[line for line in result.stdout.splitlines()
-                 if line.startswith(("RG2_046_RUNNER_COPY_PROBE=",
-                                     "RG2_046_PRIVATE_BENCHMARK=PASS"))]
-        assert len(outputs)==2,"Runner failed to report both aggregate measurement markers"
-        metric=json.loads(outputs[0].split("=",1)[1])
-        assert metric.get("not_production_php_fpm_latency") is True
-        assert metric.get("not_full_wordpress_build_time") is True
-        assert metric.get("php_memory_limit_mib")==256
-        for line in outputs:
-            print(line)
+        # Both variants use the SAME immutable private generation copy,
+        # identical queries, 256MiB process limit, separate disposable PHP
+        # processes, and exact reviewed before/after RagIndex source files.
+        def run_variant(label, source):
+            assert label in ("baseline","optimized")
+            source=Path(source).resolve()
+            assert source.is_file(), "Pinned RagIndex source missing"
+            env2=os.environ.copy()
+            env2["RG2_BENCH_RAG_SOURCE_FILE"]=str(source)
+            result=subprocess.run(
+                ["php","-d","memory_limit=256M","-d","max_execution_time=30",
+                 "scripts/pse-rag-v7-live-index-performance.php",str(rootdir)],
+                capture_output=True,text=True,timeout=180,check=False,env=env2
+            )
+            if result.returncode!=0:
+                stderr=result.stderr.lower()
+                if "allowed memory size" in stderr and "exhausted" in stderr:
+                    failure="php_memory_exhausted"
+                elif "maximum execution time" in stderr:
+                    failure="php_execution_timeout"
+                elif "uncaught" in stderr and "runtimeexception" in stderr:
+                    failure="benchmark_runtime_contract"
+                elif "parse error" in stderr or "syntax error" in stderr:
+                    failure="php_parse_failure"
+                else:
+                    failure="other_php_runtime_error"
+                print("RG2_046_PRIVATE_BENCHMARK=FAIL variant="+label+
+                      " class="+failure+" nonzero="+str(result.returncode))
+                raise SystemExit(1)
+            outputs=[line for line in result.stdout.splitlines()
+                     if line.startswith(("RG2_046_RUNNER_COPY_PROBE=",
+                                         "RG2_046_PRIVATE_BENCHMARK=PASS"))]
+            assert len(outputs)==2,"Missing aggregate PHP measurement markers"
+            metric=json.loads(outputs[0].split("=",1)[1])
+            assert metric.get("not_production_php_fpm_latency") is True
+            assert metric.get("not_full_wordpress_build_time") is True
+            assert metric.get("php_memory_limit_mib")==256
+            return metric
+        old=run_variant("baseline",
+            "source-php-before/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php")
+        current=run_variant("optimized",
+            "source-php/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php")
+        assert old["index_chunks"]==current["index_chunks"],"A/B corpus drift"
+        assert old["nonempty_synthetic_queries"]==current["nonempty_synthetic_queries"]
+        assert old["source_search_samples"]==current["source_search_samples"]==24
+        # Aggregate-only; no real search queries, citations or source text
+        # are printed. Never conflate copied PHP CLI memory with production FPM.
+        improvement=round(old["peak_real_mib"]-current["peak_real_mib"],2)
+        print("RG2_046_RUNNER_COPY_PROBE="+json.dumps(current,separators=(",",":")))
+        print("RG2_046_SAME_CORPUS_AB="+json.dumps({
+            "index_chunks":current["index_chunks"],
+            "before_peak_mib":old["peak_real_mib"],
+            "after_peak_mib":current["peak_real_mib"],
+            "memory_saved_mib":improvement,
+            "before_load_search_p95_ms":old["load_plus_search_p95_ms"],
+            "after_load_search_p95_ms":current["load_plus_search_p95_ms"],
+            "is_same_immutable_index_generation":True,
+            "not_production_php_fpm":True,
+            "no_host_writes":True,
+        },sort_keys=True,separators=(",",":")))
+        print("RG2_046_PRIVATE_BENCHMARK=PASS no_source_content_logged=1 no_live_cms_write=1")
         print("RG2_046_SOURCE_COPY_BOUNDS=PASS version=7 private_index_bytes="+
               str(len(compressed))+" no_content_leak=1 ftps_writes=0")
