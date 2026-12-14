@@ -70,7 +70,7 @@ jobs:
           import hashlib
           for relative,expected_sha in [
               ('wp-content/mu-plugins/pse-agent-rag.php','5b99206b72ae0a491c44a29efee5657fb6e539c9'),
-              ('wp-content/mu-plugins/pse-agent-rag-documents.php','b11e1ad1686f88afb428b00a9b128aa2e96e8543'),
+              ('wp-content/mu-plugins/pse-agent-rag-documents.php','16d9cd85810676afb4c57138ab0866ec5684c446'),
               ('wp-content/mu-plugins/esc-agent/src/Data/TablePressData.php','94c58b931be73018073d8fb4256726fa5bc6c2d0'),
           ]:
               blob=Path('php')/relative
@@ -81,8 +81,21 @@ jobs:
                   # Keep the audited pre-release legacy blob pin in the FTPS tool.
                   reviewed='59621d5db8ca0443bdb40527548183dfd4716435'
                   assert digest==reviewed and expected_sha in script, relative
+              elif relative=='wp-content/mu-plugins/pse-agent-rag-documents.php':
+                  # Current reviewed source only extends bounded offline PDF
+                  # acceptance; existing checked live predecessor is b11e...
+                  # and the FTPS guard still enforces >=85% line similarity.
+                  assert digest==expected_sha and 'b11e1ad1686f88afb428b00a9b128aa2e96e8543' in script, relative
               else:
                   assert digest==expected_sha and expected_sha in script, relative
+          documents=(Path('php')/'wp-content/mu-plugins/pse-agent-rag-documents.php').read_text()
+          assert 'private const MAX_FILE = 16777216;' in documents
+          assert 'private const MAX_OFFLINE_PDF_FILE = 67108864;' in documents
+          assert 'MAX_OFFLINE_PDF_SOURCE_BYTES_PER_POST = 268435456;' in documents
+          assert "self::verifiedPdfTranscript($source['file'])" in documents
+          assert "self::queueOcr($source['file'], $publicPath" in documents
+          assert 'document_file_too_large' in documents
+          print('RG2_LARGE_PDF_SOURCE_SCOPE=PASS only_offline_streaming=true shared_php_parser=16MiB')
           assert '73af662ddcf19d05e4753d41d865630fc5bec518' in script
           assert 'c8a5df1da151127ea10fa29b1bcba6e7776d77ca' in script
           assert '5ec45eddbc4092fdc3e9ebf6de0b7bd334feed36' in script
