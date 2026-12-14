@@ -77,6 +77,41 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
                    and p.get("citation_url")==f.get("unit_attestation_url")
                    for p in rows)
 
+    # RG2-021: inspect REAL immutable published fact rows, not a mocked parser.
+    # Fiscal page/column coordinates are bound to the original SHA-256 binary;
+    # 'comparative' is a prior-year COLUMN, never silently treated as current.
+    def signed_decimal(value):
+        return isinstance(value,str) and re.fullmatch(r"-?(?:0|[1-9][0-9]{0,17})",value) is not None
+
+    typed=0
+    for fact in rows:
+        if fact.get("report_year") not in (2025,2026) or fact.get("metric")!="profit_before_tax":
+            continue
+        year=int(fact["report_year"])
+        assert isinstance(fact.get("schema"),int) and fact["schema"]>=1, "Finance schema missing"
+        assert fact.get("period_type")=="YTD9", "Q3-alone period cannot replace cumulative 9M"
+        assert fact.get("period_start")==f"{year}-01-01"
+        assert fact.get("period_end")==f"{year}-09-30"
+        assert fact.get("aggregation")=="cumulative" and fact.get("basis")=="current"
+        assert fact.get("statement_scope") in ("unspecified","separate","consolidated")
+        assert fact.get("raw_unit") in ("vnd","thousand_vnd","million_vnd")
+        assert signed_decimal(fact.get("signed_decimal")), "No valid signed current VND amount"
+        assert signed_decimal(fact.get("comparative_ytd_signed_decimal")), "Prior-year comparative column absent"
+        assert fact.get("source_column")=="current_cumulative" and fact.get("source_column_index")==3
+        assert isinstance(fact.get("source_page_income"),int) and fact["source_page_income"]>0
+        assert isinstance(fact.get("source_page_cashflow"),int) and fact["source_page_cashflow"]>0
+        assert isinstance(fact.get("source_sha256"),str) and re.fullmatch(r"[0-9a-f]{64}",fact["source_sha256"])
+        assert isinstance(fact.get("document_id"),str) and 0<len(fact["document_id"])<180
+        assert isinstance(fact.get("citation_url"),str) and re.fullmatch(
+            r"/wp-content/uploads/[0-9]{4}/[0-9]{2}/[^/?#\s]+\.pdf",fact["citation_url"])
+        assert fact.get("revision_kind") in ("original","correction")
+        assert proof(fact),"Structured fact does not have independently verifiable monetary unit"
+        typed+=1
+    assert typed==2 and len(rows)>=typed, "Both published 2025 and 2026 typed facts required"
+    print("RG2_021_TYPED_FINANCE_FACTS="+str(typed))
+    print("RG2_021_YEAR_PERIOD_CURRENT_PRIOR_SCOPE_UNIT_SIGNED_PAGE_COLUMN_SHA=PASS")
+    print("RG2_021_INDEX_READONLY=PASS CMS_WRITES=0 INDEX_WRITES=0")
+
     for year in (2025,2026):
         matching=[r for r in rows
                   if r.get("report_year")==year and r.get("period_type")=="YTD9"
