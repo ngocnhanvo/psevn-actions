@@ -83,7 +83,7 @@ while time.monotonic() < end:
                     last_state = "index-has-no-documents"
                 elif not stats.get("locales", {}).get("vi"):
                     last_state = "index-missing-vi"
-                elif int(stats.get("document_index_version") or 0) < 6:
+                elif int(stats.get("document_index_version") or 0) < 7:
                     last_state = "historical-document-backfill-pending"
                 else:
                     payload = get_file(ftp, "search-vi.json.gz")
@@ -99,6 +99,23 @@ while time.monotonic() < end:
                                    and str(row.get("url", "")).startswith("/")
                                    and not str(row.get("url", "")).startswith("//")
                                    for row in chunks.values())
+                        # A v7 build cannot be accepted as complete unless the
+                        # published WordPress post 77294's original Q3/2025 PDF
+                        # has a nonempty indexed document record.
+                        target_pdf = "/wp-content/uploads/2026/10/pse-legacy-a76dc497f143887c.pdf"
+                        target_chunks = [
+                            row for row in chunks.values()
+                            if str(row.get("url", "")).split("?")[0] == target_pdf
+                            and row.get("type") == "document"
+                            and str(row.get("text", "")).strip()
+                        ]
+                        if not target_chunks:
+                            last_state = "q3-2025-original-pdf-not-indexed"
+                            print("PSE_RAG_2025_TARGET_PROOF=WAIT indexed_chunks=0")
+                            time.sleep(5)
+                            continue
+                        print("PSE_RAG_2025_TARGET_PROOF=PASS indexed_chunks="
+                              + str(len(target_chunks)))
                         document_chunks = [row for row in chunks.values()
                                            if row.get("type") == "document"]
                         pdf_chunks = [row for row in document_chunks
