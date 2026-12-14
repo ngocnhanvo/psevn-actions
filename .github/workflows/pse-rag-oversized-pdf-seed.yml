@@ -39,11 +39,10 @@ jobs:
           PY
   seed:
     needs: source-qa
-    if: >-
-      github.repository == 'ngocnhanvo/psevn-actions' &&
-      (github.event_name == 'workflow_dispatch' ||
-       contains(github.event.head_commit.added, '.pse-rag-large-pdf-seed-request') ||
-       contains(github.event.head_commit.modified, '.pse-rag-large-pdf-seed-request'))
+    # Exact immutable request and deployed PHP SHA are checked by the job.
+    # Do not depend on GitHub's head_commit.added array in a job-level if:
+    # the push context can omit that field even for an actual new request.
+    if: github.repository == 'ngocnhanvo/psevn-actions' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     container:
