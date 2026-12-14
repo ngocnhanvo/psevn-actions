@@ -1,1 +1,1 @@
-PSE RAG v7 RG2-032 corrected PHP syntax. Test independently verified 2025 and 2026 financial comparison, exact difference and source citations. PHP 3cff561e5286b8a17c6f7bd59d52f3f2bc68fbd4. SOURCE QA NO DEPLOY.
+PSE RAG v7 RG2-033 source-only QA: verified prior-year follow-ups, explicit 2025 correction of 2026, quarter vs cumulative 9M abstention, unrelated-topic and EN locale isolation, planner failure fallback. PHP 0a0803ef1dcf57458c104e63ec189e74e3ce330e. NO DEPLOY.
