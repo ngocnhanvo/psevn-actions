@@ -123,6 +123,9 @@ try {
    consistentQueue:!!queue&&queue[0]===queue[1]+queue[2]+queue[3],
    cronDisabled:text.includes("DISABLE_WP_CRON đang bật"),
    overdueCount:overdue?Number(overdue[1]):0,
+   latestOperationType:last?((last[0].match(/Đồng bộ bài viết|Biên dịch chỉ mục|Xây dựng theo lô|Lên lịch WP-Cron|Tác vụ RAG/u)||[])[0]||"UNKNOWN"):"UNAVAILABLE",
+   indexerWarning:text.includes("Có lỗi đồng bộ chưa được xác nhận phục hồi."),
+   errorTypeMentioned:text.includes("Lỗi chưa phục hồi:"),
    latestOperationOutcome:last?(last[1]==="Thành công"?"SUCCESS":"FAILURE"):"UNAVAILABLE",
    latestOperationAt:last?last[2]:null,
   };
