@@ -70,7 +70,7 @@ jobs:
           import hashlib
           for relative,expected_sha in [
               ('wp-content/mu-plugins/pse-agent-rag.php','ddd6e32e50b6e5b2aecfa84ed900cc6b7251e088'),
-              ('wp-content/mu-plugins/pse-agent-rag-documents.php','8914ad053552a4290d95a4e7a6fa45d8586535b7'),
+              ('wp-content/mu-plugins/pse-agent-rag-documents.php','5a58f2247379f13bb0be9fb6ff966dc980f18e59'),
               ('wp-content/mu-plugins/esc-agent/src/Data/TablePressData.php','94c58b931be73018073d8fb4256726fa5bc6c2d0'),
           ]:
               blob=Path('php')/relative
