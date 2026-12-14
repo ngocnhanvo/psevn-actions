@@ -43,7 +43,12 @@ try {
   });
   assert.equal(response?.status(), 200, "RAG Admin monitor unavailable");
   assert.equal(new URL(page.url()).origin, wp.origin);
-  assert.equal(await page.locator("#wpadminbar").count(), 1, "Not authenticated as admin");
+  // The admin toolbar may be disabled for authenticated accounts.
+  // The privileged Tools page, exact RAG title, and guarded admin-only form
+  // below are the meaningful read-only authorization checks.
+  assert.equal(new URL(page.url()).pathname, "/wp-admin/tools.php");
+  assert.equal(new URL(page.url()).searchParams.get("page"), "pse-rag");
+  assert.equal(await page.locator("#loginform").count(), 0);
   assert((await page.locator(".wrap h1").first().innerText()).includes("PSE RAG"));
   const body = await page.locator(".wrap").innerText();
   for (const phrase of [
@@ -61,6 +66,15 @@ try {
   }
   assert(!/(?:sk-[a-zA-Z0-9]{18,}|gsk_[a-zA-Z0-9]{18,}|AIza[a-zA-Z0-9_-]{20,})/.test(body),
     "Secret leaked in RAG admin");
+  console.log("PSE_RAG_MONITOR_STATE=" + JSON.stringify({
+    indexVersion: Number(body.match(/Phiên bản chỉ mục:\\s*(\\d+)/)?.[1] || 0),
+    cronDisabled: body.includes("DISABLE_WP_CRON đang bật"),
+    overdueTasks: Number(body.match(/(\\d+) tác vụ đã quá hạn trên 5 phút/)?.[1] || 0),
+    buildOver15Min: body.includes("Lần xây dựng toàn bộ đã kéo dài trên 15 phút"),
+    indexerErrors: body.includes("Có lỗi đồng bộ chưa được xác nhận phục hồi"),
+    ocrPending: Number(body.match(/PDF đang cần OCR:\\s*(\\d+)/)?.[1] || 0),
+    pending,
+  }));
   console.log("PSE_RAG_MONITOR_ADMIN_QA=PASS " +
     JSON.stringify({ status: 200, pending, warning: body.includes("Cần kiểm tra"),
       authenticated: true, writes: 0, model_calls: 0 }));
