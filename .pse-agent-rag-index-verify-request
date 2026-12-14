@@ -1,8 +1,10 @@
-PSE RAG v6 published fiscal OCR proof
-php_source_sha=94efd8f9d481441166f4bed2286608c1e35ab55b
-release_run=49129333992
-verified_ocr_run=49127954219
-expected_document_index_version=6
-required_report=20261104-CV-26-83-DNB-HDQT-Dinh_chinh_thong_tin_da_cong_bo_trong_BCTC_quy_3.2026.pdf
-expected_pre_tax_9m=21.439.803.865
-expected_pre_tax_q3=7.557.996.989
+PSE RAG v7 live index and original 2025 PDF acceptance (NO ASTRO BUILD)
+source_repo=ngocnhanvo/psevn-php
+source_branch=master
+php_source_sha=9d65667567e8f8126caa8d1fefd10a02e1ca1c3e
+release_run=49186556296
+p03_provenance_run=49186181277
+expected_document_index_version=7
+required_original_pdf=/wp-content/uploads/2026/10/pse-legacy-a76dc497f143887c.pdf
+required_corrected_2026_pre_tax_9m=21.439.803.865
+mode=READ_ONLY_INDEX_QA;WORDPRESS_CRON_PULSE
