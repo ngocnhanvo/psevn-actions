@@ -6,6 +6,7 @@ on:
       - .github/workflows/pse-rag-v2-ocr-queue.yml
       - scripts/pse-rag-v2-ocr-queue.py
       - scripts/pse-rag-v2-large-ocr-queue.py
+      - .pse-rag-ocr-request
   workflow_dispatch:
   schedule:
     - cron: "*/5 * * * *"
@@ -35,6 +36,30 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Verify exact optional private OCR request scope (NO CMS write)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          request=Path('.pse-rag-ocr-request')
+          if request.is_file():
+              obj=json.loads(request.read_text(encoding='utf-8'))
+              assert obj == {
+                  'project':'pse.vn',
+                  'scope':'sha_verified_private_pdf_queue_only',
+                  'shards':4,
+                  'max_normal_documents_per_shard':8,
+                  'max_long_new_parts_per_shard':7,
+                  'public_upload_writes':False,
+                  'wordPress_editorial_writes':False,
+                  'trigger_proof':'PSE RAG v7 atomic audit 49305773229 shows 45 queued PDF owner pairs and 53 missing documents'
+              }, 'Unapproved scoped OCR request'
+              print('RG2_OCR_REQUEST=APPROVED SHA_BOUND_PRIVATE_ONLY SHARDS=4 DOCS_PER_SHARD=8')
+          else:
+              print('RG2_OCR_REQUEST=NOT_PRESENT automatic verified workflow trigger')
+          PY
       - name: Validate queue tool and check private pending digests (read-only)
         id: pending
         shell: bash
