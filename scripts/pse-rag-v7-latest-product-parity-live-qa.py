@@ -117,7 +117,13 @@ for label,question in tests:
         leaked=bool(re.search(r"(?i)api[_ -]?key|wp-config\.php|/home/|stack.trace",reply))
         usable=len(reply)>=35 and not legacy and not leaked
         props={"http":code,"reply_chars":len(reply),"usable":usable,
-               "legacy":legacy,"leak":leaked}
+               "legacy":legacy,"leak":leaked,
+               "response_status":str(parsed.get("status",""))[:24],
+               "planner_failure_text":reply.strip()=="Hệ thống đang gặp sự cố khi xử lý yêu cầu. Vui lòng thử lại sau.",
+               "synthesis_failure_text":reply.strip()=="Hiện chưa thể tổng hợp dữ liệu đã tra cứu. Vui lòng thử lại sau.",
+               "source_fallback_navigation":"Các nguồn công khai có từ khóa liên quan" in reply,
+               "source_bound_type":str((parsed.get("data") or {}).get("type",""))[:55]
+                   if isinstance(parsed.get("data"),dict) else "not_structured"}
         if label=="SHAREHOLDER":
             text=reply+" "+results
             props["newest_date"]=date_label in text or (date in text)
