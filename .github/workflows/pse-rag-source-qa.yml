@@ -142,7 +142,7 @@ jobs:
           assert not missing, 'Incomplete RAG recovery contract: '+repr(missing)
           rows=re.findall(r'^\| RG2-\d{3} \|.*?\| (?:TODO|CI_PASS|INDEX_PASS|LIVE_PASS) \|$',matrix,re.M)
           assert len(rows)==55, 'RAG acceptance rows must remain 55'
-          assert 'SOURCE_IMPLEMENTED / CI_PARTIAL, NOT DEPLOYED' in entry
+          assert 'PRODUCTION v7 / FINANCIAL INDEX_PASS AND JSON+SSE LIVE_PASS' in entry
           assert 'NEXT_TASK WIP=1' in checkpoint
           print('PSE_RAG_RUNBOOK_QA=PASS MUST_ROWS=55 NO_DEPLOY=PASS')
           PY
