@@ -38,7 +38,8 @@ const login=async()=>{
     await page.locator("#wp-submit").click({noWaitAfter:true,timeout:35000});
     await page.waitForFunction(()=>location.pathname.startsWith("/wp-admin/")&&!document.querySelector("#loginform"),null,{timeout:60000});
   }
-  assert(await page.locator("#adminmenu").count(),"WordPress authenticated admin unavailable");
+  assert(new URL(page.url()).pathname.startsWith("/wp-admin/"),"No authenticated admin route");
+  assert.equal(await page.locator("#loginform").count(),0,"Login form still visible");
 };
 const adminSnapshot=async type=>{
   const target=origin.origin+"/wp-admin/edit.php?post_type="+type+"&post_status=publish";
@@ -46,6 +47,8 @@ const adminSnapshot=async type=>{
   assert(res&&res.status()===200,"Admin list unavailable: "+type);
   assert(new URL(page.url()).origin===origin.origin);
   assert(!page.url().includes("wp-login.php"));
+  assert(await page.locator("#posts-filter").count(),"Published posts list unavailable or forbidden: "+type);
+  assert(await page.locator("#the-list").count(),"WordPress post table missing: "+type);
   return await page.evaluate(()=>{
     const text=s=>(s||"").replace(/[^\d]/g,"");
     const last=[...document.querySelectorAll(".tablenav-pages .total-pages")].map(x=>Number(text(x.textContent))).filter(Number.isFinite);
