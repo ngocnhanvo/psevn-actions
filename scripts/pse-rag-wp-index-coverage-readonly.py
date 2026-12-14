@@ -5,6 +5,7 @@ No raw WP bodies, customer data, private OCR transcripts or secrets in logs.
 No full rebuild. Distinguishes current source inventory from index-time totals.
 """
 import collections, ftplib, gzip, hashlib, io, json, os, re, ssl
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -40,6 +41,52 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
             output.write(chunk)
         ftp.retrbinary("RETR "+root+"/"+relative,receive,blocksize=65536)
         return output.getvalue()
+    def read_metadata_batch(relatives, byte_limit, max_workers=3):
+        """Bounded read-only FTPS fanout on disposable CI runners only.
+
+        Each TLS connection is private to one thread. We never retry stale
+        source IDs or swallow FTP protocol failures. A 550 deleted-by-Cron
+        manifest is represented as None for the caller to classify as drift.
+        """
+        if not relatives:
+            return {}
+        assert len(relatives)<=1000 and byte_limit<=80000
+        workers=min(max_workers,len(relatives))
+        partitions=[relatives[n::workers] for n in range(workers)]
+        def fetch_partition(items):
+            result={}
+            with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as connection:
+                connection.connect(ft.hostname,ft.port or 21)
+                connection.auth()
+                connection.login(os.environ["FTP_USERNAME"],os.environ["FTP_PASSWORD"])
+                connection.prot_p()
+                for relative in items:
+                    assert relative.startswith(("source-status/","ocr-queue/"))
+                    assert ".." not in relative and "/" not in relative.split("/",1)[1]
+                    output=io.BytesIO()
+                    def receive(chunk):
+                        if output.tell()+len(chunk)>byte_limit:
+                            raise ValueError("Bounded private source metadata file overflow")
+                        output.write(chunk)
+                    try:
+                        connection.retrbinary("RETR "+root+"/"+relative,receive,blocksize=65536)
+                    except ftplib.error_perm as exc:
+                        if str(exc).startswith("550"):
+                            result[relative]=None
+                            continue
+                        raise
+                    result[relative]=output.getvalue()
+            return result
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            fragments=list(pool.map(fetch_partition,partitions))
+        combined={}
+        for fragment in fragments:
+            combined.update(fragment)
+        assert len(combined)==len(relatives),"FTPS metadata fanout incomplete"
+        print("RG2_BOUNDED_FTPS_METADATA_READ=PASS files="+str(len(relatives))+
+              " max_connections="+str(workers)+" writes=0")
+        return combined
+
     ready=json.loads(get("ready.json",250000))
     assert int(ready.get("document_index_version",0))==7
     gen=ready.get("generation","")
@@ -212,10 +259,14 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
     classes=collections.Counter()
     failing_ids=[]
     failure_by_owner={}
+    status_files=["source-status/"+str(int(row["id"]))+".json" for row in affected]
+    status_bytes=read_metadata_batch(status_files,80000)
     for row in affected:
         owner=int(row["id"])
         if owner not in owner_ids: continue
-        record=json.loads(get("source-status/"+str(owner)+".json",80000))
+        raw=status_bytes.get("source-status/"+str(owner)+".json")
+        assert raw is not None,"Verified published owner source status unexpectedly absent"
+        record=json.loads(raw)
         assert int(record.get("post_id",0))==owner,"Wrong source status document"
         # OCR sidecars can complete and WP-Cron can update private source-status
         # between authoritative DB read and this slower FTPS manifest scan.
@@ -262,18 +313,15 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
     digests=collections.defaultdict(set)
     ocr_locale=collections.Counter()
     queue_drift=0
+    manifest_relatives=["ocr-queue/"+name.rsplit("/",1)[-1] for name in manifest_names]
+    manifests=read_metadata_batch(manifest_relatives,3500)
     for name in manifest_names:
-        # WordPress acknowledges an OCR queue manifest only after its verified
-        # SHA sidecar has been indexed. Concurrent Cron may unlink that manifest
-        # between NLST and RETR. Report a non-atomic snapshot, don't incorrectly
-        # claim an extraction failure or stop the read-only inventory.
-        try:
-            raw=get("ocr-queue/"+name.rsplit("/",1)[-1],3500)
-        except ftplib.error_perm as exc:
-            if str(exc).startswith("550"):
-                queue_drift+=1
-                continue
-            raise
+        # WordPress may acknowledge a verified SHA-bound transcript while this
+        # concurrent audit reads its queue; report drift, never invent data.
+        raw=manifests.get("ocr-queue/"+name.rsplit("/",1)[-1])
+        if raw is None:
+            queue_drift+=1
+            continue
         meta=json.loads(raw)
         digest=str(meta.get("sha256",""))
         owner=meta.get("source_post_id")
