@@ -373,6 +373,7 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
     ftp.voidcmd("TYPE I")
     file_states=collections.Counter()
     unresolved_file_states=collections.Counter()
+    oversized_pdf_owners=set()
     def public_upload_state(url):
         raw=urlsplit(url).path
         decoded=unquote(raw)
@@ -421,6 +422,11 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
         gap_provenance[field_group]+=1
         file_state=public_upload_state(url)
         file_states[file_state]+=1
+        if extension=="pdf" and file_state in (
+            "file_present_16_to_32mib","file_present_32_to_64mib",
+            "file_present_64_to_128mib","file_present_exceeds_128mib"
+        ):
+            oversized_pdf_owners.add(owner)
         if len(exact)==1:
             gap_reasons["exact:"+exact[0]]+=1
         else:
@@ -434,6 +440,7 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
             unresolved_provenance[field_group]+=1
             gap_unknown_owners.add(owner)
     print("RG2_OCR_UNQUEUED_LINK_EXTENSIONS="+json.dumps(dict(gap_types),sort_keys=True))
+    print("RG2_OVERSIZED_PDF_REINDEX_OWNER_IDS="+json.dumps(sorted(oversized_pdf_owners)))
     print("RG2_OCR_UNQUEUED_FTPS_FILE_STATES="+json.dumps(dict(file_states),sort_keys=True))
     print("RG2_OCR_UNRESOLVED_FTPS_FILE_STATES="+json.dumps(dict(unresolved_file_states),sort_keys=True))
     print("RG2_OCR_UNQUEUED_LINK_PROVENANCE="+json.dumps(dict(gap_provenance),sort_keys=True))
