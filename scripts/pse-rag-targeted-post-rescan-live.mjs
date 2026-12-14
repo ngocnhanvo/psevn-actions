@@ -12,7 +12,9 @@ assert.equal(request.project,"pse.vn");
 const approval=request.scope==="one_legacy_large_pdf_owner"
   ? {inventory:49319689491,owners:[82428,82529,82560,82562,82564]}
   : request.scope==="one_public_proxy_pdf_owner"
-    ? {inventory:49320499791,owners:[82410,82548,82777]} : null;
+    ? {inventory:49320499791,owners:[82410,82548,82777]}
+  : request.scope==="one_original_sha_ocr_ready_owner"
+    ? {inventory:49344119152,owners:[77825,82508]} : null;
 assert(approval,"Unapproved RAG source rescan scope");
 assert.equal(request.verified_inventory_run,approval.inventory);
 assert.equal(request.no_full_rebuild,true);
@@ -30,7 +32,10 @@ assert(!origin.username&&!origin.password&&!origin.port&&!origin.search&&!origin
 assert(process.env.WP_ADMIN_USERNAME && process.env.WP_ADMIN_PASSWORD);
 assert.equal(IDS.length,1);
 
-const browser=await chromium.launch({headless:true});
+const browser=await chromium.launch({
+  headless:true,
+  ...(process.env.PSE_RAG_PW_BROWSER_CHANNEL==="chrome" ? {channel:"chrome"} : {}),
+});
 const page=await browser.newPage({locale:"vi-VN",viewport:{width:1200,height:800}});
 try{
   const resp=await page.goto(origin.origin+"/wp-admin/",{waitUntil:"domcontentloaded",timeout:65000});

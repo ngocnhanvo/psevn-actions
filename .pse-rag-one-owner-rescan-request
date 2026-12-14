@@ -1,7 +1,7 @@
 {
   "project": "pse.vn",
-  "scope": "one_public_proxy_pdf_owner",
-  "source_post_id": 82777,
-  "verified_inventory_run": 49320499791,
+  "scope": "one_original_sha_ocr_ready_owner",
+  "source_post_id": 82508,
+  "verified_inventory_run": 49344119152,
   "no_full_rebuild": true
 }

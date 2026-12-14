@@ -19,6 +19,7 @@ from urllib.parse import urlsplit
 SCOPES = {
     "one_legacy_large_pdf_owner": (49319689491, {82428, 82529, 82560, 82562, 82564}),
     "one_public_proxy_pdf_owner": (49320499791, {82410, 82548, 82777}),
+    "one_original_sha_ocr_ready_owner": (49344119152, {77825, 82508}),
 }
 request = json.loads(Path(".pse-rag-one-owner-rescan-request").read_text(encoding="utf-8"))
 assert set(request) == {
