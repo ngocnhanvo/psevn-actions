@@ -61,7 +61,10 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=30) as ftp:
             r"(?iu)(?:đơn\s*vị\s*tính|đvt|dvt|unit)\s*[:：-]?\s*\(?\s*(?:triệu|nghìn|ngàn|vnd|đồng)",
             r"(?iu)profit\s+before\s+tax",
             r"(?iu)account.{0,12}profit\s+before\s+tax",
-            r"(?u)21[.,]766[.,]639[.,]761"
+            r"(?u)21[.,]766[.,]639[.,]761",
+            r"(?iu)đơn.{0,60}(?:đồng|vnd|vnđ)",
+            r"(?iu)\bvnd\b|\bvnđ\b|\bđvt\b",
+            r"(?iu)đồng|nghìn|triệu"
         ]
         for p in patterns:
             found=list(re.finditer(p,content))
@@ -71,6 +74,6 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=30) as ftp:
                 snippet=" ".join(content[a:b].split())[:270]
                 # Public report excerpts, not private index internals.
                 hits.append((patterns.index(p),snippet))
-        for i,snippet in hits[:18]:
+        for i,snippet in hits[:28]:
             print(f"RG2_DIAG_PUBLIC_OCR_SNIPPET={label} class={i} text={snippet!r}")
 print("RG2_DIAG_READONLY=PASS")
