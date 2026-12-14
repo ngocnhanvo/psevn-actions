@@ -63,15 +63,20 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=25) as session
 
     if mode == "verify-current":
         assert build_bytes is None, "Rebuild still has a durable build cursor"
-        assert int(ready.get("eligible_source_posts", 0)) >= 750, (
-            "Active immutable generation is not yet refreshed for VI source migration"
-        )
         generation = read("generations/" + gen + "/search-vi.json.gz", 25000000)
         assert generation, "Active VI generation binary not readable"
         index = json.loads(gzip.decompress(generation))
         assert index.get("locale") == "vi" and isinstance(index.get("chunks"), dict)
         chunks = index["chunks"]
         assert len(chunks) >= 500, "New v7 generation lost prior corpus coverage"
+        parents = {(str(row.get("type")), str(row.get("id", "")).split(":", 1)[0])
+                   for row in chunks.values() if isinstance(row, dict)
+                   and row.get("type") in ("post", "page", "product")
+                   and str(row.get("id", "")).split(":", 1)[0].isdecimal()}
+        # Incremental OCR republish can omit snapshot-only ready counters,
+        # so prove actual parent-source coverage from the immutable BM25
+        # generation instead of trusting a possibly absent scalar.
+        assert len(parents) >= 750, "Active VI generation lacks the migrated published source parents"
         original = "/wp-content/uploads/2026/10/pse-legacy-a76dc497f143887c.pdf"
         num = sum(1 for row in chunks.values() if
                   isinstance(row, dict) and row.get("type") == "document"
@@ -79,7 +84,7 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=25) as session
                   and str(row.get("text", "")).strip())
         assert num >= 1, "Original 2025 financial PDF lost in rebuilt generation"
         print("PSE_RAG_REBUILD_NEW_GENERATION=PASS eligible=" +
-              str(ready.get("eligible_source_posts")) +
+              str(len(parents)) +
               " indexed_chunks=" + str(len(chunks)) +
               " original_pdf_chunks=" + str(num) +
               " cursor_absent=1 rollback_hold=0 FTPS_WRITES=0")
@@ -95,10 +100,14 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=25) as session
         pdf_hits = sum(1 for x in chunks.values() if
                        isinstance(x, dict) and pdf in str(x.get("url", "")))
         assert pdf_hits >= 1, "Protected original 2025 Q3 PDF missing from prior index"
-        # Previously indexed corpus was <=126 VI source owners. If already
-        # rebuilt since the 751-meta change, do not queue the same work twice.
-        assert int(ready.get("eligible_source_posts", 0)) < 750, (
-            "Current active index already reports broad VI source coverage"
+        # A root stats field can be absent after incremental republish:
+        # source parent identities in immutable chunks are the authority.
+        parent_ids = {(str(row.get("type")), str(row.get("id", "")).split(":", 1)[0])
+                      for row in chunks.values() if isinstance(row, dict)
+                      and row.get("type") in ("post", "page", "product")
+                      and str(row.get("id", "")).split(":", 1)[0].isdecimal()}
+        assert len(parent_ids) < 750, (
+            "Current active generation already contains migrated source parents; refusing duplicate rebuild"
         )
         preflight = {"index_version": 7, "generation": gen,
                      "build_absent": True, "rollback_hold": False}
@@ -125,8 +134,15 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=25) as session
                   f"skipped={int(build.get('skipped', 0))} "
                   "active_old_generation_preserved=1 ftps_writes=0")
         else:
-            assert ready["generation"] != previous["generation"] and (
-                int(ready.get("eligible_source_posts", 0)) >= 750
-            ), "No durable build cursor or new verified generation after admin request"
+            assert ready["generation"] != previous["generation"], "Rebuild was not promoted"
+            published = read("generations/" + gen + "/search-vi.json.gz", 25000000)
+            assert published, "Completed generation binary not readable"
+            published_index = json.loads(gzip.decompress(published))
+            parents = {(str(row.get("type")), str(row.get("id", "")).split(":", 1)[0])
+                       for row in published_index.get("chunks", {}).values()
+                       if isinstance(row, dict)
+                       and row.get("type") in ("post", "page", "product")
+                       and str(row.get("id", "")).split(":", 1)[0].isdecimal()}
+            assert len(parents) >= 750, "New verified generation source coverage incomplete"
             print("PSE_RAG_REBUILD_DURABLE_READBACK=PASS "
                   "completed_before_probe=1 new_generation=1 ftps_writes=0")
