@@ -1,20 +1,22 @@
-name: PSE RAG nonce-guarded three published PDF owner rescan (NO REBUILD)
+name: PSE RAG one audited large-PDF source rescan (NO REBUILD)
 on:
   push:
     branches: [main]
     paths:
       - .github/workflows/pse-rag-targeted-rescan-live-qa.yml
+      - .pse-rag-one-owner-rescan-request
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: pse-rag-3-owner-rescan-live
+  group: pse-rag-one-owner-rescan-live
   cancel-in-progress: false
 jobs:
   published-only:
     if: github.repository == 'ngocnhanvo/psevn-actions' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     container:
       image: mcr.microsoft.com/playwright:v1.64.0-noble
       options: --ipc=host
@@ -22,6 +24,9 @@ jobs:
       ENV_FILE: ${{ secrets.ENV_FILE }}
       WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
       WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,36 +38,84 @@ jobs:
           path: source-php
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
-      - name: Verify exact source is nonce/capability bounded and no editorial mutation
+      - name: Avoid changing a production source snapshot during running read-only inventory
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, time, urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/psevn-actions/actions/runs/49320499791"
+          for attempt in range(22):
+              req=urllib.request.Request(url,headers={
+                  "Accept":"application/vnd.github+json",
+                  "Authorization":"Bearer "+os.environ["GH_TOKEN"],
+                  "User-Agent":"pse-rag-guarded-rescan"
+              })
+              with urllib.request.urlopen(req,timeout=30) as response:
+                  data=json.load(response)
+              assert data["id"]==49320499791
+              if data["status"]=="completed":
+                  assert data["conclusion"]=="success", "Read-only authoritative audit did not pass"
+                  print("RG2_001_PRIOR_AUTHORITATIVE_INVENTORY=PASS no_snapshot_write_overlap=1")
+                  break
+              time.sleep(20)
+          else:
+              raise SystemExit("RG2_001_SOURCE_AUDIT_BUSY; no CMS or Cron action performed")
+          PY
+      - name: Verify one owner, bounded PHP source and immutable admin-only request
         shell: bash
         run: |
           set -euo pipefail
-          # The Playwright container intentionally has no PHP interpreter.
-          # Server PHP syntax/regression already passed #49304230628 and
-          # production hash/release passed #49304528441.
+          python3 -m py_compile scripts/pse-rag-one-owner-source-status-readback.py
           python3 - <<'PY'
-          import subprocess
+          import json, subprocess
           from pathlib import Path
-          actual=subprocess.check_output(['git','-C','source-php','rev-parse','HEAD'],text=True).strip()
+          actual=subprocess.check_output(
+              ['git','-C','source-php','rev-parse','HEAD'],text=True).strip()
           assert actual=='9b37aa6a2aa600429fbf92fd50374bcd3aec6b4d'
+          request=json.loads(Path('.pse-rag-one-owner-rescan-request').read_text())
+          assert set(request)=={
+              'project','scope','source_post_id','verified_inventory_run','no_full_rebuild'
+          }
+          assert request['project']=='pse.vn'
+          assert request['scope']=='one_legacy_large_pdf_owner'
+          assert type(request['source_post_id']) is int
+          assert request['source_post_id'] in (82428,82529,82560,82562,82564)
+          assert request['verified_inventory_run']==49319689491
+          assert request['no_full_rebuild'] is True
           php=Path('source-php/wp-content/mu-plugins/pse-agent-rag.php').read_text()
+          docs=Path('source-php/wp-content/mu-plugins/pse-agent-rag-documents.php').read_text()
           assert "check_admin_referer('pse_rag_requeue_sources')" in php
           assert "current_user_can('manage_options')" in php
           assert "count($ids) > 5" in php
           assert "self::schedulePost($id)" in php
           assert "admin_post_pse_rag_requeue_sources" in php
+          assert 'MAX_OFFLINE_PDF_FILE = 67108864' in docs
+          assert 'MAX_OFFLINE_PDF_SOURCE_BYTES_PER_POST = 268435456' in docs
           js=Path('scripts/pse-rag-targeted-post-rescan-live.mjs').read_text()
-          assert 'const IDS=[82410,82548,82777]' in js
+          assert 'const IDS=[request.source_post_id]' in js
           assert 'pse_rag_requeue_sources' in js
           assert 'wp-admin/admin-post.php' in js
-          print('RG2_001_SCOPED_RESCHEDULE_SOURCE_GATE=PASS original_owner_ids=3')
+          print('RG2_001_ONE_OWNER_RESCHEDULE_SOURCE_GATE=PASS'
+                ' owner='+str(request['source_post_id'])+
+                ' no_CMS_edit=1 no_full_rebuild=1')
           PY
-      - name: Login as authorized WP admin and schedule only three eligible VI source owners
+      - name: Authorized admin requeues only one eligible VI published PDF owner
         shell: bash
         run: |
           set -euo pipefail
           npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
           node --check scripts/pse-rag-targeted-post-rescan-live.mjs
           node scripts/pse-rag-targeted-post-rescan-live.mjs
-      - name: Confirm source-only bounded WordPress schedule, no full rebuild
-        run: echo 'RG2_001_RECHECK=POST_SOURCE_CRON_ONLY NO_CMS_CONTENT_EDIT=1 NO_FULL_REBUILD=1 NO_ASTRO_BUILD=1'
+      - name: Read back actual source execution timestamp over TLS (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/pse-rag-one-owner-source-status-readback.py
+      - name: Declare only the source-processing proof, not completed PDF indexing
+        shell: bash
+        run: |
+          echo 'RG2_001_ONE_OWNER_ATTEMPT=SOURCE_PROCESSED_NO_INDEX_CLAIM'
+          echo 'RG2_001_NO_EDITORIAL_WRITE=1 NO_FULL_REBUILD=1 NO_ASTRO_BUILD=1'
