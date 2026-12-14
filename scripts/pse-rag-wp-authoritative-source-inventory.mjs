@@ -185,11 +185,22 @@ try{
         const rawLang=langFromAcf?acf.product_lang:(langFromMeta?meta.product_lang:null);
         const lang=typeof rawLang==="string"?rawLang.trim().toLowerCase():"";
         const joined=[content,excerpt,JSON.stringify(acf)].join(" ");
-        const urls=[...joined.matchAll(/(?:https?:\/\/[^\s"'<>]{0,180})?\/wp-content\/uploads\/[^\s"'<>]{1,300}\.(?:pdf|docx?|xlsx?|pptx?|odt|ods|txt)(?:\?[^"'<>\s]{0,80})?/gi)]
-          .map(m=>m[0]).filter(x=>x.length<420);
-        const linked=[...new Set(urls.map(v=>{
-          try{return new URL(v,origin.origin).pathname;}catch{return "";}
-        }).filter(v=>v.startsWith("/wp-content/uploads/")))];
+        // ACF/excerpt mentions are candidates, not proof that a PDF link
+        // appears in the rendered published post body. Keep provenance so
+        // source-to-index parity does not silently conflate these surfaces.
+        const documentSources={};
+        for(const [location,field] of [["content",content],["excerpt",excerpt],["acf",JSON.stringify(acf)]]){
+          const candidates=[...field.matchAll(/(?:https?:\/\/[^\s"'<>]{0,180})?\/wp-content\/uploads\/[^\s"'<>]{1,300}\.(?:pdf|docx?|xlsx?|pptx?|odt|ods|txt)(?:\?[^"'<>\s]{0,80})?/gi)]
+            .map(m=>m[0]).filter(x=>x.length<420);
+          for(const candidate of candidates){
+            let url="";
+            try{url=new URL(candidate,origin.origin).pathname;}catch{continue;}
+            if(!url.startsWith("/wp-content/uploads/"))continue;
+            const arr=documentSources[url]??=[];
+            if(!arr.includes(location))arr.push(location);
+          }
+        }
+        const linked=Object.keys(documentSources);
         const simple=content.replace(/<[^>]{0,1200}>/g," ")
           .replace(/\[[^\]]{0,1200}\]/g," ").replace(/&[a-z0-9#]+;/gi," ").trim();
         items[post.id]={
@@ -198,6 +209,8 @@ try{
           has_plain_text:simple.length>0,
           has_public_links:linked.length>0,
           linked_document_urls:linked.slice(0,256),
+          linked_document_sources:Object.fromEntries(linked.slice(0,256)
+            .map(url=>[url,documentSources[url]])),
           table_shortcode:/\[\s*table\s+[^\]]{0,250}\bid\s*=/i.test(joined),
         };
       }
