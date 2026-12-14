@@ -74,8 +74,20 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
         if result.returncode!=0:
             # Private source snippets, stack trace, secrets or paths must never
             # be echoed from the child process. Classify only the exit status.
-            print("RG2_046_PRIVATE_BENCHMARK=FAIL class=php_runner nonzero="+
-                  str(result.returncode))
+            stderr=result.stderr.lower()
+            if "allowed memory size" in stderr and "exhausted" in stderr:
+                failure="php_memory_exhausted"
+            elif "maximum execution time" in stderr:
+                failure="php_execution_timeout"
+            elif "uncaught" in stderr and "runtimeexception" in stderr:
+                failure="benchmark_runtime_contract"
+            elif "parse error" in stderr or "syntax error" in stderr:
+                failure="php_parse_failure"
+            else:
+                failure="other_php_runtime_error"
+            # No stack traces or file paths; metadata-only classification.
+            print("RG2_046_PRIVATE_BENCHMARK=FAIL class="+failure+
+                  " nonzero="+str(result.returncode))
             raise SystemExit(1)
         outputs=[line for line in result.stdout.splitlines()
                  if line.startswith(("RG2_046_RUNNER_COPY_PROBE=",
