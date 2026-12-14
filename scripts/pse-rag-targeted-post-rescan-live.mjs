@@ -56,6 +56,10 @@ try{
   assert(/^[a-f0-9]{8,15}$/i.test(nonce),"Invalid WordPress requeue nonce");
   const before=await page.locator('h1').first().innerText();
   assert(before.includes("PSE RAG"),"Wrong WordPress management page");
+  const queueText=await page.locator(".wrap").first().innerText();
+  const queueBefore=queueText.match(/Tác vụ chờ:\s*(\d+)/);
+  assert(queueBefore&&Number(queueBefore[1])===0,
+    "RAG Cron is not idle; refuse overlapping owner rescan");
   // Exactly one bounded owner; browser-bound authenticated submit, no model or
   // WP REST mutation endpoint. The source PHP validates all three owners
   // before scheduling any work and redirects only if accepted.
@@ -96,12 +100,12 @@ try{
   const observed=IDS.filter(id=>queued.includes(id));
   console.log("RG2_001_SCOPED_SOURCE_CRON_READBACK="+
     (observed.length===IDS.length?"PASS":"INCOMPLETE")+
-    " requested=3 scheduled="+observed.length+
+    " requested="+IDS.length+" scheduled="+observed.length+
     " no_full_rebuild=1");
-  assert.deepEqual(observed,IDS,"Redirect receipt did not prove three persisted source jobs");
+  assert.deepEqual(observed,IDS,"Redirect receipt did not prove the exact persisted source job");
   writeFileSync("pse-rag-rescan-one-owner-proof.json",JSON.stringify({owner:82428,requested_at:requestAt}),{mode:0o600});
   console.log("RG2_001_SCOPED_SOURCE_RESCHEDULE=PASS owners="+IDS.join(",")+
-    " receipt=3 no_wp_post_write=1 no_full_rebuild=1");
+    " receipt="+IDS.length+" no_wp_post_write=1 no_full_rebuild=1");
 }finally{
   await browser.close();
 }
