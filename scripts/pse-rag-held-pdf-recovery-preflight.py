@@ -60,8 +60,22 @@ def inspect_pdf(owner,meta,raw,hold,td):
         gs,_=command(["gs","-q","-dBATCH","-dNOPAUSE","-sDEVICE=pdfwrite",
                       "-sOutputFile="+str(ghost),str(source)],sec=90)
         gs_info,_=command(["pdfinfo",str(ghost)],sec=25) if ghost.is_file() else (-1,"")
+        gs_pages=0
+        if ghost.is_file() and gs_info==0:
+            _,gs_detail=command(["pdfinfo",str(ghost)],sec=25)
+            mm=re.search(r"^Pages:\s*(\d+)",gs_detail,re.M)
+            gs_pages=int(mm.group(1)) if mm else 0
+        raw_page_markers=len(re.findall(rb"/Type\s*/Page(?:\s|/|>|$)",raw))
+        text_ok=False
+        text_bytes=0
+        if gs_pages and gs_pages<=150:
+            ret,text=command(["pdftotext","-layout","-enc","UTF-8",str(ghost),"-"],sec=45)
+            text_ok=ret==0 and len(text.strip())>=400 and len(re.findall(r"[A-Za-z]{3,}",text))>=20
+            text_bytes=len(text.encode("utf-8"))
         result.update({"qpdf_check_ok":check==0,"qpdf_repair_verified":linear==0 and clean_info==0,
-                       "ghostscript_repair_verified":gs==0 and gs_info==0})
+                       "ghostscript_repair_verified":gs==0 and gs_info==0,"ghostscript_pages":gs_pages,
+                       "source_page_objects":raw_page_markers,
+                       "ghostscript_text_usable":text_ok,"ghostscript_text_bytes":text_bytes})
     if owner==77825:
         opts=[]
         for dpi in (150,220):
@@ -75,8 +89,13 @@ def inspect_pdf(owner,meta,raw,hold,td):
                 code,text=command(["tesseract",str(image),"stdout","-l","vie+eng",
                                    "--psm",str(psm)],sec=45)
                 good=sum(c.isalpha() for c in text)
+                bytes_out=len(("Trang 1/1\n"+text.strip()+"\n").encode("utf-8"))
+                ascii_words=len(re.findall(r"[A-Za-z]{3,}",text))
                 opts.append({"dpi":dpi,"psm":psm,"render_ok":True,"ocr_ok":code==0,
                              "chars":min(len(text),200000),"letters":min(good,200000),
+                             "transcript_bytes":bytes_out,"ascii_words":ascii_words,
+                             "passes_existing_contract":code==0 and 400<=bytes_out<=180000
+                                 and ascii_words>=20,
                              "looks_usable":code==0 and len(text)>80 and good>40})
         result["ocr_alternative_metrics"]=opts
     return result
