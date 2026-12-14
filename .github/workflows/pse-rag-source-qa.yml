@@ -70,7 +70,7 @@ jobs:
           import hashlib
           for relative,expected_sha in [
               ('wp-content/mu-plugins/pse-agent-rag.php','5b99206b72ae0a491c44a29efee5657fb6e539c9'),
-              ('wp-content/mu-plugins/pse-agent-rag-documents.php','16d9cd85810676afb4c57138ab0866ec5684c446'),
+              ('wp-content/mu-plugins/pse-agent-rag-documents.php','37e59a9444cf233347fddcd7205007d5eff6ec1b'),
               ('wp-content/mu-plugins/esc-agent/src/Data/TablePressData.php','94c58b931be73018073d8fb4256726fa5bc6c2d0'),
           ]:
               blob=Path('php')/relative
@@ -93,6 +93,10 @@ jobs:
           assert 'private const MAX_OFFLINE_PDF_FILE = 67108864;' in documents
           assert 'MAX_OFFLINE_PDF_SOURCE_BYTES_PER_POST = 268435456;' in documents
           assert "self::verifiedPdfTranscript($source['file'])" in documents
+          assert "if ($ext === 'doc') {" in documents
+          assert "$verified = self::verifiedPdfTranscript($path);" in documents
+          print('RG2_017_LEGACY_DOC_PRIVATE_SHA_SOURCE=PASS no_source_overwrite=1')
+
           assert "self::queueOcr($source['file'], $publicPath" in documents
           assert 'document_file_too_large' in documents
           print('RG2_LARGE_PDF_SOURCE_SCOPE=PASS only_offline_streaming=true shared_php_parser=16MiB')
