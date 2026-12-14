@@ -43,7 +43,27 @@ def probe(url, method="GET", data=None, headers=None):
     # A public SPA can legitimately return a long 404/fallback HTML page.
     # Read only the first 12 KiB; protected JSON rejections are bounded separately.
     text=body.decode("utf-8","replace")
-    assert not LEAK.search(text),"Internal path, provider secret or stack trace appeared in public response"
+    leak=LEAK.search(text)
+    if leak:
+        # Classify and name the public surface, but NEVER log matched text.
+        token=leak.group(0).lower()
+        if token.startswith(("warning:","fatal error","uncaught","traceback","stack trace")):
+            leak_class="runtime_error"
+        elif "wp-config" in token:
+            leak_class="config_file_reference"
+        elif token.startswith(("/home/","/var/www","/srv/www")):
+            leak_class="private_server_path"
+        elif "pse-rag-index" in token:
+            leak_class="private_index_path"
+        else:
+            leak_class="credential_or_sql_detail"
+        surface=("public_astro" if url.startswith(PSE+"/") else "wordpress")
+        resource=("private_index_probe" if "/.pse-rag-index/" in url
+                  else "other_api")
+        raise AssertionError("Potential public leak class="+leak_class+
+                             " surface="+surface+" endpoint="+resource+
+                             " status="+str(status)+
+                             " mime="+typ.split(";",1)[0][:40])
     return status,typ,cache,text
 
 # WordPress authenticated APIs must never return actual chat history, stream
