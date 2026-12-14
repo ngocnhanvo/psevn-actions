@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "7448b63ef10ca5bbd3e76e09c4c4d6a8d1727d9e",
+  "php_sha": "d96611030d18db11ec21b1ba68961f972b0c75e4",
   "scope": "rag-only",
-  "objective": "Release strictly PSE-only safe source availability classification to WordPress Agent. Preserve per-public-source locale privacy, existing model priority, financial exact facts, immutable RAG generation, and authorizable source boundaries.",
-  "release_note": "Isolated PHP+Astro source QA #49337499748 SUCCESS: RG2_037_SOURCE_CLASSIFICATIONS true_absence/not_indexed/extract_failed/retrieval_error/index_valid/draft_guard/locale_guard PASS. Guarded six-file PHP FTPS production release only; no Astro build, no WordPress editorial changes. After release, run bounded synthetic REST+SSE chat status QAs and cleanup all synthetic sessions."
+  "objective": "Ensure PSE public source-status diagnostic answers remain safe and available when all configured reception LLM candidates fail quota; no arbitrary LLM fallback.",
+  "release_note": "Root cause hypothesis: Agent::process exits on Planner::isFailure before source-fact hook; existing PSE grounded-on-planner-failure hook now returns exact same verified published-source status. Source regression #49339820212 both jobs SUCCESS, including provider outage and draft/locale privacy. Six-file PHP only, existing rollback/hashes/history401, no Astro build/CMS edits; rerun independent synthetic SSE with cleanup."
 }
