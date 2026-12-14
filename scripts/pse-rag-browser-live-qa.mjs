@@ -26,12 +26,15 @@ try {
   const seen = [];
   await page.route("**/api/agent/history", route =>
     route.fulfill({ status: 200, contentType: "application/json", body: "[]" }));
-  await page.route("**/api/agent/chat", async route => {
+  // Current production Astro uses SSE by default. Intercept only this exact
+  // path to prove locale/session envelope without a real model call.
+  await page.route("**/api/agent/chat-stream", async route => {
     const body = route.request().postDataJSON();
     seen.push(body);
     await route.fulfill({
-      status: 200, contentType: "application/json",
-      body: JSON.stringify({ reply: "PSE RAG synthetic locale verification passed." }),
+      status: 200, contentType: "text/event-stream; charset=utf-8",
+      headers: { "cache-control": "no-store" },
+      body: 'event: status\\ndata: {"text":"Đang tra cứu…"}\\n\\nevent: done\\ndata: {"reply":"PSE RAG synthetic locale verification passed."}\\n\\n'.replaceAll('\\n', '\n'),
     });
   });
 
@@ -40,7 +43,7 @@ try {
   await input.waitFor({ state: "visible", timeout: 15000 });
   await input.fill("Sản phẩm NPK của PSE");
   await page.locator("#pse-agent-dialog .pse-agent-form button[type=submit]").click();
-  await page.waitForFunction(() => document.querySelectorAll("#pse-agent-dialog .pse-agent-bot").length > 1);
+  await page.waitForFunction(() => document.querySelector("#pse-agent-dialog")?.textContent?.includes("PSE RAG synthetic locale verification passed."), null, { timeout: 15000 });
   assert.equal(seen.length, 1);
   assert.equal(seen[0].locale, "vi", "Vietnamese route should forward VI locale");
   assert.equal(seen[0].message, "Sản phẩm NPK của PSE");
@@ -49,7 +52,7 @@ try {
   await page.evaluate(() => document.documentElement.lang = "en");
   await input.fill("Company news");
   await page.locator("#pse-agent-dialog .pse-agent-form button[type=submit]").click();
-  await page.waitForFunction(() => document.querySelectorAll("#pse-agent-dialog .pse-agent-bot").length > 2);
+  await page.waitForFunction(() => document.querySelectorAll("#pse-agent-dialog .pse-agent-bot").length > 2 && !document.querySelector("#pse-agent-dialog .pse-agent-provisional"), null, { timeout: 15000 });
   assert.equal(seen.length, 2);
   assert.equal(seen[1].locale, "en", "English route must forward EN locale");
   await page.unroute("**/api/agent/chat");
