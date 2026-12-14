@@ -1,0 +1,28 @@
+name: PSE RAG fiscal follow-up live JSON/SSE QA (NO DEPLOY)
+on:
+  push:
+    branches: [main]
+    paths: [.pse-rag-followup-live-qa-request]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-rag-followup-live-qa
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify two actual multi-turn REST and SSE sessions with protected cleanup
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-followup-live-qa.py
+          python3 scripts/pse-rag-followup-live-qa.py
+          echo 'RG2_033_SYNTHETIC_QA=PASS NO_DEPLOY=PASS'
