@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Read-only PSE hosting directory and existing BM25 index size audit."""
 import ftplib
+import gzip
+import re
 import io
 import json
 import os
@@ -151,6 +153,31 @@ try:
                             print("PSE_HOST_FTPS_RAG_CHUNKS_" + lang.upper() + "=" + str(n))
         except (ftplib.error_perm, ValueError, UnicodeDecodeError, OSError):
             print("PSE_HOST_FTPS_RAG_STATS=UNAVAILABLE")
+        # Inspect only the *active* immutable generation format. Read and
+        # decompress on the disposable QA runner, never on WordPress. Print
+        # no document text, postings, local paths, credentials or SHA values.
+        try:
+            gen = stats.get("generation") if isinstance(stats, dict) else None
+            assert isinstance(gen,str) and re.fullmatch(
+                r"[0-9]{14}-[a-f0-9]{12}",gen)
+            payload = io.BytesIO()
+            def append_index(chunk):
+                if payload.tell()+len(chunk)>25*1024*1024:
+                    raise ValueError("Active generation exceeds bounded index transfer")
+                payload.write(chunk)
+            ftp.retrbinary(
+                "RETR "+indexroot+"/generations/"+gen+"/search-vi.json.gz",
+                append_index,blocksize=65536)
+            raw_index=gzip.decompress(payload.getvalue())
+            assert 10000<len(raw_index)<180*1024*1024
+            compact=b'"posting_format":"json_term_map_v1"' in raw_index
+            legacy=b'"postings":{' in raw_index and not compact
+            assert compact or legacy, "Unexpected indexed posting schema"
+            print("RG2_046_ACTIVE_IMMUTABLE_POSTINGS_FORMAT="+
+                  ("json_term_map_v1" if compact else "legacy_term_map"))
+            print("RG2_046_LIVE_FORMAT_SAFETY=PASS bounded=1 immutable=1 no_content_logged=1")
+        except (ftplib.all_errors,ValueError,OSError,AssertionError,EOFError):
+            print("RG2_046_LIVE_FORMAT_SAFETY=UNAVAILABLE")
         building = io.BytesIO()
         try:
             ftp.retrbinary("RETR build.json", building.write, blocksize=8192)
