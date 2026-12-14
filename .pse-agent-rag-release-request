@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "3cff561e5286b8a17c6f7bd59d52f3f2bc68fbd4",
+  "php_sha": "0a0803ef1dcf57458c104e63ec189e74e3ce330e",
   "scope": "rag-only",
-  "objective": "RG2-032: Compare Q3/2025 and corrected Q3/2026 cumulative nine-month profit using independently verified immutable primary PDF facts; fail closed on absent/ambiguous evidence, no extra LLM synthesis.",
-  "release_note": "Source PHP RAG CI #49204442526 success, FTP read-only preflight #49204442484 success, Agent security #49204442520 success. Six-file guarded FTP with private rollback and P0.3 WordPress source gate. No Astro build."
+  "objective": "RG2-033: Source-bound fiscal follow-ups, explicit year correction and safe quarter-vs-YTD disambiguation based solely on prior user turns.",
+  "release_note": "Source regression #49205436816 PASS; FTPS read-only preflight #49205436780 PASS; security #49205436826 PASS. Six-file audited FTPS allowlist, 77294 provenance gate, private backups, no Astro build or CMS article edits. Live multi-turn JSON/SSE QA separate."
 }
