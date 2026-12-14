@@ -110,6 +110,20 @@ def inspect_pdf(owner,meta,raw,hold,td):
             "unsupported_count":len(unsupported),
             "all_chosen_numbers_reproduced":not unsupported,
         }
+        choices=[]
+        for candidate in opts:
+            k=(candidate.get("dpi"),candidate.get("psm"))
+            if not candidate.get("passes_existing_contract") or k not in numeric:continue
+            nums=numeric[k]
+            others=[v for p,v in numeric.items() if p!=k]
+            unsupported=[n for n in nums if not any(n in other for other in others)]
+            choices.append({"dpi":k[0],"psm":k[1],
+                            "long_digit_count":len(nums),
+                            "unsupported_count":len(unsupported),
+                            "numeric_consensus":len(unsupported)==0,
+                            "text_bytes":candidate["transcript_bytes"],
+                            "ascii_words":candidate["ascii_words"]})
+        result["candidate_numeric_coverage"]=choices
         result["ocr_alternative_metrics"]=opts
     return result
 
