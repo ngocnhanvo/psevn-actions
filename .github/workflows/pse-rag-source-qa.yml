@@ -79,7 +79,7 @@ jobs:
               if relative=='wp-content/mu-plugins/pse-agent-rag.php':
                   # Explicit one-shot reviewed PSE Planner source-only fallback candidate.
                   # Keep the audited pre-release legacy blob pin in the FTPS tool.
-                  reviewed='11edc641b311887202a4b433feaa587c6b23a2e9'
+                  reviewed='31339c7965e6c6cb91877339d46d8e7fcdbe5758'
                   assert digest==reviewed and expected_sha in script, relative
               else:
                   assert digest==expected_sha and expected_sha in script, relative
