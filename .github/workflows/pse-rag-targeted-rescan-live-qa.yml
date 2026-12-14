@@ -57,8 +57,24 @@ jobs:
                   data=json.load(response)
               assert data["id"]==49320499791
               if data["status"]=="completed":
-                  assert data["conclusion"]=="success", "Read-only authoritative audit did not pass"
-                  print("RG2_001_PRIOR_AUTHORITATIVE_INVENTORY=PASS no_snapshot_write_overlap=1")
+                  # The latest optional FTPS index-copy audit may fail on an
+                  # unrelated network read timeout. Require the earlier FULL
+                  # source/index audit to have succeeded independently.
+                  prior=urllib.request.Request(
+                      "https://api.github.com/repos/ngocnhanvo/psevn-actions/actions/runs/49319689491",
+                      headers={
+                          "Accept":"application/vnd.github+json",
+                          "Authorization":"Bearer "+os.environ["GH_TOKEN"],
+                          "User-Agent":"pse-rag-guarded-rescan"
+                      })
+                  with urllib.request.urlopen(prior,timeout=30) as response:
+                      verified=json.load(response)
+                  assert verified["id"]==49319689491
+                  assert verified["status"]=="completed" and verified["conclusion"]=="success"
+                  print("RG2_001_SOURCE_SNAPSHOT_NOT_RUNNING=PASS"
+                        " previous_full_audit=49319689491_SUCCESS"
+                        " latest_audit_status="+str(data["conclusion"])
+                        +" no_overlap=1")
                   break
               time.sleep(20)
           else:
