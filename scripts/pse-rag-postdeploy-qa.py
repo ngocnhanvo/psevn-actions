@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import ftplib
 import gzip
+import hashlib
 import io
 import json
 import os
+import re
 import ssl
 import time
 import urllib.error
@@ -86,10 +88,30 @@ while time.monotonic() < end:
                 elif int(stats.get("document_index_version") or 0) < 7:
                     last_state = "historical-document-backfill-pending"
                 else:
-                    payload = get_file(ftp, "search-vi.json.gz")
+                    # ready.json is the atomic pointer. Root-level shadows are
+                    # intentionally NOT updated by two-phase full-build promotion.
+                    # Always read the immutable active generation, never a stale
+                    # compatibility shadow, and bind it to its manifest SHA.
+                    gen = stats.get("generation", "")
+                    if not isinstance(gen, str) or not re.fullmatch(r"\\d{14}-[a-f0-9]{12}", gen):
+                        last_state = "active-generation-invalid"
+                        time.sleep(5)
+                        continue
+                    manifest_bytes = get_file(ftp, "generations/" + gen + "/manifest.json")
+                    if not manifest_bytes:
+                        last_state = "active-generation-manifest-missing"
+                        time.sleep(5)
+                        continue
+                    manifest = json.loads(manifest_bytes)
+                    assert manifest.get("generation") == gen
+                    assert manifest.get("stats") == stats, "Ready/manifest generation stats mismatch"
+                    expected_sha = manifest.get("files", {}).get("search-vi.json.gz")
+                    assert isinstance(expected_sha, str) and re.fullmatch(r"[0-9a-f]{64}", expected_sha)
+                    payload = get_file(ftp, "generations/" + gen + "/search-vi.json.gz")
                     if not payload:
-                        last_state = "vi-index-absent"
+                        last_state = "vi-index-absent-in-active-generation"
                     else:
+                        assert hashlib.sha256(payload).hexdigest() == expected_sha, "Index generation SHA mismatch"
                         index = json.loads(gzip.decompress(payload))
                         assert index.get("locale") == "vi"
                         chunks = index.get("chunks", {})
