@@ -158,7 +158,10 @@ try:
                     unsupported+=1
                     continue
                 candidates.add((owner,path))
-    assert 0 < len(candidates)<=16
+    # Several approved source posts link multiple other public PDFs. Count
+    # *candidate links*, not owner IDs. Strict ALLOW_OVERSIZED_OWNER_IDS,
+    # published-body source proof, per-file SHA and one-write budget remain.
+    assert 0 < len(candidates) <= 128, "Oversized OCR candidate inventory outside reviewed bound"
     print("RG2_LARGE_SEED_PUBLISHED_URL_CANDIDATES="+str(len(candidates))+
           " unsupported_link_spellings="+str(unsupported))
     written=0
