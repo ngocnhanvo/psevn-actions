@@ -88,7 +88,7 @@ jobs:
               if relative=='wp-content/mu-plugins/pse-agent-rag.php':
                   # Explicit one-shot reviewed PSE Planner source-only fallback candidate.
                   # Keep the audited pre-release legacy blob pin in the FTPS tool.
-                  reviewed='56e8472ad96b49b127d211ae2a6aa1fde9779588'
+                  reviewed='cb1e705a20285934b61982baebe3155761c3bc94'
                   assert digest==reviewed and expected_sha in script, relative
               elif relative=='wp-content/mu-plugins/pse-agent-rag-documents.php':
                   # Current reviewed source only extends bounded offline PDF
@@ -107,6 +107,14 @@ jobs:
           assert "glob($base . '/doc-ready/*.json')" in documents
           assert "'legacy_doc_transcript_ready'" in documents
           assert "'source_sha256'" in documents
+          rag=(Path('php')/'wp-content/mu-plugins/pse-agent-rag.php').read_text()
+          assert "'last_publisher_resources'" in rag
+          assert "'peak_php_bytes'=>memory_get_peak_usage(true)" in rag
+          assert "is_int($elapsed)" in rag and "is_int($peak)" in rag
+          tests=(Path('php')/'wp-content/mu-plugins/esc-agent/tests/pse-rag-regression.php').read_text()
+          assert 'RG2-046 actual PHP publisher has a private bounded memory/time sample' in tests
+          print('RG2_046_PHP_PUBLISHER_METRICS_SOURCE_GUARD=PASS no_chat_logging=1')
+
           print('RG2_017_LEGACY_DOC_PRIVATE_SHA_SOURCE=PASS no_source_overwrite=1')
 
           assert "private static function canonicalUploadPath(" in documents
