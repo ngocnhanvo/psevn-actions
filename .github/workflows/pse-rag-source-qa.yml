@@ -79,7 +79,7 @@ jobs:
           import hashlib
           for relative,expected_sha in [
               ('wp-content/mu-plugins/pse-agent-rag.php','5b99206b72ae0a491c44a29efee5657fb6e539c9'),
-              ('wp-content/mu-plugins/pse-agent-rag-documents.php','a02c16ac4a6ad95a3274473b792b2d882da377f2'),
+              ('wp-content/mu-plugins/pse-agent-rag-documents.php','781716b45b948a4cce2bcf12330d53f0b7ea1596'),
               ('wp-content/mu-plugins/esc-agent/src/Data/TablePressData.php','94c58b931be73018073d8fb4256726fa5bc6c2d0'),
           ]:
               blob=Path('php')/relative
@@ -172,6 +172,11 @@ jobs:
           assert "RG2_037_SOURCE_CLASSIFICATIONS=PASS" in fixture
           assert "The reception LLM can be exhausted between two successive requests." in rag
           assert "RG2_037_PLANNER_OUTAGE_FALLBACK=PASS" in fixture
+          assert "RG2_014_PLAIN_PDF_THREE_PAGE_NUMERIC_ORDER=PASS" in fixture
+          assert "RG2-014 PDF exceeds safe text budget: reject" in fixture
+          assert "private static function clean(string $value, bool $allowTruncate = true)" in documents
+          assert "self::clean($text !== '' ? $text : self::fallbackPdf($path), false)" in documents
+          print('RG2_014_PLAIN_PDF_SOURCE_QA=PASS real_three_pages=1 fail_closed_size=1')
           print('RG2_037_SOURCE_STATUS_CI_GUARD=PASS exact_public_id=1 source_locale=1 no_secret_logs=1')
 
           print('RG2_041_SOURCE_PROVENANCE_QA=PASS read_only=1 no_extra_llm=1')
