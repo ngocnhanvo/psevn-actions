@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
-MAX_PDF=16777216
+MAX_PDF=67108864
 MAX_TEXT=180000
 MAX_PAGES=150
 PAGES_PER_RUN=6
