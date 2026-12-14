@@ -49,6 +49,9 @@ if sys.argv[1] == "selftest":
             assert 0 <= shard < total
             assert sum(1 for index in range(total) if index==shard)==1
             assert shard_for_digest(digest,total)==shard_for_digest(digest,total)
+    example=hashlib.sha256(b"known-public-binary").hexdigest()+"-77294.json"
+    assert re.fullmatch(r"[a-f0-9]{64}-[1-9][0-9]*\\.json", example)
+    assert not re.fullmatch(r"[a-f0-9]{64}-[1-9][0-9]*\\.json", "../"+example)
     print("RG2_OCR_SHARD_SELFTEST=PASS partitions=1,2,4 digests_per_partition=8000")
     raise SystemExit(0)
 env = {}
@@ -122,7 +125,7 @@ def queue_items(max_results=1):
             return []
         raise
     all_valid_names = sorted(name for name in names
-                         if re.fullmatch(r"[a-f0-9]{64}-[1-9][0-9]*\\.json",
+                         if re.fullmatch(r"[a-f0-9]{64}-[1-9][0-9]*\.json",
                                          name.rsplit("/", 1)[-1]))
     valid_names = [name for name in all_valid_names
                    if shard_for_digest(name.rsplit("/",1)[-1][:64], OCR_SHARD_COUNT)==OCR_SHARD_INDEX]
