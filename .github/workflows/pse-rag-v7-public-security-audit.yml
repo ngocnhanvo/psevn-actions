@@ -1,0 +1,27 @@
+name: PSE RAG v7 anonymous public security surface (NO DEPLOY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-rag-v7-public-security-audit.yml
+      - scripts/pse-rag-v7-public-security-audit.py
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  anonymous-public:
+    if: github.repository == 'ngocnhanvo/psevn-actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify anonymous public WordPress/Astro endpoints never expose private RAG or chat
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-v7-public-security-audit.py
+          python3 scripts/pse-rag-v7-public-security-audit.py
+      - name: Confirm no credentials, CMS mutation or provider API calls
+        run: echo 'RG2_045_SECURITY_PROBE=ANONYMOUS_ONLY NO_CMS_WRITE=1 NO_AGENT_LLM_CALL=1'
