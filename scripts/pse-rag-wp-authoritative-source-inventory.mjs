@@ -149,8 +149,78 @@ try{
       assert(!intersection.has(id),"Published ID duplicated across CPTs");
       intersection.add(id);
     }
+  // An independent, content-aware published REST pass, bounded to 50 rows
+  // per HTTP request. ACF absence in REST is "unexposed", NOT missing ACF.
+  const detail={}, coverage={};
+  for (const type of ["post","page","product"]) {
+    const route=type==="post"?"posts":type==="page"?"pages":"product";
+    const expectedIds=new Set(records[type]);
+    const observed=new Set();
+    const items={};
+    const pages=Math.ceil(expectedIds.size/50);
+    assert(pages<=200,"Full content inventory would exceed bounded REST pagination");
+    for(let n=1;n<=pages;n++){
+      assert(Date.now()<deadline,"Content-aware WordPress inventory exceeded time budget");
+      const u=origin.origin+"/wp-json/wp/v2/"+route+
+        "?context=edit&status=publish&per_page=50&page="+n+
+        "&_fields=id,status,content,excerpt,acf,meta";
+      const response=await page.request.get(u,{timeout:35000,failOnStatusCode:false,
+        headers:{"Accept":"application/json","X-WP-Nonce":nonce}});
+      assert(response.status()===200,"Published detail REST HTTP "+response.status()+" type="+type);
+      const list=await response.json();
+      assert(Array.isArray(list),"WP source details are not a list");
+      for(const post of list){
+        assert(Number.isSafeInteger(post.id)&&post.status==="publish"&&expectedIds.has(post.id),
+          "Authorized details not in published source ID snapshot");
+        assert(!observed.has(post.id),"Duplicate published detail ID");
+        observed.add(post.id);
+        const textSource=v=>typeof v==="string"?v:
+          (v&&typeof v==="object"?(v.raw||v.rendered||""):"");
+        const content=textSource(post.content);
+        const excerpt=textSource(post.excerpt);
+        const acf=post.acf&&typeof post.acf==="object"?post.acf:{};
+        const meta=post.meta&&typeof post.meta==="object"?post.meta:{};
+        const langFromAcf=Object.hasOwn(acf,"product_lang");
+        const langFromMeta=Object.hasOwn(meta,"product_lang");
+        const rawLang=langFromAcf?acf.product_lang:(langFromMeta?meta.product_lang:null);
+        const lang=typeof rawLang==="string"?rawLang.trim().toLowerCase():"";
+        const joined=[content,excerpt,JSON.stringify(acf)].join(" ");
+        const urls=[...joined.matchAll(/(?:https?:\/\/[^\s"'<>]{0,180})?\/wp-content\/uploads\/[^\s"'<>]{1,300}\.(?:pdf|docx?|xlsx?|pptx?|odt|ods|txt)(?:\?[^"'<>\s]{0,80})?/gi)]
+          .map(m=>m[0]).filter(x=>x.length<420);
+        const linked=[...new Set(urls.map(v=>{
+          try{return new URL(v,origin.origin).pathname;}catch{return "";}
+        }).filter(v=>v.startsWith("/wp-content/uploads/")))];
+        const simple=content.replace(/<[^>]{0,1200}>/g," ")
+          .replace(/\[[^\]]{0,1200}\]/g," ").replace(/&[a-z0-9#]+;/gi," ").trim();
+        items[post.id]={
+          lang_exposed:langFromAcf||langFromMeta,
+          lang:lang==="vi"||lang==="en"?lang:(lang===""?"": "invalid"),
+          has_plain_text:simple.length>0,
+          has_public_links:linked.length>0,
+          linked_document_urls:linked.slice(0,256),
+          table_shortcode:/\[\s*table\s+[^\]]{0,250}\bid\s*=/i.test(joined),
+        };
+      }
+    }
+    assert(observed.size===expectedIds.size,"Missing content details despite full published ID enumeration: "+type);
+    detail[type]=items;
+    const values=Object.values(items);
+    coverage[type]={
+      known_lang:values.filter(x=>x.lang_exposed).length,
+      rest_lang_unexposed:values.filter(x=>!x.lang_exposed).length,
+      vi:values.filter(x=>x.lang==="vi").length,
+      en:values.filter(x=>x.lang==="en").length,
+      empty_lang_when_exposed:values.filter(x=>x.lang_exposed&&x.lang==="").length,
+      invalid_lang_when_exposed:values.filter(x=>x.lang==="invalid").length,
+      plain_text:values.filter(x=>x.has_plain_text).length,
+      public_document_links:values.filter(x=>x.has_public_links).length,
+      table_shortcode:values.filter(x=>x.table_shortcode).length,
+    };
+    console.log("RG2_WP_CONTENT_AUDIT "+type+" "+JSON.stringify(coverage[type]));
+  }
+  console.log("RG2_WP_CONTENT_DETAIL_COMPLETE=PASS ids="+total+" CMS_WRITES=0");
   writeFileSync("pse-rag-auth-source-inventory.json",JSON.stringify({
-    source:"wordpress-authenticated",complete:true,types:records,counts:expected,modes,
+    source:"wordpress-authenticated",complete:true,types:records,counts:expected,modes,details:detail,
   }),{mode:0o600});
   console.log("RG2_WP_AUTH_PUBLISHED_TOTAL="+total);
   console.log("RG2_WP_AUTH_COMPLETE=PASS no_CMS_writes=1 no_LLM_calls=1 types=3");

@@ -73,6 +73,52 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
             elif kind=="document":
                 indexed_docs[locale]+=1
         print("RG2_INDEX_CHUNKS_"+locale+"="+str(len(chunks)))
+    # A source with only PDF/TablePress chunks must be distinguished from
+    # a missing source. Index 'document' record IDs encode their public owner.
+    document_owners=set()
+    table_owners=set()
+    indexed_document_urls=set()
+    for locale in ("vi","en"):
+        try:
+            search=json.loads(gzip.decompress(get("generations/"+gen+"/search-"+locale+".json.gz")))
+        except ftplib.error_perm as exc:
+            if str(exc).startswith("550"): continue
+            raise
+        for row in search.get("chunks",{}).values():
+            if not isinstance(row,dict): continue
+            ident=str(row.get("id","")).split(":",1)[0]
+            kind=str(row.get("type",""))
+            if kind=="document":
+                match=re.match(r"^media-(\d+)-",ident)
+                if match: document_owners.add(int(match.group(1)))
+                indexed_document_urls.add(str(row.get("url","")))
+            if kind=="table":
+                match=re.match(r"^table-(\d+)-",ident)
+                if match: table_owners.add(int(match.group(1)))
+    detail=data.get("details") or {}
+    for kind in ("post","page","product"):
+        rows=detail.get(kind) or {}
+        assert len(rows)==len(ids[kind]), "Missing authenticated source detail rows"
+        documented=set(int(p) for p in rows)
+        assert documented==ids[kind], "Detail IDs do not match authoritative count"
+        owner_only=[pid for pid in ids[kind] if pid not in {i for (t,i) in indexed if t==kind}
+                    and pid in (document_owners|table_owners)]
+        truly_absent=[pid for pid in ids[kind] if pid not in {i for (t,i) in indexed if t==kind}
+                      and pid not in (document_owners|table_owners)]
+        by_lang=collections.Counter(
+            ("rest_field_hidden" if not rows[str(pid)]["lang_exposed"] else
+             (rows[str(pid)]["lang"] or "missing")) for pid in truly_absent)
+        linked=[(pid,url) for pid,r in ((id,rows[str(id)]) for id in ids[kind])
+                for url in r.get("linked_document_urls",[])]
+        unindexed=[(pid,url) for pid,url in linked if url not in indexed_document_urls]
+        print("RG2_OWNER_ONLY_"+kind+"="+str(len(owner_only)))
+        print("RG2_NO_KNOWN_INDEX_RECORD_"+kind+"="+str(len(truly_absent)))
+        print("RG2_ABSENT_REST_LANGUAGE_"+kind+"="+json.dumps(dict(by_lang),sort_keys=True))
+        print("RG2_LINKED_PUBLIC_FILES_"+kind+"="+str(len(linked)))
+        print("RG2_LINKED_FILES_NO_DOC_CHUNKS_"+kind+"="+str(len(unindexed)))
+        print("RG2_LINKED_FILES_NO_DOC_CHUNKS_SAMPLE_"+kind+"="+
+              json.dumps([x[0] for x in unindexed[:12]]))
+    print("RG2_WORDPRESS_AUTHORITATIVE_LANGUAGE_DISCLOSURE=CHECKED")
     covered={kind:{pid for (t,pid) in indexed if t==kind} for kind in ids}
     missing={kind:ids[kind]-covered[kind] for kind in ids}
     stale={kind:covered[kind]-ids[kind] for kind in ids}

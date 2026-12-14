@@ -67,7 +67,9 @@ jobs:
           print('RG2_STATE_PROBE=PASS CMS_WRITE=0 FTPS_WRITE=0')
           PY
   source-index:
-    if: github.repository == 'ngocnhanvo/psevn-actions'
+    # Legacy detailed FTP walk is retained for explicit manual dispatch only.
+    # Never run this long archived inventory simultaneously with new read-only source audit.
+    if: github.repository == 'ngocnhanvo/psevn-actions' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
