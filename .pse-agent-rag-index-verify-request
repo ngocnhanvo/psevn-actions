@@ -8,3 +8,8 @@ expected_document_index_version=7
 required_original_pdf=/wp-content/uploads/2026/10/pse-legacy-a76dc497f143887c.pdf
 required_corrected_2026_pre_tax_9m=21.439.803.865
 mode=READ_ONLY_INDEX_QA;WORDPRESS_CRON_PULSE
+
+rerun_post_ocr=2026-12-14
+original_2025_ocr=49198244628
+explanation_2025_ocr=49198652048
+require_active_v7_source_sync=true
