@@ -3,8 +3,9 @@
   "repo": "ngocnhanvo/psevn-php",
   "branch": "master",
   "scope": "knowledge-audit-only",
-  "php_sha": "b346045dc5d0648a631098059f8dbd0d60d4006d",
-  "source_ci_run": 49007902646,
-  "reason": "Read-only TablePress canonical shortcode option mapping and potential chunk counts to locate missing RAG evidence; no CMS writes",
-  "retry_reason": "First run 49007987106 safely blocked at similarity 0.819. Script 7c53c494 now permits ONLY exact formerly deployed admin audit Git blob 2030577804d7bdb0fe2dc78b815f82b0ba3b86cd and verifies read-only markers. No generic drift bypass."
+  "php_sha": "f66e87f1ed9e814f17b423598e831bbb81a79f86",
+  "source_ci_run": 49208807558,
+  "reason": "RG2-001/002 bounded administrator-only, read-only WordPress posts/pages/products and real product_lang source inventory in 100-owner pages. Existing audited source control panel only; no public endpoint, no CMS changes.",
+  "preflight": "PSE WordPress FTPS target TLS+identity PASS; old 130 lines to candidate 171 lines similarity 0.857143 (>0.85 safety threshold), one file, source syntax+read-only guards PASS. Preserve private rollback and remote hash verification.",
+  "no_astro_build": true
 }
