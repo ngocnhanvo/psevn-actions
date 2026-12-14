@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "f3855a3302c3304c06865f8e5a6be72b0019806a",
+  "php_sha": "a41816e95ebbee807aaaa31ff932bd2618242527",
   "scope": "rag-only",
-  "objective": "Scoped first-party outage-only current WordPress latest shareholder/news chronology and exact WooCommerce SKU pricing. Current PHP source QA #49291822343 SUCCESS; no new LLM, no WP editorial writes, no full RAG index build.",
-  "release_note": "Source PHP regression + Astro locale #49291822343 SUCCESS, 6-file guarded FTPS release, P0.3 source proof, exact PHP HEAD f3855a3302c3304c06865f8e5a6be72b0019806a. Preserve rollback and protected code SHA. Then rerun independent RG2-041 live public oracle #49289786173."
+  "objective": "Strict, source-bound PSE latest shareholder/news chronology and exact Woo product price take precedence over generic LLM Planner direct-response; only after configured Planner, no additional provider, no invented prices.",
+  "release_note": "Source PHP regression and Astro locale #49293338362 SUCCESS, exact PHP master a41816e95ebbee807aaaa31ff932bd2618242527. Scope six-file guarded FTPS release with source article 77294 proof, remote SHA readback and private rollback, then independent live RG2-041 oracle."
 }
