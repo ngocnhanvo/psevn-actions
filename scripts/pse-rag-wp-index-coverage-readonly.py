@@ -216,8 +216,14 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
         if owner not in owner_ids: continue
         record=json.loads(get("source-status/"+str(owner)+".json",80000))
         assert int(record.get("post_id",0))==owner,"Wrong source status document"
-        assert record.get("state")==row.get("state"),"WordPress metadata changed during audit"
+        # OCR sidecars can complete and WP-Cron can update private source-status
+        # between authoritative DB read and this slower FTPS manifest scan.
+        # This is NOT a WordPress postmeta mutation. Report the drift explicitly
+        # and withhold atomic-parity acceptance, rather than aborting the entire
+        # provenance report after hundreds of bounded read-only transfers.
         state=str(record.get("state",""))
+        if state != str(row.get("state","")):
+            classes["owner:status_changed_during_audit"]+=1
         classes["state:"+state]+=1
         for issue in record.get("failed_documents",[])[:32]:
             reason=str(issue.get("reason",""))
@@ -232,6 +238,8 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
             failing_ids.append(owner)
     print("RG2_SOURCE_PARTIAL_FAILURE_CLASSES="+json.dumps(dict(classes),sort_keys=True))
     print("RG2_PARTIAL_SOURCE_OWNERS="+str(len(affected)))
+    print("RG2_SOURCE_STATUS_DRIFT_DURING_AUDIT="+str(classes["owner:status_changed_during_audit"]))
+    print("RG2_SOURCE_STATUS_SNAPSHOT_ATOMIC="+str(classes["owner:status_changed_during_audit"]==0).lower())
     print("RG2_PARTIAL_STATUS_SAMPLE="+json.dumps(failing_ids))
     # Link vs immutable OCR-queue identity (source_id + public path + digest).
     # Counts include each owner-path only once; this is a read-only inventory,
@@ -284,6 +292,8 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
     },sort_keys=True))
     print("RG2_OCR_LINK_GAP_OWNER_SAMPLE="+json.dumps(
         sorted({x[0] for x in missing_without_ocr})[:12]))
-    print("RG2_OCR_INDEX_RECONCILIATION=PASS read_only=1 queued_not_automatically_processed=1")
+    print("RG2_OCR_INDEX_RECONCILIATION=OBSERVED read_only=1 "
+          "source_status_snapshot_atomic="+str(classes["owner:status_changed_during_audit"]==0).lower()
+          +" queued_not_automatically_processed=1")
     print("RG2_SOURCE_SKIP_CLASS_DIAGNOSTIC=PASS no_public_private_data=1 FTPS_WRITES=0")
     print("RG2_WP_INDEX_INVENTORY=OBSERVED READ_ONLY=PASS full_document_link_parity=NOT_YET_VERIFIED")
