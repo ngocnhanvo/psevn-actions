@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/psevn-php
-          ref: fcb3193da5289f22694230d83d89aca7a5316a22
+          ref: 70993cf917130b162f108346bbfc2a0af2c210fb
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
       - name: Lint and execute hermetic PSE managed profile + LLM health test
