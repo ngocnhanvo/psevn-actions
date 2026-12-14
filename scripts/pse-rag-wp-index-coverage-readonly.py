@@ -233,5 +233,57 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
     print("RG2_SOURCE_PARTIAL_FAILURE_CLASSES="+json.dumps(dict(classes),sort_keys=True))
     print("RG2_PARTIAL_SOURCE_OWNERS="+str(len(affected)))
     print("RG2_PARTIAL_STATUS_SAMPLE="+json.dumps(failing_ids))
+    # Link vs immutable OCR-queue identity (source_id + public path + digest).
+    # Counts include each owner-path only once; this is a read-only inventory,
+    # NOT permission to process all queue entries on a hosting worker.
+    try:
+        manifest_names=ftp.nlst(root+"/ocr-queue")
+    except ftplib.error_perm as exc:
+        if str(exc).startswith("550"): manifest_names=[]
+        else: raise
+    manifest_names=[n for n in manifest_names if re.fullmatch(
+        r"[0-9a-f]{64}-[1-9][0-9]*\.json",str(n).rsplit("/",1)[-1])]
+    assert len(manifest_names)<=500, "OCR queue exceeds bounded metadata-only audit"
+    ocr_items={}
+    digests=collections.defaultdict(set)
+    ocr_locale=collections.Counter()
+    for name in manifest_names:
+        meta=json.loads(get("ocr-queue/"+name.rsplit("/",1)[-1],3500))
+        digest=str(meta.get("sha256",""))
+        owner=meta.get("source_post_id")
+        url=str(meta.get("public_url",""))
+        lang=meta.get("locale")
+        assert meta.get("version")==1 and re.fullmatch(r"[a-f0-9]{64}",digest)
+        assert isinstance(owner,int) and owner in owner_ids
+        assert url.startswith("/wp-content/uploads/") and url.endswith(".pdf")
+        assert lang in ("vi","en") and source[owner]["lang"]==lang, "OCR owner locale changed"
+        assert name.rsplit("/",1)[-1]==digest+"-"+str(owner)+".json","OCR manifest name mismatch"
+        assert (owner,url) not in ocr_items,"Duplicate OCR source owner/path"
+        ocr_items[(owner,url)]=digest
+        digests[digest].add(owner)
+        ocr_locale[lang]+=1
+    linked_by_owner={
+        (pid,url) for kind in ids for pid in ids[kind]
+        for url in data["details"][kind][str(pid)].get("linked_document_urls",[])
+        if source[pid]["lang"] in ("vi","en")
+    }
+    missing_link_pairs={(owner,url) for owner,url in linked_by_owner
+                        if url not in indexed_document_urls}
+    exact_queued=missing_link_pairs.intersection(ocr_items)
+    pending_without_link=set(ocr_items)-linked_by_owner
+    missing_without_ocr=missing_link_pairs-set(ocr_items)
+    print("RG2_OCR_QUEUE_OWNER_PATH_PROOF="+json.dumps({
+        "queue_manifests":len(ocr_items),
+        "unique_pdf_binary_sha":len(digests),
+        "locale":dict(ocr_locale),
+        "valid_lang_unique_link_pairs":len(linked_by_owner),
+        "missing_doc_chunk_link_pairs":len(missing_link_pairs),
+        "matched_ocr_queue_owner_links":len(exact_queued),
+        "eligible_links_without_ocr":len(missing_without_ocr),
+        "ocr_manifests_without_rest_body_link":len(pending_without_link),
+    },sort_keys=True))
+    print("RG2_OCR_LINK_GAP_OWNER_SAMPLE="+json.dumps(
+        sorted({x[0] for x in missing_without_ocr})[:12]))
+    print("RG2_OCR_INDEX_RECONCILIATION=PASS read_only=1 queued_not_automatically_processed=1")
     print("RG2_SOURCE_SKIP_CLASS_DIAGNOSTIC=PASS no_public_private_data=1 FTPS_WRITES=0")
     print("RG2_WP_INDEX_INVENTORY=OBSERVED READ_ONLY=PASS full_document_link_parity=NOT_YET_VERIFIED")

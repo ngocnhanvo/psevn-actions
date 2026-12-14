@@ -268,6 +268,26 @@ try{
   }
   console.log("RG2_WP_DB_SOURCE_READBACK=PASS published="+dbRows.length+
     " pages="+expectedPages+" CMS_WRITES=0 DB_WRITES=0");
+  // Two sources may hit bounded PDF/attachment ingestion limits. Diagnose
+  // their attached-media totals through authenticated read-only REST without
+  // requesting or publishing binary media.
+  for(const owner of dbRows.filter(x=>x.state==="document_limit_exceeded")){
+    const route=origin.origin+"/wp-json/wp/v2/media?context=edit&parent="+owner.id+
+      "&per_page=1&_fields=id";
+    let status=0, attachments=null;
+    try {
+      const response=await page.request.get(route,{timeout:25000,failOnStatusCode:false,
+        headers:{"Accept":"application/json","X-WP-Nonce":nonce}});
+      status=response.status();
+      if(status===200){
+        attachments=Number(response.headers()["x-wp-total"]??"");
+        assert(Number.isInteger(attachments)&&attachments>=0,"Invalid media total");
+      }
+    } catch(e) { if(/Invalid media total/.test(String(e))) throw e; }
+    console.log("RG2_LIMITED_OWNER_MEDIA post_id="+owner.id+" rest_status="+status+
+      " child_attachments="+(attachments===null?"unknown":attachments)+
+      " public_refs="+Number(owner.document_links||0));
+  }
   writeFileSync("pse-rag-auth-source-inventory.json",JSON.stringify({
     source:"wordpress-authenticated",complete:true,types:records,counts:expected,modes,details:detail,authoritative_db:dbRows,
   }),{mode:0o600});
