@@ -125,13 +125,13 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
                       and pid not in (document_owners|table_owners)]
         by_lang=collections.Counter(
             ("rest_field_hidden" if not rows[str(pid)]["lang_exposed"] else
-             (rows[str(pid)]["lang"] or "missing")) for pid in truly_absent)
+             (rows[str(pid)]["lang"] or "rest_field_empty")) for pid in truly_absent)
         linked=[(pid,url) for pid,r in ((id,rows[str(id)]) for id in ids[kind])
                 for url in r.get("linked_document_urls",[])]
         unindexed=[(pid,url) for pid,url in linked if url not in indexed_document_urls]
         print("RG2_OWNER_ONLY_"+kind+"="+str(len(owner_only)))
         print("RG2_NO_KNOWN_INDEX_RECORD_"+kind+"="+str(len(truly_absent)))
-        print("RG2_ABSENT_REST_LANGUAGE_"+kind+"="+json.dumps(dict(by_lang),sort_keys=True))
+        print("RG2_ABSENT_REST_FIELD_STATUS_"+kind+"="+json.dumps(dict(by_lang),sort_keys=True))
         print("RG2_LINKED_PUBLIC_FILES_"+kind+"="+str(len(linked)))
         print("RG2_LINKED_FILES_NO_DOC_CHUNKS_"+kind+"="+str(len(unindexed)))
         print("RG2_LINKED_FILES_NO_DOC_CHUNKS_SAMPLE_"+kind+"="+
@@ -208,7 +208,7 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
     affected=[row for row in authoritative if str(row.get("state","")).endswith("_partial")
               or row.get("state") in ("document_limit_exceeded","extraction_failed","ocr_pending",
                   "invalid_permalink","no_usable_document","document_byte_budget_exceeded")]
-    assert len(affected)<=200,"Do not perform unbounded private source status scan"
+    assert len(affected)<=len(owner_ids)<=1000,"Private source scan must stay within verified published ID set"
     classes=collections.Counter()
     failing_ids=[]
     for row in affected:
