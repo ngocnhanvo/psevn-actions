@@ -1,0 +1,100 @@
+name: PSE RAG v7 exact post 77294 language repair (NO ASTRO BUILD)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-rag-v2-77294-lang-repair.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-rag-v2-77294-locale-repair
+  cancel-in-progress: false
+jobs:
+  preflight:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    outputs:
+      source_checked_at: ${{ steps.validate.outputs.source_checked_at }}
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - id: validate
+        name: Verify exact private indexer missing_language evidence (FTPS READ ONLY)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import ftplib,io,json,os,ssl
+          from datetime import datetime
+          from urllib.parse import urlsplit
+          vars={}
+          for raw in os.environ['ENV_FILE'].splitlines():
+            line=raw.strip().removeprefix('export ')
+            if '=' in line:
+              key,value=line.split('=',1)
+              if key=='WC_URL': vars[key]=value.strip().strip("'\"")
+          wp=urlsplit(vars.get('WC_URL',''))
+          assert wp.scheme=='https' and wp.hostname in ('admin.pse.vn','admin-pse.webnvn.com') and wp.path in ('','/')
+          ft=urlsplit(os.environ['FTP_SERVER'] if '://' in os.environ['FTP_SERVER'] else 'ftps://'+os.environ['FTP_SERVER'])
+          assert ft.scheme in ('ftp','ftps') and ft.hostname and ft.port in (None,21)
+          root='/domains/'+wp.hostname+'/.pse-rag-index'
+          with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=30) as ftp:
+            ftp.connect(ft.hostname,ft.port or 21);ftp.auth()
+            ftp.login(os.environ['FTP_USERNAME'],os.environ['FTP_PASSWORD']);ftp.prot_p()
+            def read_json(relative):
+              buffer=io.BytesIO()
+              ftp.retrbinary('RETR '+root+'/'+relative,
+                lambda chunk: (buffer.write(chunk) if buffer.tell()+len(chunk)<=100000
+                  else (_ for _ in ()).throw(ValueError('Unbounded private metadata'))))
+              return json.loads(buffer.getvalue())
+            ready=read_json('ready.json')
+            status=read_json('source-status/77294.json')
+            assert int(ready.get('document_index_version',0))==7 and not ready.get('rollback_hold')
+            assert status.get('post_id')==77294 and status.get('state')=='missing_language'
+            assert status.get('indexed_post') is False
+            assert int(status.get('document_count',-1))==0
+            assert int(status.get('ocr_pending',-1))==0
+            stamp=str(status.get('checked_at',''))
+            datetime.fromisoformat(stamp.replace('Z','+00:00'))
+            try:
+              ftp.size(root+'/build.json')
+            except ftplib.error_perm as exc:
+              assert str(exc).startswith(('550','450'))
+            else:
+              raise RuntimeError('Full RAG build in progress; refuse concurrent repair')
+          with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf-8') as out:
+            out.write('source_checked_at='+stamp+'\n')
+          print('RG2_77294_REPAIR_PREFLIGHT=PASS current_v7=1 stale_missing_locale=1 current_build=0 FTPS_WRITE=0')
+          PY
+  apply:
+    needs: preflight
+    if: needs.preflight.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+      RG2_SCOPE_POST_ID: '77294'
+      RG2_SOURCE_CHECKED_AT: ${{ needs.preflight.outputs.source_checked_at }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate exact owner source gate and scoped repair script
+        run: |
+          node --check scripts/pse-rag-v2-source-gate.mjs
+          node --check scripts/pse-rag-v2-77294-lang-repair.mjs
+          node --test scripts/pse-rag-v2-source-gate.test.mjs
+      - name: Install pinned Playwright wrapper
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Save ONLY verified published VI ACF locale for post 77294
+        run: node scripts/pse-rag-v2-77294-lang-repair.mjs
