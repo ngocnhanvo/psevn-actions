@@ -287,8 +287,19 @@ try:
                               "ocr_transcript_rejected")
             pages=hold.get("pages",0)
             assert type(pages) is int and 0<=pages<=100000
-            owners.append({"owner":owner,"reason":reason,"pages":pages,
-                           "ocr_done":reason=="none"})
+            size=info.get("bytes")
+            assert type(size) is int and 0<size<=67108864
+            long_candidate=(reason=="page_limit_exceeded" and 35<pages<=150
+                and hold.get("version")==1)
+            owners.append({
+                "owner":owner,"reason":reason,"pages":pages,
+                "ocr_done":reason=="none",
+                "source_bytes_band":("0-16MiB" if size<=16777216 else "16-64MiB"),
+                "sha_shard":int(digest[:8],16)%4,
+                "long_candidate":long_candidate,
+                "held_version_valid":hold.get("version")==1,
+                "held_state":str(hold.get("state",""))[:45],
+            })
         print("RG2_001_HELD_PDF_OWNER_REASONS="+json.dumps(sorted(
             owners,key=lambda x:x["owner"]),sort_keys=True))
         print("RG2_001_HELD_PDF_AUDIT=PASS private_source_only=1 no_file_content=1")
