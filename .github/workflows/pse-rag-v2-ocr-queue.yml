@@ -7,7 +7,7 @@ on:
       - scripts/pse-rag-v2-ocr-queue.py
   workflow_dispatch:
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "*/10 * * * *"
 permissions:
   contents: read
 concurrency:
@@ -17,7 +17,7 @@ jobs:
   ocr:
     if: github.repository == 'ngocnhanvo/psevn-actions'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 100
     env:
       ENV_FILE: ${{ secrets.ENV_FILE }}
       FTP_SERVER: ${{ secrets.FTP_SERVER }}
@@ -41,7 +41,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq poppler-utils tesseract-ocr tesseract-ocr-vie
-      - name: OCR at most one fully validated document and atomically verify private sidecar
+      - name: OCR up to eight fully verified documents under a soft runner budget and atomically verify sidecars
         if: steps.pending.outputs.pending == 'true'
         shell: bash
         run: |
