@@ -10,7 +10,7 @@ import ftplib,hashlib,io,json,os,re,ssl,subprocess,tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
-OWNERS=(77825,82508)
+OWNERS=(77825,)
 MAX=67108864
 env={}
 for line in os.environ.get("ENV_FILE","").splitlines():
@@ -79,11 +79,11 @@ def inspect_pdf(owner,meta,raw,hold,td):
     if owner==77825:
         opts=[]
         numeric={}
-        for dpi in (150,220):
+        for dpi in (150,220,300):
             image=Path(td)/("page"+str(dpi)+".png")
             rendered,_=command(["pdftoppm","-f","1","-l","1","-r",str(dpi),"-gray",
                                 "-singlefile","-png",str(source),str(image.with_suffix(""))],sec=40)
-            for psm in (3,6,11):
+            for psm in (3,4,6,11,12):
                 if rendered!=0 or not image.is_file():
                     opts.append({"dpi":dpi,"psm":psm,"render_ok":False,"chars":0})
                     continue
@@ -102,7 +102,8 @@ def inspect_pdf(owner,meta,raw,hold,td):
                              "looks_usable":code==0 and len(text)>80 and good>40})
         chosen=numeric.get((220,11),set())
         references=[numeric.get((dpi,psm),set())
-                    for dpi,psm in [(150,3),(150,6),(150,11),(220,3),(220,6)]]
+                    for dpi in (150,220,300) for psm in (3,4,6,11,12)
+                    if (dpi,psm)!=(220,11)]
         unsupported={num for num in chosen if not any(num in refs for refs in references)}
         result["four_digit_consensus"]={
             "chosen_count":len(chosen),"supported_count":len(chosen)-len(unsupported),
@@ -155,5 +156,5 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
         with tempfile.TemporaryDirectory(prefix="pse-held-pdf-readonly-") as td:
             findings=inspect_pdf(owner,meta,binary,hold,td)
         print("RG2_001_HELD_PDF_RECOVERY="+json.dumps(findings,sort_keys=True))
-print("RG2_001_HELD_PDF_DIAGNOSTIC=PASS owners=2 original_sha_verified=2 "
+print("RG2_001_HELD_PDF_DIAGNOSTIC=PASS owners=1 original_sha_verified=1 "
       "FTPS_WRITES=0 CMS_WRITES=0 PUBLIC_WRITES=0 NO_ASTRO_BUILD=1")
