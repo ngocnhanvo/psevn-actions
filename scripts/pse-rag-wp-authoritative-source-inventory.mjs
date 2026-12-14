@@ -16,7 +16,10 @@ assert.equal(origin.protocol,"https:");
 assert(["admin.pse.vn","admin-pse.webnvn.com"].includes(origin.hostname));
 assert(!origin.username&&!origin.password&&!origin.port&&!origin.search&&!origin.hash&&origin.pathname==="/");
 assert(process.env.WP_ADMIN_USERNAME&&process.env.WP_ADMIN_PASSWORD);
-const browser=await chromium.launch({headless:true});
+const browser=await chromium.launch({
+  headless:true,
+  ...(process.env.PSE_RAG_PW_BROWSER_CHANNEL==="chrome" ? {channel:"chrome"} : {}),
+});
 const page=await browser.newPage({locale:"vi-VN",viewport:{width:1280,height:900}});
 const records={}, modes={}, expected={};
 const deadline=Date.now()+8*60*1000;

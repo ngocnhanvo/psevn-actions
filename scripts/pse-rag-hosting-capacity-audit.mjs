@@ -13,7 +13,10 @@ assert.equal(origin.protocol,"https:");
 assert(["admin.pse.vn","admin-pse.webnvn.com"].includes(origin.hostname));
 assert(!origin.username&&!origin.password&&!origin.port&&!origin.search&&!origin.hash&&origin.pathname==="/");
 assert(process.env.WP_ADMIN_USERNAME&&process.env.WP_ADMIN_PASSWORD,"Missing admin credentials");
-const browser=await chromium.launch({headless:true});
+const browser=await chromium.launch({
+  headless:true,
+  ...(process.env.PSE_RAG_PW_BROWSER_CHANNEL==="chrome" ? {channel:"chrome"} : {}),
+});
 const context=await browser.newContext({viewport:{width:1280,height:900},locale:"en-US"});
 const page=await context.newPage();
 try {

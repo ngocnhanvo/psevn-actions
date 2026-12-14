@@ -12,7 +12,7 @@ permissions:
   contents: read
 concurrency:
   group: pse-rag-v2-full-authoritative-readonly
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   build-state:
     if: github.repository == 'ngocnhanvo/psevn-actions'
@@ -94,17 +94,20 @@ jobs:
     if: github.repository == 'ngocnhanvo/psevn-actions'
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    container:
-      image: mcr.microsoft.com/playwright:v1.64.0-noble
-      options: --ipc=host
     env:
       ENV_FILE: ${{ secrets.ENV_FILE }}
       WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
       WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+      PSE_RAG_PW_BROWSER_CHANNEL: chrome
       FTP_SERVER: ${{ secrets.FTP_SERVER }}
       FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
       FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
     steps:
+      - name: Verify preinstalled Google Chrome (READ ONLY)
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v google-chrome || command -v google-chrome-stable
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
