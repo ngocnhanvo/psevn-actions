@@ -60,23 +60,9 @@ foreach ($questions as $question) {
     if ($hits) { $nonempty++; }
 }
 if ($nonempty < 8) { throw new RuntimeException('Unexpected low source search coverage'); }
-for ($rep=0; $rep<2; $rep++) {
-    foreach ($questions as $question) {
-        $start = hrtime(true);
-        $hits = RagIndex::searchPublished($root, $question, 'vi', 4);
-        $published[] = (hrtime(true) - $start) / 1000000;
-        if (!is_array($hits)) { throw new RuntimeException('Invalid live index search result'); }
-    }
-}
-$peak = memory_get_peak_usage(true);
-$declaredLimit = trim((string)ini_get('memory_limit'));
-if ($declaredLimit !== '256M' && $declaredLimit !== '256m') {
-    throw new RuntimeException('Expected 256MiB PHP memory limit');
-}
-$limitMib = 256;
-if ($limitMib !== 256 || $peak > 256*1024*1024) {
-    throw new RuntimeException('PHP memory guard exceeded');
-}
+// Capture a bounded corpus sample before releasing the full decoded index.
+// Do not retain two PHP copies of the real 8k-chunk index in one process:
+ // the actual per-request search starts with an empty runtime heap.
 // Representative reconstructed chunk compile, NOT production WordPress rebuild.
 // Measures the actual RagIndex::compile implementation on real source chunks.
 $sample = [];
@@ -97,6 +83,25 @@ foreach ($index['chunks'] as $chunk) {
     if ($i >= 256) { break; }
 }
 if (count($sample) < 256) { throw new RuntimeException('Index lacks sample for build microbenchmark'); }
+unset($index, $hits);
+gc_collect_cycles();
+for ($rep=0; $rep<2; $rep++) {
+    foreach ($questions as $question) {
+        $start = hrtime(true);
+        $hits = RagIndex::searchPublished($root, $question, 'vi', 4);
+        $published[] = (hrtime(true) - $start) / 1000000;
+        if (!is_array($hits)) { throw new RuntimeException('Invalid live index search result'); }
+    }
+}
+$peak = memory_get_peak_usage(true);
+$declaredLimit = trim((string)ini_get('memory_limit'));
+if ($declaredLimit !== '256M' && $declaredLimit !== '256m') {
+    throw new RuntimeException('Expected 256MiB PHP memory limit');
+}
+$limitMib = 256;
+if ($limitMib !== 256 || $peak > 256*1024*1024) {
+    throw new RuntimeException('PHP memory guard exceeded');
+}
 $build = [];
 foreach ([8,64,256] as $n) {
     $start = hrtime(true);
