@@ -82,7 +82,7 @@ def repaired_pdf_text(original:Path,folder:Path)->bytes:
     except (RuntimeError,AssertionError):pass
     else:raise AssertionError("Recovery may not replace a valid original PDF")
     repaired=folder/"repaired.pdf"
-    run(["gs","-q","-dBATCH","-dNOPAUSE","-sDEVICE=pdfwrite",
+    run(["gs","-q","-dSAFER","-dBATCH","-dNOPAUSE","-sDEVICE=pdfwrite",
          "-sOutputFile="+str(repaired),str(original)],timeout=105)
     assert repaired.is_file() and repaired.stat().st_size<=MAX_PDF
     pages=pdf_pages(repaired)
@@ -219,6 +219,7 @@ try:
         # Re-read the immutable queue before upload to avoid stale public link.
         fresh=json.loads(read(ftp,private+"/ocr-queue/"+sha+"-"+str(owner)+".json",3500))
         assert fresh==meta, "Public owner or original binary changed mid-recovery"
+        ftp.voidcmd("TYPE I")
         assert ftp.size(public+meta["public_url"])==meta["bytes"]
         dest=private+"/ocr/"+sha+".txt"
         old=existing(ftp,dest,MAX_TEXT+512)
