@@ -12,7 +12,7 @@ import json
 import os
 import re
 import ssl
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, unquote
 from urllib.request import Request, urlopen
 
 def env_value(key):
@@ -165,5 +165,50 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
         assert status==200 and public_host in ("pse.vn","www.pse.vn","admin.pse.vn"), "PDF citation redirected outside PSE or HTTP not 200"
         assert kind in ("application/pdf","application/octet-stream") and prefix_bytes.startswith(b"%PDF"), "Visitor citation is not a real PDF"
         print("RG2_052_PUBLIC_PDF_"+str(year)+"=PASS http=200 pdf_header=1 first_party=1")
+    # Audit all source links for first-party structure; GET a deterministic,
+    # bounded per-type sample so QA does not hammer public WordPress/Astro.
+    all_by_kind=collections.defaultdict(set)
+    checked=0
+    for chunk in chunks.values():
+        if not isinstance(chunk,dict):
+            continue
+        url=str(chunk.get("url","")).strip()
+        if not url:
+            continue
+        parsed=urlsplit(url)
+        decoded=unquote(parsed.path)
+        assert url.startswith("/") and not url.startswith("//"), "Nonrelative RAG citation"
+        assert not parsed.scheme and not parsed.netloc and not parsed.fragment, "External or fragment citation"
+        assert "\\" not in decoded and ".." not in decoded.split("/"), "Path traversal in public RAG citation"
+        assert "example.com" not in url.lower() and "localhost" not in url.lower(), "Placeholder RAG citation"
+        assert not decoded.startswith(("/wp-admin/","/.pse-rag-index/")), "Private or administrative citation"
+        kind=str(chunk.get("type","")).strip().lower()
+        if kind in ("document","post","page","product"):
+            all_by_kind[kind].add(url)
+        checked+=1
+    assert checked>0 and len(all_by_kind)>=3, "Document, article and page categories must be present"
+    samples=[]
+    already={url for _,url in public_pdfs}
+    for kind in ("post","page","product","document"):
+        pool=sorted(url for url in all_by_kind.get(kind,set()) if url not in already)
+        for relative in pool[:2]:
+            samples.append((kind,relative))
+    assert len(samples)>=5 and len(samples)<=8, "Expected bounded stratified source sample"
+    for kind,relative in samples:
+        req=Request("https://pse.vn"+relative,method="GET",headers={
+            "Accept":"*/*","User-Agent":"PSE-RAG-Indexed-Public-Citation-QA/1.0"})
+        with urlopen(req,timeout=35) as response:
+            status=response.status
+            final_host=urlsplit(response.geturl()).hostname
+            mime=response.headers.get("Content-Type","").split(";",1)[0].strip().lower()
+            magic=response.read(8)
+        assert status==200 and final_host in ("pse.vn","www.pse.vn","admin.pse.vn"), (
+            "Indexed "+kind+" URL not publicly served: "+relative[:130])
+        if urlsplit(relative).path.lower().endswith(".pdf"):
+            assert magic.startswith(b"%PDF"), "Indexed PDF citation returned non-PDF body"
+        print("RG2_052_PUBLIC_INDEX_CATEGORY="+kind+" HTTP=200 first_party=1")
+    print("RG2_052_ALL_INDEX_CITATION_URLS_CANONICAL=PASS checked_chunks="+str(checked))
+    print("RG2_052_STRATIFIED_LIVE_HTTP=PASS sample="+str(len(samples))+
+          " source_types="+str(len(all_by_kind))+" CMS_WRITES=0 FTPS_WRITES=0")
     print("RG2_052_PUBLIC_FINANCIAL_CITATIONS=PASS count=2 bad_external_urls=0 CMS_WRITES=0 FTPS_WRITES=0")
     print("RG2_FINANCE_INDEX_READONLY=PASS CMS_WRITES=0 FTPS_WRITES=0 LLM_CALLS=0")
