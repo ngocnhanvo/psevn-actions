@@ -261,8 +261,20 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
     ocr_items={}
     digests=collections.defaultdict(set)
     ocr_locale=collections.Counter()
+    queue_drift=0
     for name in manifest_names:
-        meta=json.loads(get("ocr-queue/"+name.rsplit("/",1)[-1],3500))
+        # WordPress acknowledges an OCR queue manifest only after its verified
+        # SHA sidecar has been indexed. Concurrent Cron may unlink that manifest
+        # between NLST and RETR. Report a non-atomic snapshot, don't incorrectly
+        # claim an extraction failure or stop the read-only inventory.
+        try:
+            raw=get("ocr-queue/"+name.rsplit("/",1)[-1],3500)
+        except ftplib.error_perm as exc:
+            if str(exc).startswith("550"):
+                queue_drift+=1
+                continue
+            raise
+        meta=json.loads(raw)
         digest=str(meta.get("sha256",""))
         owner=meta.get("source_post_id")
         url=str(meta.get("public_url",""))
@@ -286,8 +298,11 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
     exact_queued=missing_link_pairs.intersection(ocr_items)
     pending_without_link=set(ocr_items)-linked_by_owner
     missing_without_ocr=missing_link_pairs-set(ocr_items)
+    print("RG2_OCR_QUEUE_MANIFEST_DRIFT_DURING_AUDIT="+str(queue_drift))
+    print("RG2_OCR_QUEUE_SNAPSHOT_ATOMIC="+str(queue_drift==0).lower())
     print("RG2_OCR_QUEUE_OWNER_PATH_PROOF="+json.dumps({
         "queue_manifests":len(ocr_items),
+        "queue_unlinked_during_read":queue_drift,
         "unique_pdf_binary_sha":len(digests),
         "locale":dict(ocr_locale),
         "valid_lang_unique_link_pairs":len(linked_by_owner),
@@ -319,7 +334,8 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
     print("RG2_OCR_LINK_GAP_OWNER_SAMPLE="+json.dumps(
         sorted({x[0] for x in missing_without_ocr})[:12]))
     print("RG2_DOCUMENT_LINK_EXPLAINED="+str(
-        not gap_unknown_owners and classes["owner:status_changed_during_audit"]==0).lower())
+        not gap_unknown_owners and classes["owner:status_changed_during_audit"]==0
+        and queue_drift==0).lower())
     print("RG2_OCR_INDEX_RECONCILIATION=OBSERVED read_only=1 "
           "source_status_snapshot_atomic="+str(classes["owner:status_changed_during_audit"]==0).lower()
           +" queued_not_automatically_processed=1")
