@@ -220,22 +220,32 @@ try{
         const pdfGapOwners=new Set([82410,82428,82529,82548,82560,82562,82564,82777]);
         if(pdfGapOwners.has(post.id)){
           const importerPaths=new Set();
+          const allCandidatePaths=new Set();
+          const rejectedHostPaths=new Set();
           const htmlDecoded=content.replace(/&amp;|&#0*38;|&#x0*26;/gi,"&");
           for(const match of htmlDecoded.matchAll(/(?:https?:\/\/|\/)[^\s"'<>]+/giu)){
             const candidate=match[0].replace(/[.,);]+$/g,"");
             try{
               const target=new URL(candidate,origin.origin);
-              if(!["pse.vn","www.pse.vn","admin.pse.vn","admin-pse.webnvn.com"].includes(target.hostname))continue;
               const originalPath=decodeURIComponent(target.pathname);
-              if(/\.pdf$/i.test(originalPath))importerPaths.add(originalPath);
+              if(!/\.pdf$/i.test(originalPath))continue;
+              allCandidatePaths.add(originalPath);
+              if(["pse.vn","www.pse.vn","admin.pse.vn","admin-pse.webnvn.com"].includes(target.hostname)){
+                importerPaths.add(originalPath);
+              }else{
+                rejectedHostPaths.add(originalPath);
+              }
             }catch{}
           }
           const contentPdfPaths=linked.filter(url=>
             /\.pdf$/i.test(url)&&documentSources[url].includes("content"));
-          let matching=0,encoded=0;
+          let matching=0,encoded=0,unrestricted=0,rejectedHost=0;
           for(const path of contentPdfPaths){
             try{
-              if(importerPaths.has(decodeURIComponent(path)))matching++;
+              const canonical=decodeURIComponent(path);
+              if(importerPaths.has(canonical))matching++;
+              if(allCandidatePaths.has(canonical))unrestricted++;
+              if(rejectedHostPaths.has(canonical))rejectedHost++;
               if(/%[0-9a-f]{2}/i.test(path))encoded++;
             }catch{}
           }
@@ -243,6 +253,9 @@ try{
             owner:post.id,content_pdf_links:contentPdfPaths.length,
             importer_candidate_match:matching,
             importer_candidate_gap:contentPdfPaths.length-matching,
+            unrestricted_candidate_match:unrestricted,
+            host_rejected_candidate_match:rejectedHost,
+            candidate_missing_even_without_host_check:contentPdfPaths.length-unrestricted,
             encoded_paths:encoded,read_only:true
           }));
         }
