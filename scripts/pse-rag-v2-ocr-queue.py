@@ -111,24 +111,29 @@ def queue_items(max_results=1):
 
     priority_names = [name for name in valid_names if name.endswith("-" + str(PRIORITY_POST_ID) + ".json")]
     chosen = []
+    seen_digests = set()
+    # A public PDF can have several authorized owners: OCR its binary once.
+    # The same private SHA sidecar then safely serves each linked owner.
     # Retain original financial PDF priority, but never starve other owners
     # once the protected source's private OCR sidecar already exists.
     for name in priority_names:
         item = candidate(name)
-        if item is not None and item["source_post_id"] == PRIORITY_POST_ID and (
+        if item is not None and item["sha256"] not in seen_digests and item["source_post_id"] == PRIORITY_POST_ID and (
                 item["public_url"] == PRIORITY_PDF or not chosen):
             if item["public_url"] == PRIORITY_PDF:
                 chosen.insert(0, item)
             else:
                 chosen.append(item)
+            seen_digests.add(item["sha256"])
             if len(chosen) >= max_results:
                 return chosen[:max_results]
     for name in valid_names:
         if name in priority_names:
             continue
         item = candidate(name)
-        if item is not None:
+        if item is not None and item["sha256"] not in seen_digests:
             chosen.append(item)
+            seen_digests.add(item["sha256"])
             if len(chosen) >= max_results:
                 break
     return chosen[:max_results]
