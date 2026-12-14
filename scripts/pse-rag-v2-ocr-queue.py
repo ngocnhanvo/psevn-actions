@@ -23,6 +23,10 @@ MAX_PDF = 16777216
 MAX_TEXT = 180000
 MAX_PAGES = 35
 LIMIT_PER_RUN = 1
+# Recover the independently verified published Q3/2025 original first.
+# This only reorders already validated, SHA256-bound private queue entries.
+PRIORITY_POST_ID = 77294
+PRIORITY_PDF = "/wp-content/uploads/2026/10/pse-legacy-a76dc497f143887c.pdf"
 assert len(sys.argv) == 2 and sys.argv[1] in ("check", "publish")
 env = {}
 for line in os.environ.get("ENV_FILE", "").splitlines():
@@ -95,7 +99,10 @@ def queue_items():
         if existing(private + "/ocr/" + digest + ".txt") is not None:
             continue
         items.append(metadata)
-    return items
+    return sorted(items, key=lambda item: (
+        0 if item["source_post_id"] == PRIORITY_POST_ID and item["locale"] == "vi"
+        and item["public_url"] == PRIORITY_PDF else 1,
+        item["sha256"], item["source_post_id"]))
 
 def do_ocr(meta):
     digest = meta["sha256"]
@@ -161,6 +168,9 @@ def do_ocr(meta):
 try:
     tasks=queue_items()
     print("RG2_OCR_PENDING="+str(len(tasks)))
+    print("RG2_OCR_PRIORITY_ORIGINAL_2025="+str(any(
+        item["source_post_id"] == PRIORITY_POST_ID and item["locale"] == "vi"
+        and item["public_url"] == PRIORITY_PDF for item in tasks)).lower())
     if sys.argv[1]=="check":
         with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as f:
             f.write("pending="+("true" if tasks else "false")+"\n")
