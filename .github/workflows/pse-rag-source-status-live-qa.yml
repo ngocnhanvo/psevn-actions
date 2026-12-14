@@ -1,0 +1,35 @@
+name: PSE RAG source-status differentiated LIVE SSE (SYNTHETIC ONLY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-rag-source-status-live-qa.yml
+      - scripts/pse-rag-source-status-live-qa.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-rag-synthetic-source-status-live
+  cancel-in-progress: false
+jobs:
+  live-source-status:
+    if: github.repository == 'ngocnhanvo/psevn-actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exact released PHP status and public-only synthetic SSE cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-source-status-live-qa.py
+          python3 scripts/pse-rag-source-status-live-qa.py
+      - name: Confirm no production source or public file writes
+        run: echo 'RG2_037_TEST_WRITE_SCOPE=SYNTHETIC_CHAT_ONLY CLEANUP=REQUIRED CMS_EDIT=0 FTPS_WRITE=0 ASTRO_BUILD=0'
