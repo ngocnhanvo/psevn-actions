@@ -64,7 +64,7 @@ def reconnect():
     global ftp
     try:
         ftp.quit()
-    except (OSError, EOFError, ftplib.all_errors):
+    except Exception:
         ftp.close()
     ftp = new_ftp()
 
@@ -252,5 +252,5 @@ try:
 finally:
     try:
         ftp.quit()
-    except (OSError, EOFError, ftplib.all_errors):
+    except Exception:
         ftp.close()
