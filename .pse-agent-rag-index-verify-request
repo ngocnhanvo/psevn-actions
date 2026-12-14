@@ -13,3 +13,8 @@ rerun_post_ocr=2026-12-14
 original_2025_ocr=49198244628
 explanation_2025_ocr=49198652048
 require_active_v7_source_sync=true
+
+finance_parser_release=49200186862
+php_master=44ecf22dfa8bcff7ba28ae3e5bbe7bf87d077a47
+expected_financial_parser_revision=2
+recompile_from_cached_documents_without_ocr=true
