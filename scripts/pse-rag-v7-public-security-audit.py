@@ -55,6 +55,14 @@ def probe(url, method="GET", data=None, headers=None):
             leak_class="private_server_path"
         elif "pse-rag-index" in token:
             leak_class="private_index_path"
+        elif token.startswith("sk-"):
+            leak_class="sk_prefix_lookalike"
+        elif token.startswith("bearer "):
+            leak_class="bearer_token"
+        elif "sqlstate" in token:
+            leak_class="sql_error"
+        elif "api_key" in token:
+            leak_class="provider_key_identifier"
         else:
             leak_class="credential_or_sql_detail"
         surface=("public_astro" if url.startswith(PSE+"/") else "wordpress")
