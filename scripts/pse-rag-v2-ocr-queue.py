@@ -146,7 +146,7 @@ def queue_items(max_results=1):
         else:
             raise
     held = {name.rsplit("/",1)[-1][:-5] for name in held_names
-            if re.fullmatch(r"[a-f0-9]{64}\\.json",name.rsplit("/",1)[-1])}
+            if re.fullmatch(r"[a-f0-9]{64}\.json",name.rsplit("/",1)[-1])}
     print("RG2_OCR_HELD_SHA_COUNT="+str(len(held)))
     print("RG2_OCR_QUEUE_MANIFESTS=" + str(len(all_valid_names)))
     print("RG2_OCR_QUEUE_SHARD="+str(OCR_SHARD_INDEX)+"/"+str(OCR_SHARD_COUNT)+
