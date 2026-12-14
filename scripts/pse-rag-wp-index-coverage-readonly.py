@@ -164,6 +164,22 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
                 match=re.match(r"^table-(\d+)-",ident)
                 if match: table_owners.add(int(match.group(1)))
     detail=data.get("details") or {}
+    # Independent WordPress source shortcode scan vs actual published v7 table
+    # chunks. A page merely mentioning a table shortcode is NOT index proof.
+    table_ref_ids=set()
+    for kind in ("post","page","product"):
+        for pid in ids[kind]:
+            meta=detail[kind][str(pid)]
+            if meta.get("table_shortcode") and source[pid]["lang"] in ("vi","en"):
+                table_ref_ids.add(pid)
+    table_covered_ids=table_ref_ids.intersection(table_owners)
+    print("RG2_017_TABLEPRESS_REFERENCES_INDEX_PROOF="+json.dumps({
+        "published_shortcode_owner_count":len(table_ref_ids),
+        "published_owners_with_actual_table_chunks":len(table_covered_ids),
+        "published_owners_without_table_chunks":len(table_ref_ids-table_owners),
+        "actual_table_chunk_owner_count":len(table_owners),
+        "read_only":True,
+    },sort_keys=True))
     for kind in ("post","page","product"):
         rows=detail.get(kind) or {}
         assert len(rows)==len(ids[kind]), "Missing authenticated source detail rows"
