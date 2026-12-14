@@ -8,12 +8,15 @@ import assert from "node:assert/strict";
 import {readFileSync,writeFileSync} from "node:fs";
 
 const request=JSON.parse(readFileSync(".pse-rag-one-owner-rescan-request","utf8"));
-const authorizedOwners=[82428,82529,82560,82562,82564];
 assert.equal(request.project,"pse.vn");
-assert.equal(request.scope,"one_legacy_large_pdf_owner");
-assert.equal(request.verified_inventory_run,49319689491);
+const approval=request.scope==="one_legacy_large_pdf_owner"
+  ? {inventory:49319689491,owners:[82428,82529,82560,82562,82564]}
+  : request.scope==="one_public_proxy_pdf_owner"
+    ? {inventory:49320499791,owners:[82410,82548,82777]} : null;
+assert(approval,"Unapproved RAG source rescan scope");
+assert.equal(request.verified_inventory_run,approval.inventory);
 assert.equal(request.no_full_rebuild,true);
-assert(authorizedOwners.includes(request.source_post_id),"Unapproved large-PDF owner");
+assert(approval.owners.includes(request.source_post_id),"Owner outside the approved RAG audit scope");
 const IDS=[request.source_post_id];
 const env={};
 for(const line of String(process.env.ENV_FILE||"").split(/\r?\n/)){
