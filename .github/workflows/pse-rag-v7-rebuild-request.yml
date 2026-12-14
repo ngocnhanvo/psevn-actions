@@ -1,11 +1,5 @@
 name: PSE RAG v7 bounded rebuild native request (NO ASTRO BUILD)
 on:
-  push:
-    branches: [main]
-    paths:
-      - .github/workflows/pse-rag-v7-rebuild-request.yml
-      - scripts/pse-rag-v7-rebuild-request.mjs
-      - scripts/pse-rag-v7-rebuild-state.py
   workflow_dispatch:
 permissions:
   contents: read
