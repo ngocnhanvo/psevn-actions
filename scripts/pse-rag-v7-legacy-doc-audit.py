@@ -124,18 +124,21 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
             file=Path(tmp)/"source.doc"
             file.write_bytes(raw)
             try:
-                p=subprocess.run(["antiword",str(file)],capture_output=True,
-                                 timeout=45,check=False)
+                p=subprocess.run(["antiword","-m","UTF-8.txt",str(file)],
+                                 capture_output=True,timeout=45,check=False)
             except subprocess.TimeoutExpired:
                 classification["antiword_timeout"]+=1
                 continue
             if p.returncode!=0:
                 classification["antiword_failure"]+=1
                 continue
-            if len(p.stdout)>1024*1024:
-                classification["transcript_too_large"]+=1
+            if len(p.stdout)>180000:
+                classification["sidecar_over_180k"]+=1
                 continue
             decoded=p.stdout.decode("utf-8","replace")
+            if decoded.count("\ufffd")>max(8,len(decoded)//500):
+                classification["encoding_unverified"]+=1
+                continue
             letters=len(re.findall(r"[A-Za-zÀ-ỹ]{3,}",decoded))
             if len(decoded.strip())<200 or letters<20:
                 classification["antiword_text_unusable"]+=1
