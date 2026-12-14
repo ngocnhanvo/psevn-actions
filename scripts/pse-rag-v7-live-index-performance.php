@@ -69,8 +69,11 @@ for ($rep=0; $rep<2; $rep++) {
     }
 }
 $peak = memory_get_peak_usage(true);
-$limit = (int)ini_get('memory_limit');
-$limitMib = (int)round($limit / (1024 * 1024));
+$declaredLimit = trim((string)ini_get('memory_limit'));
+if ($declaredLimit !== '256M' && $declaredLimit !== '256m') {
+    throw new RuntimeException('Expected 256MiB PHP memory limit');
+}
+$limitMib = 256;
 if ($limitMib !== 256 || $peak > 256*1024*1024) {
     throw new RuntimeException('PHP memory guard exceeded');
 }
