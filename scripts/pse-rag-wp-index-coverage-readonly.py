@@ -238,6 +238,8 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
     # language; invalid-locale references are not eligible indexed omissions.
     from_lang=collections.Counter()
     from_docs=collections.Counter()
+    published_file_formats=collections.Counter()
+    missing_file_formats=collections.Counter()
     unexpected_urls=[]
     for kind in ("post","page","product"):
         for owner_id in ids[kind]:
@@ -245,13 +247,23 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
             langs=source[owner_id]["lang"]
             for url in meta.get("linked_document_urls",[]):
                 assert url.startswith("/wp-content/uploads/"),"Private or external source link was captured"
+                extension=urlsplit(url).path.rsplit(".",1)[-1].lower()
+                assert extension in ("pdf","doc","docx","xls","xlsx","ppt","pptx","odt","ods","txt"),"Unexpected linked document suffix"
                 from_lang[langs]+=1
+                published_file_formats[extension]+=1
                 if url not in indexed_document_urls:
                     from_docs[langs]+=1
+                    missing_file_formats[extension]+=1
                     if langs in ("vi","en") and len(unexpected_urls)<12:
                         unexpected_urls.append(owner_id)
     print("RG2_PUBLISHED_LINK_COUNTS_BY_AUTHORITATIVE_LANGUAGE="+json.dumps(dict(from_lang),sort_keys=True))
     print("RG2_UNINDEXED_DOCUMENT_LINK_COUNTS_BY_LANGUAGE="+json.dumps(dict(from_docs),sort_keys=True))
+    print("RG2_PUBLISHED_DOCUMENT_FILE_FORMAT_PARITY="+json.dumps({
+        ext:{"published":published_file_formats[ext],
+             "indexed":published_file_formats[ext]-missing_file_formats[ext],
+             "missing":missing_file_formats[ext]}
+        for ext in sorted(published_file_formats)
+    },sort_keys=True))
     print("RG2_VALID_LANG_NO_DOCUMENT_CHUNK_OWNER_SAMPLE="+json.dumps(unexpected_urls))
     # Bounded readback of exactly those published owners whose latest status
     # is partial/failure. Read metadata ONLY, never transcripts or document bytes.
