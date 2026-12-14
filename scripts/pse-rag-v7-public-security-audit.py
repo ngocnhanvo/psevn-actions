@@ -13,11 +13,11 @@ PSE="https://pse.vn"
 WP="https://admin.pse.vn"
 MALFORMED='{"message":"probe","locale":"../../not-valid"}'
 LEAK=re.compile(
-    r"(?i)(?:Traceback\\s*\\(|Fatal error|Warning:\\s|Uncaught\\s+"
-    r"|(?:/home|/var/www|/srv/www)/[a-z0-9_\\-/]{8,}"
-    r"|wp-config\\.php|GEMINI_API_KEY|OPENAI_API_KEY|SQLSTATE"
-    r"|Bearer\\s+[a-z0-9_.-]{12,}|sk-[a-z0-9-]{12,}"
-    r"|stack\\s*trace|\\.pse-rag-index/(?:ready|search|facts|ocr)/)"
+    r"(?i)(?:Traceback\s*\(|Fatal error|Warning:\s|Uncaught\s+"
+    r"|(?:/home|/var/www|/srv/www)/[a-z0-9_/-]{8,}"
+    r"|wp-config\.php|GEMINI_API_KEY|OPENAI_API_KEY|SQLSTATE"
+    r"|Bearer\s+[a-z0-9_.-]{12,}|sk-[a-z0-9-]{12,}"
+    r"|stack\s*trace|\.pse-rag-index/(?:ready|search|facts|ocr)/)"
 )
 
 def probe(url, method="GET", data=None, headers=None):
@@ -57,7 +57,7 @@ for label,method,path,data in guarded:
     status,typ,cache,body=probe(WP+path,method,data,
         {"Content-Type":"application/json"} if data is not None else None)
     assert status==401,(label,status)
-    assert not re.search(r"(?i)(?:\\\"message\\\"\\s*:\\s*\\\"(?:[^\\\"]{80,}))",body)
+    assert len(body)<4000,"Anonymous WordPress rejection must be small"
     print("RG2_045_WORDPRESS_ANON_"+label.upper().replace("-","_")+"=PASS http=401 leaked=0")
 
 for label,origin in (("PUBLIC",PSE),("WORDPRESS",WP)):
