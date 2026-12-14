@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "9d65667567e8f8126caa8d1fefd10a02e1ca1c3e",
+  "php_sha": "57d7dd417bc9006c61a4e101a9d66b18527040b8",
   "scope": "rag-only",
-  "objective": "Release guarded RAG v7 PHP scope after independently verified published VI post 77294 and linked original Q3 2025 PDF",
-  "release_note": "P0.3 published VI source PASS read-only #49186181277; source-only PHP + Astro QA #49183561888 PASS; 6-file FTPS preflight #49183555490 PASS; preserve rollback and no Astro build"
+  "objective": "Reduce RAG v7 WordPress Cron request duration with bounded eight-post time-sliced batches and per-post durable cursor, preserving live index and rollback",
+  "release_note": "P0.3 authorized published VI post 77294 with original PDF verified #49186181277; PHP regression #49194573622 PASS; read-only FTPS preflight #49194567655 PASS; PHP security QA #49194567676 PASS; release guarded six-file scope, NO ASTRO BUILD"
 }
