@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - .github/workflows/pse-rag-general-parity-live-qa.yml
+      - scripts/pse-agent-contact-live-qa.py
+      - scripts/pse-agent-history-founding-live-qa.py
   workflow_dispatch:
 permissions:
   contents: read
