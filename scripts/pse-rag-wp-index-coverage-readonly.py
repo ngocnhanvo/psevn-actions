@@ -429,6 +429,7 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
     gap_provenance=collections.Counter()
     unresolved_provenance=collections.Counter()
     owners_with_numeric_media=set()
+    unqueued_owner_diagnostics={}
     for owner,url in sorted(missing_without_ocr):
         # PSE converts public href paths using PHP rawurldecode() before
         # computing the stable media-file ID. Compare exactly ONE unquote,
@@ -457,6 +458,16 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
             "file_present_64_to_128mib","file_present_exceeds_128mib"
         ):
             oversized_pdf_owners.add(owner)
+        # Bounded private-source metadata only: no URLs, PDF bytes, post
+        # titles, login details or per-document private paths in job logs.
+        unqueued_owner_diagnostics[owner]={
+            "source_state":str(source[owner].get("state","unknown"))[:64],
+            "file_state":file_state,
+            "failed_reason_codes":sorted({reason for _,reason in failure_by_owner.get(owner,[])})[:12],
+            "numeric_attachment_reference":any(
+                re.fullmatch(r"media-"+str(owner)+r"-[0-9]+",doc_id)
+                for doc_id,_ in failure_by_owner.get(owner,[])),
+        }
         if len(exact)==1:
             gap_reasons["exact:"+exact[0]]+=1
         else:
@@ -477,6 +488,10 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
     print("RG2_OCR_UNRESOLVED_LINK_PROVENANCE="+json.dumps(dict(unresolved_provenance),sort_keys=True))
     print("RG2_OCR_UNRESOLVED_NUMERIC_MEDIA_OWNER_COUNT="+str(len(owners_with_numeric_media)))
     assert sum(gap_reasons.values())==len(missing_without_ocr)
+    assert len(unqueued_owner_diagnostics)<=25, "Unexpectedly broad diagnostic scope"
+    print("RG2_OCR_UNQUEUED_OWNER_REASONS="+json.dumps(
+        [{"owner":owner,**unqueued_owner_diagnostics[owner]}
+         for owner in sorted(unqueued_owner_diagnostics)],sort_keys=True))
     print("RG2_OCR_UNQUEUED_LINK_CLASSIFICATION="+json.dumps(
         dict(gap_reasons),sort_keys=True))
     print("RG2_OCR_UNRESOLVED_OWNER_SAMPLE="+json.dumps(sorted(gap_unknown_owners)[:12]))
