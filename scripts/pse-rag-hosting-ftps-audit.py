@@ -45,6 +45,30 @@ try:
             print("PSE_HOST_FTPS_" + name + "_ROOT=READABLE")
         except ftplib.error_perm:
             print("PSE_HOST_FTPS_" + name + "_ROOT=UNAVAILABLE")
+    # Pure read-only FTP control-channel probes. SITE QUOTA is an optional
+    # provider extension, not a universal FTP feature. STAT may include
+    # capacity only on some servers. Never disclose raw server reply: it can
+    # contain hostnames, IPs, user IDs or absolute filesystem paths.
+    import re
+    quota_values = {}
+    for command in ("SITE QUOTA", "STAT"):
+        try:
+            reply = ftp.sendcmd(command)
+        except ftplib.all_errors:
+            continue
+        for field, raw_value in re.findall(
+            r"(?i)\\b(used|limit|free|available|total)\\s*(?:space|disk)?\\s*[:=]\\s*([0-9][0-9., ]{0,22}\\s*(?:TiB|GiB|MiB|KiB|TB|GB|MB|KB|B|bytes))\\b",
+            reply,
+        ):
+            label = field.upper()
+            value = raw_value.strip()
+            if label not in quota_values and len(value) <= 36:
+                quota_values[label] = value
+        if quota_values:
+            break
+    print("PSE_HOST_FTPS_DISK_QUOTA_REPORT=" + (
+        json.dumps(quota_values, sort_keys=True) if quota_values else "NOT_EXPOSED_BY_SERVER"
+    ))
     # Published Q3/2026 reports: diagnose whether legacy public PDFs physically
     # live in WordPress uploads, frontend uploads, both, or neither.
     source_files = {
@@ -118,7 +142,9 @@ try:
         print("PSE_RAG_PRIVATE_VERIFIED_OCR_FILES=" + str(verified))
     except ftplib.all_errors:
         print("PSE_RAG_PRIVATE_VERIFIED_OCR_FILES=UNAVAILABLE")
-    print("PSE_HOST_FTPS_CPU_RAM_DISK_QUOTA=NOT_OBSERVABLE_OVER_FTPS")
+    print("PSE_HOST_FTPS_FREE_RAM=NOT_OBSERVABLE_OVER_FTPS")
+    print("PSE_HOST_FTPS_DISK_CAPACITY=" + (
+        "PARTIAL_PROVIDER_QUOTA" if quota_values else "NOT_OBSERVABLE_OVER_FTPS"))
     print("PSE_HOST_FTPS_AUDIT=PASS READ_ONLY=true")
 finally:
     try:
