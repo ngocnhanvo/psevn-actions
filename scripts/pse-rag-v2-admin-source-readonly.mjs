@@ -11,7 +11,10 @@ const wp = new URL(env.WC_URL || "");
 assert.equal(wp.protocol, "https:");
 assert(["admin.pse.vn", "admin-pse.webnvn.com"].includes(wp.hostname));
 assert(process.env.WP_ADMIN_USERNAME && process.env.WP_ADMIN_PASSWORD);
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({
+  headless: true,
+  ...(process.env.PSE_RAG_PW_BROWSER_CHANNEL === "chrome" ? { channel: "chrome" } : {}),
+});
 const page = await browser.newPage({ locale: "vi-VN" });
 try {
   let r = await page.goto(wp.origin+"/wp-login.php", { waitUntil:"domcontentloaded", timeout:60000 });
