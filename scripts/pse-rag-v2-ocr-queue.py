@@ -33,6 +33,12 @@ class OcrDocumentPageLimit(Exception):
 class OcrInvalidPdfStructure(Exception):
     """The exact source SHA was valid but the PDF structure is unreadable."""
 
+class OcrUnusableText(Exception):
+    """SHA-verified PDF could render but transcript failed safe text checks."""
+    def __init__(self, pages):
+        self.pages=pages
+        super().__init__("OCR output failed bounded transcript validation")
+
 OCR_SHARD_COUNT = int(os.environ.get("OCR_SHARD_COUNT", "1"))
 OCR_SHARD_INDEX = int(os.environ.get("OCR_SHARD_INDEX", "0"))
 assert OCR_SHARD_COUNT in (1, 2, 4) and 0 <= OCR_SHARD_INDEX < OCR_SHARD_COUNT
@@ -49,11 +55,13 @@ def hold_payload(meta, reason, pages):
     digest=meta["sha256"]
     assert re.fullmatch(r"[a-f0-9]{64}", digest)
     assert ((reason=="page_limit_exceeded" and 35 < pages <= 100000)
-            or (reason=="invalid_pdf_structure" and pages==0))
+            or (reason=="invalid_pdf_structure" and pages==0)
+            or (reason=="ocr_transcript_rejected" and 1 <= pages <= MAX_PAGES))
     return json.dumps({
         "version":1,"sha256":digest,
-        "state":("needs_bounded_large_document_ocr"
-                 if reason=="page_limit_exceeded" else "unreadable_pdf_source"),
+        "state":("needs_bounded_large_document_ocr" if reason=="page_limit_exceeded"
+                 else "unreadable_pdf_source" if reason=="invalid_pdf_structure"
+                 else "unusable_ocr_transcript"),
         "reason":reason,"pages":pages,"soft_page_limit":MAX_PAGES,
     },sort_keys=True,separators=(",",":")).encode("utf-8")
 
@@ -76,11 +84,13 @@ if sys.argv[1] == "selftest":
     sample={"sha256":hashlib.sha256(b"malformed-PDF-fixture").hexdigest()}
     assert json.loads(hold_payload(sample,"invalid_pdf_structure",0))["pages"]==0
     assert json.loads(hold_payload(sample,"page_limit_exceeded",40))["pages"]==40
-    for reason,pages in (("invalid_pdf_structure",40),("page_limit_exceeded",0),("untrusted",0)):
+    assert json.loads(hold_payload(sample,"ocr_transcript_rejected",11))["pages"]==11
+    for reason,pages in (("invalid_pdf_structure",40),("page_limit_exceeded",0),
+                         ("ocr_transcript_rejected",0),("ocr_transcript_rejected",36),("untrusted",0)):
         try: hold_payload(sample,reason,pages)
         except AssertionError: pass
         else: raise AssertionError("OCR hold reason or pages were not validated")
-    print("RG2_OCR_MALFORMED_PDF_SELFTEST=PASS invalid_reason_rejected=1 original_sha_bound=1")
+    print("RG2_OCR_MALFORMED_PDF_SELFTEST=PASS invalid_reason_rejected=1 original_sha_bound=1 transcript_rejected_held=1")
     print("RG2_OCR_SHARD_SELFTEST=PASS partitions=1,2,4 digests_per_partition=8000")
     raise SystemExit(0)
 env = {}
@@ -264,11 +274,11 @@ def do_ocr(meta):
             parts.append("Trang "+str(page)+"/"+str(pages)+"\n"+res.stdout.strip())
         content=("\n\n".join(parts)+"\n").encode("utf-8")
         if not 400 <= len(content) <= MAX_TEXT:
-            raise ValueError("Unreadable OCR output or private transcript size exceeded")
+            raise OcrUnusableText(pages)
         # Do not promise that OCR confirms a numeric fact: finance extraction
         # will independently validate exact row, period, columns and unit.
         if len(re.findall(rb"[A-Za-z]{3,}", content)) < 20:
-            raise ValueError("OCR output lacks legible text")
+            raise OcrUnusableText(pages)
         # Re-authenticate after local page rendering/OCR before writing any
         # private sidecar; the host may have expired the control connection.
         reconnect()
@@ -361,6 +371,14 @@ try:
                 marker=record_hold(metadata,"invalid_pdf_structure",0)
                 held_count+=1
                 print("RG2_OCR_DOCUMENT_HOLD=INVALID_PDF_STRUCTURE"+
+                      " marker_verified="+str(marker).lower()+
+                      " digest_prefix="+metadata["sha256"][:12])
+                continue
+            except OcrUnusableText as rejected:
+                marker=record_hold(metadata,"ocr_transcript_rejected",rejected.pages)
+                held_count+=1
+                print("RG2_OCR_DOCUMENT_HOLD=UNUSABLE_TRANSCRIPT"+
+                      " pages="+str(rejected.pages)+
                       " marker_verified="+str(marker).lower()+
                       " digest_prefix="+metadata["sha256"][:12])
                 continue
