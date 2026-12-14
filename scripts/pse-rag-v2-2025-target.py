@@ -120,7 +120,7 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
     print("RG2_SOURCE77294_STATUS_EXISTS="+str(status is not None).lower())
     if status is not None:
         print("RG2_SOURCE77294_INDEXER_STATE="+str(status.get("state","unknown"))[:60])
-        for field in ("indexed_post","document_count","ocr_pending","failed_document_count"):
+        for field in ("indexed_post","document_count","ocr_pending","failed_document_count","source_complete"):
             print("RG2_SOURCE77294_"+field.upper()+"="+str(status.get(field,"unknown"))[:15])
         print("RG2_SOURCE77294_FAILED_REASONS="+json.dumps(sorted({
             str(v.get("reason","unknown"))[:40] for v in status.get("failed_documents",[])
