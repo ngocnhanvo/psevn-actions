@@ -213,6 +213,39 @@ try{
             .map(url=>[url,documentSources[url]])),
           table_shortcode:/\[\s*table\s+[^\]]{0,250}\bid\s*=/i.test(joined),
         };
+        // Original owner HTML vs the PHP importer candidate scanner. Compare
+        // ONLY canonical URL identities; never print article text, paths or URLs.
+        // These eight verified published owners still lack PDF chunks after an
+        // older source-status attempt. This is diagnostic, not an index PASS.
+        const pdfGapOwners=new Set([82410,82428,82529,82548,82560,82562,82564,82777]);
+        if(pdfGapOwners.has(post.id)){
+          const importerPaths=new Set();
+          const htmlDecoded=content.replace(/&amp;|&#0*38;|&#x0*26;/gi,"&");
+          for(const match of htmlDecoded.matchAll(/(?:https?:\/\/|\/)[^\s"'<>]+/giu)){
+            const candidate=match[0].replace(/[.,);]+$/g,"");
+            try{
+              const target=new URL(candidate,origin.origin);
+              if(!["pse.vn","www.pse.vn","admin.pse.vn","admin-pse.webnvn.com"].includes(target.hostname))continue;
+              const originalPath=decodeURIComponent(target.pathname);
+              if(/\.pdf$/i.test(originalPath))importerPaths.add(originalPath);
+            }catch{}
+          }
+          const contentPdfPaths=linked.filter(url=>
+            /\.pdf$/i.test(url)&&documentSources[url].includes("content"));
+          let matching=0,encoded=0;
+          for(const path of contentPdfPaths){
+            try{
+              if(importerPaths.has(decodeURIComponent(path)))matching++;
+              if(/%[0-9a-f]{2}/i.test(path))encoded++;
+            }catch{}
+          }
+          console.log("RG2_001_EXACT_OWNER_PHP_LINK_SCANNER="+JSON.stringify({
+            owner:post.id,content_pdf_links:contentPdfPaths.length,
+            importer_candidate_match:matching,
+            importer_candidate_gap:contentPdfPaths.length-matching,
+            encoded_paths:encoded,read_only:true
+          }));
+        }
       }
     }
     assert(observed.size===expectedIds.size,"Missing content details despite full published ID enumeration: "+type);
