@@ -1,0 +1,92 @@
+name: PSE RAG v7 exact legacy DOC private sidecar release (NO ASTRO BUILD)
+on:
+  push:
+    branches: [main]
+    paths: [.pse-rag-legacy-doc-publish-request]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-rag-v7-legacy-doc-private-release
+  cancel-in-progress: false
+jobs:
+  verify-source:
+    if: github.repository == 'ngocnhanvo/psevn-actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: 962c7e009b40a141a8cc2df656849b89640c8897
+          path: source-php
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - name: Verify reviewed source SHA and exact approved request
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          request=json.loads(Path('.pse-rag-legacy-doc-publish-request').read_text())
+          assert request=={
+              "project":"pse.vn",
+              "scope":"published-legacy-doc-private-sha-sidecars",
+              "php_source_sha":"962c7e009b40a141a8cc2df656849b89640c8897",
+              "expected_published_vi_links":8,
+              "audit_success_run":49300361481,
+              "cms_content_writes":False,
+          }
+          actual=subprocess.check_output(['git','-C','source-php','rev-parse','HEAD'],text=True).strip()
+          assert actual==request['php_source_sha']
+          print('RG2_017_DOC_SOURCE_PIN=PASS exact=8 source_sha_bound=1')
+          PY
+          php -l source-php/wp-content/mu-plugins/pse-agent-rag-documents.php
+          php -l source-php/wp-content/mu-plugins/esc-agent/tests/pse-rag-regression.php
+          php source-php/wp-content/mu-plugins/esc-agent/tests/pse-rag-regression.php
+          echo 'RG2_017_DOC_SOURCE_REGRESSION=PASS BEFORE_PRIVATE_WRITES=1'
+  publish-private:
+    needs: verify-source
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate Word transcript converter on isolated runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-v7-legacy-doc-audit.py
+          python3 scripts/pse-rag-v7-legacy-doc-audit.py selftest
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+          node --check scripts/pse-rag-wp-authoritative-source-inventory.mjs
+          DEBIAN_FRONTEND=noninteractive apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq antiword
+      - name: Prove exact published WordPress owners, no document mutation
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/pse-rag-wp-authoritative-source-inventory.mjs
+          python3 scripts/pse-rag-v7-legacy-doc-audit.py audit
+      - name: Publish only 8 SHA-bound private Word transcripts and ready receipts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/pse-rag-v7-legacy-doc-audit.py publish
+          rm -f pse-rag-auth-source-inventory.json
+          echo 'RG2_017_PRIVATE_DOC_DEPLOY_SCOPE=8_SHA_LOCKED_PRIVATE_ONLY NO_CMS_WRITE=1 NO_PUBLIC_UPLOAD_WRITE=1 NO_ASTRO_BUILD=1'
