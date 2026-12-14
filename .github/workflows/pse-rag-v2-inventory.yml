@@ -9,6 +9,61 @@ on:
 permissions:
   contents: read
 jobs:
+  build-state:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - name: Inspect private RAG build cursor and OCR queue (READ ONLY)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import ftplib,io,json,os,ssl
+          from urllib.parse import urlsplit
+          values=[l.strip().removeprefix('export ').split('=',1)[1].strip().strip("'\\\"")
+                  for l in os.environ['ENV_FILE'].splitlines() if l.strip().removeprefix('export ').startswith('WC_URL=')]
+          assert len(values)==1
+          wp=urlsplit(values[0])
+          assert wp.scheme=='https' and wp.hostname in ('admin.pse.vn','admin-pse.webnvn.com')
+          target=os.environ['FTP_SERVER'].strip()
+          if '://' not in target:target='ftp://'+target
+          ft=urlsplit(target)
+          assert ft.scheme in ('ftp','ftps') and ft.hostname and ft.port in (None,21)
+          root='/domains/'+wp.hostname+'/.pse-rag-index'
+          with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=25) as ftp:
+            ftp.connect(ft.hostname,ft.port or 21)
+            ftp.auth();ftp.login(os.environ['FTP_USERNAME'],os.environ['FTP_PASSWORD']);ftp.prot_p()
+            def read_json(name):
+              out=io.BytesIO()
+              try:ftp.retrbinary('RETR '+root+'/'+name,out.write)
+              except ftplib.error_perm as e:
+                if str(e).startswith('550'):return None
+                raise
+              assert out.tell()<200000,'Unexpectedly large private state file'
+              return json.loads(out.getvalue())
+            ready=read_json('ready.json')
+            build=read_json('build.json')
+            print('RG2_STATE_READY_VERSION='+str((ready or {}).get('document_index_version','absent')))
+            print('RG2_STATE_ROLLBACK_HOLD='+str(bool((ready or {}).get('rollback_hold'))).lower())
+            print('RG2_STATE_READY_INDEXED_AT='+str((ready or {}).get('indexed_at','absent'))[:42])
+            print('RG2_STATE_BUILD_PRESENT='+str(isinstance(build,dict)).lower())
+            if isinstance(build,dict):
+              safe={k:build.get(k) for k in ('phase','offset','indexed','skipped','started')}
+              print('RG2_STATE_BUILD='+json.dumps(safe,sort_keys=True))
+            try:
+              jobs=ftp.nlst(root+'/ocr-queue')
+              print('RG2_STATE_OCR_QUEUE_COUNT='+str(sum(str(p).endswith('.json') for p in jobs)))
+            except ftplib.error_perm as e:
+              if not str(e).startswith('550'):raise
+              print('RG2_STATE_OCR_QUEUE_COUNT=unavailable')
+          print('RG2_STATE_PROBE=PASS CMS_WRITE=0 FTPS_WRITE=0')
+          PY
   source-index:
     if: github.repository == 'ngocnhanvo/psevn-actions'
     runs-on: ubuntu-latest
