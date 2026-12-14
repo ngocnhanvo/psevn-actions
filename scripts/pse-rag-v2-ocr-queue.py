@@ -50,8 +50,8 @@ if sys.argv[1] == "selftest":
             assert sum(1 for index in range(total) if index==shard)==1
             assert shard_for_digest(digest,total)==shard_for_digest(digest,total)
     example=hashlib.sha256(b"known-public-binary").hexdigest()+"-77294.json"
-    assert re.fullmatch(r"[a-f0-9]{64}-[1-9][0-9]*\\.json", example)
-    assert not re.fullmatch(r"[a-f0-9]{64}-[1-9][0-9]*\\.json", "../"+example)
+    assert re.fullmatch(r"[a-f0-9]{64}-[1-9][0-9]*\.json", example)
+    assert not re.fullmatch(r"[a-f0-9]{64}-[1-9][0-9]*\.json", "../"+example)
     print("RG2_OCR_SHARD_SELFTEST=PASS partitions=1,2,4 digests_per_partition=8000")
     raise SystemExit(0)
 env = {}
