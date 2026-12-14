@@ -43,7 +43,12 @@ for label,question in [
         steps=row.get("data") or {}
         data=json.dumps(steps,ensure_ascii=False,default=str)
         names=[str(x.get("skill"))+":"+str(x.get("action")) for x in steps.values() if isinstance(x,dict)] if isinstance(steps,dict) else []
-        flags={"old_reply":bool(old.search(reply)),"old_skill_data":bool(old.search(data)),
+        flags={"reply_chars":len(reply),"response_status":str(row.get("status",""))[:25],
+           "has_official_email_in_reply":("info@pse.vn" in reply),
+           "has_contact_page_in_reply":("/lien-he" in reply),
+           "model_unavailable":("tạm thời không thể" in reply.lower() or "hệ thống đang gặp sự cố" in reply.lower()),
+           "source_refs_only":("các nguồn công khai có từ khóa liên quan" in reply.lower()),
+           "old_reply":bool(old.search(reply)),"old_skill_data":bool(old.search(data)),
            "admin_link":("admin-pse.webnvn.com" in reply or "admin.pse.vn" in reply),
            "shortcode_leak":("[table " in reply.lower() or "[tablepress " in reply.lower()),
            "has_current_source":("/lien-he" in data or "info@pse.vn" in data or "Trang Liên hệ PSE" in data),
