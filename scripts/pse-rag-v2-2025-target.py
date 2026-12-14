@@ -40,6 +40,31 @@ for p in posts:
     print("RG2_TARGET_REST_META_LOCALE="+str(langmeta if langmeta in ("vi","en") else "not_exposed_or_invalid"))
     print("RG2_TARGET_REST_STATUS="+str(p.get("status","unknown"))[:30])
     print("RG2_TARGET_REST_MODIFIED="+str(p.get("modified","unknown"))[:30])
+    # Text and the two distinct published PDF links are the semantic oracle.
+    # TinyMCE may remove redundant empty <a> wrappers when saving ACF.
+    from html.parser import HTMLParser
+    class VisibleSource(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.words=[]
+            self.links=[]
+        def handle_data(self,text):
+            self.words.append(text)
+        def handle_starttag(self,tag,attrs):
+            if tag=="a":
+                self.links.extend(v for k,v in attrs if k=="href")
+    viewer=VisibleSource()
+    viewer.feed(body)
+    rendered=" ".join(" ".join(viewer.words).split())
+    expected="Thông tin chi tiết xem file đính kèm: CV-87-DNB-HDQT-CBTT BCTC quý 3 năm 2025 HDQT-giải trình lợi nhuạn sau thuế Quý 3 năm 2025 chênh lệch so với thực hiện cùng kỳ"
+    expected_urls={
+        "/wp-content/uploads/2026/10/pse-legacy-a76dc497f143887c.pdf",
+        "/wp-content/uploads/2026/10/pse-legacy-54140411b7712416.pdf",
+    }
+    semantic_pass=rendered==expected and set(viewer.links)==expected_urls
+    print("RG2_TARGET_VISIBLE_SOURCE_SEMANTICS="+("PASS" if semantic_pass else "FAIL"))
+    if not semantic_pass:
+        raise AssertionError("Published 2025 article visible text/PDF links changed unexpectedly")
 ftpserver=os.environ["FTP_SERVER"]
 if "://" in ftpserver:ftpserver=urlsplit(ftpserver).hostname
 # Test a *second approved route* only: same verified PSE HTTPS host via
