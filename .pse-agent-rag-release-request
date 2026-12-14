@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "e66a30e3777891230c7ab800e6b1ecd149c4f760",
+  "php_sha": "9d65667567e8f8126caa8d1fefd10a02e1ca1c3e",
   "scope": "rag-only",
-  "objective": "When synthesis queue exhausts, answer Q3/9M pre-tax question only from corroborated corrected PDF OCR, no unconfigured LLM fallback",
-  "release_note": "CI #49132097592 SUCCESS; regression diagnostics confirm plan_validated then synthesis_failed, index #49129525167 PASS; 4-file FTPS only NO ASTRO BUILD"
+  "objective": "Release guarded RAG v7 PHP scope after independently verified published VI post 77294 and linked original Q3 2025 PDF",
+  "release_note": "P0.3 published VI source PASS read-only #49186181277; source-only PHP + Astro QA #49183561888 PASS; 6-file FTPS preflight #49183555490 PASS; preserve rollback and no Astro build"
 }
