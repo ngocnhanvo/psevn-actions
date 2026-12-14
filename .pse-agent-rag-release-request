@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "601a513d9d78d996ff11ecb0b6c6835e106277f1",
+  "php_sha": "0250085dd1cbfe5b3b9b8bdff3fb32427d54fe23",
   "scope": "rag-only",
-  "objective": "RG2-001: preserve ordinary published HTML source when it contains over 256 non-document article/navigation links; still reject more than 256 supported PDF/Office sources without partial-index false positives.",
-  "release_note": "Source regression #49211062831 SUCCESS, FTPS read-only preflight #49211062407 SUCCESS (one document-ingestion file 0.985856 similarity), Agent security QA #49211062414 SUCCESS. Guarded six-file scope; release only changed RAG document importer, keep rollback, protect post 77294, no Astro build and no CMS body/ACF mutation."
+  "objective": "Stop a stale delayed pse_rag_build_batch WP-Cron event from recreating build.json after a successful immutable v7 generation promotion; fail closed if the durable cursor is corrupt. Preserve the already-running explicitly requested rebuild and unchanged published index.",
+  "release_note": "Isolated PHP RAG regression + Astro locale SUCCESS #49217667479; FTPS read-only preflight SUCCESS #49217654570 reports one changed PHP file similarity 0.994399, 5 matched, no writes; security QA #49217654591. Use existing guarded six-file release pipeline, private rollback backup, exact checksum readback, authorized P0.3 source proof. No CMS writes or Astro build."
 }
