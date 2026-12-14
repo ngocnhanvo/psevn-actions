@@ -137,7 +137,7 @@ def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
             ).hexdigest()
         return (
             doc_blob(live) == "c8a5df1da151127ea10fa29b1bcba6e7776d77ca"
-            and doc_blob(candidate) == "5a58f2247379f13bb0be9fb6ff966dc980f18e59"
+            and doc_blob(candidate) == "b11e1ad1686f88afb428b00a9b128aa2e96e8543"
             and b"public static function pdfTextQuality(" in candidate
             and b"private static function queueOcr(" in candidate
             and b"MAX_DOCUMENTS_PER_POST = 32" in candidate

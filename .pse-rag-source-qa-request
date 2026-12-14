@@ -1,1 +1,1 @@
-PSE RAG v7 RG2-033 source-only QA: verified prior-year follow-ups, explicit 2025 correction of 2026, quarter vs cumulative 9M abstention, unrelated-topic and EN locale isolation, planner failure fallback. PHP 0a0803ef1dcf57458c104e63ec189e74e3ce330e. NO DEPLOY.
+PSE RAG v7 RG2-001: ignore unrelated navigation/image links for supported-document reference budget while strictly rejecting over-256 true PDF sources. PHP master 601a513d9d78d996ff11ecb0b6c6835e106277f1. Source-only regression, no deploy.
