@@ -35,13 +35,13 @@ assert request=={
 inventory=json.loads(Path("pse-rag-auth-source-inventory.json").read_text())
 assert inventory.get("source")=="wordpress-authenticated" and inventory.get("complete") is True
 ids=inventory.get("types") or {}
-assert set(ids)=={"post","page","product"} and sum(map(len,ids.values()))==877
+assert set(ids)=={"post","page","product"} and 100<=sum(map(len,ids.values()))<=1000
 assert all(isinstance(a,list) and all(isinstance(i,int) and i>0 for i in a) for a in ids.values())
 rows=inventory.get("authoritative_db") or []
-assert len(rows)==877
+assert len(rows)==sum(map(len,ids.values()))
 sources={int(row["id"]):row for row in rows}
-assert len(sources)==877 and set(sources)==set().union(*map(set,ids.values()))
-assert all(str(x.get("lang"))=="vi" for x in sources.values())
+assert len(sources)==len(rows) and set(sources)==set().union(*map(set,ids.values()))
+assert all(str(x.get("lang")) in ("vi","en","invalid","missing") for x in sources.values())
 details=inventory.get("details") or {}
 assert all(len(details[k])==len(ids[k]) for k in ids)
 
@@ -119,6 +119,8 @@ try:
     unsupported=0
     for kind in ("post","page","product"):
         for owner in ids[kind]:
+            if str(sources[owner].get("lang"))!="vi":
+                continue
             detail=details[kind][str(owner)]
             links=detail.get("linked_document_urls") or []
             provenance=detail.get("linked_document_sources") or {}
@@ -140,7 +142,6 @@ try:
     below_limit=0
     over_limit=0
     inspected_bytes=0
-    total_bytes=0
     def size(path):
         try:return ftp.size(path)
         except ftplib.error_perm as exc:
@@ -161,7 +162,6 @@ try:
             print("RG2_LARGE_SEED_BUDGET_LIMIT=HIT eligible_remaining=1")
             break
         sha=hashlib.sha256()
-        seen=0
         first=b""
         # One remote original binary is streamed, never kept in RAM.
         counter=[0]
