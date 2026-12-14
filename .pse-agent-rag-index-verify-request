@@ -18,3 +18,7 @@ finance_parser_release=49200186862
 php_master=44ecf22dfa8bcff7ba28ae3e5bbe7bf87d077a47
 expected_financial_parser_revision=2
 recompile_from_cached_documents_without_ocr=true
+
+post_bilingual_fiscal_release=49201283023
+required_financial_parser_revision=3
+verified_2025_original_bilingual=true
