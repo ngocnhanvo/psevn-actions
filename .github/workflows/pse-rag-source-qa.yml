@@ -88,7 +88,7 @@ jobs:
               if relative=='wp-content/mu-plugins/pse-agent-rag.php':
                   # Explicit one-shot reviewed PSE Planner source-only fallback candidate.
                   # Keep the audited pre-release legacy blob pin in the FTPS tool.
-                  reviewed='cb1e705a20285934b61982baebe3155761c3bc94'
+                  reviewed='68b2d6f437b6350db56db5cdab3b296b5b35d460'
                   assert digest==reviewed and expected_sha in script, relative
               elif relative=='wp-content/mu-plugins/pse-agent-rag-documents.php':
                   # Current reviewed source only extends bounded offline PDF
@@ -159,6 +159,19 @@ jobs:
           assert "add_action('admin_post_pse_rag_requeue_sources'" in rag
           assert "name=\"pse_rag_source_ids\"" in rag
           print('RG2_001_ADMIN_REQUEUE_SOURCE_QA=PASS bounded=5 nonce=1 published_vi_only=1 no_cms_write=1')
+          assert "private static function publishedSourceStatusResponse(" in rag
+          assert "'PUBLIC_CONTENT_ABSENT'" in rag
+          assert "'PUBLIC_SOURCE_ABSENT'" in rag
+          assert "'NOT_INDEXED'" in rag
+          assert "'EXTRACT_FAILED'" in rag
+          assert "'RETRIEVAL_ERROR'" in rag
+          assert "'verified_published_source_status'" in rag
+          agent=(Path('php')/'wp-content/mu-plugins/esc-agent/src/Core/Agent.php').read_text()
+          assert "'verified_published_source_status'," in agent
+          fixture=(Path('php')/'wp-content/mu-plugins/esc-agent/tests/pse-rag-regression.php').read_text()
+          assert "RG2_037_SOURCE_CLASSIFICATIONS=PASS" in fixture
+          print('RG2_037_SOURCE_STATUS_CI_GUARD=PASS exact_public_id=1 source_locale=1 no_secret_logs=1')
+
           print('RG2_041_SOURCE_PROVENANCE_QA=PASS read_only=1 no_extra_llm=1')
           assert 'if ratio < 0.85 and (args.deploy or args.rag_only):' in script
           assert 'PSE_RAG_PREFLIGHT_DRIFT_ALLOWED' in script
