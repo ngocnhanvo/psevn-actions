@@ -4,7 +4,19 @@
  * Only aggregate timings/counts; never serialize index records or search hits.
  */
 declare(strict_types=1);
-require_once __DIR__ . '/../source-php/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php';
+$sourceFile = getenv('RG2_BENCH_RAG_SOURCE_FILE');
+$sourceFile = is_string($sourceFile) && $sourceFile !== ''
+    ? $sourceFile
+    : __DIR__ . '/../source-php/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php';
+$approved = [
+    realpath(__DIR__ . '/../source-php/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php'),
+    realpath(__DIR__ . '/../source-php-before/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php'),
+];
+if (!in_array(realpath($sourceFile), $approved, true)
+    || !is_file($sourceFile)) {
+    throw new RuntimeException('Unapproved runner-only RagIndex source');
+}
+require_once $sourceFile;
 use EscAgent\Core\RagIndex;
 if ($argc !== 2) { throw new RuntimeException('One trusted temp index root required'); }
 $root = (string)$argv[1];
