@@ -72,7 +72,7 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=35) as ftp:
         return hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest()
 
     assert git_sha(read(uploads + "pse-agent-rag.php", 350_000)) == (
-        "68b2d6f437b6350db56db5cdab3b296b5b35d460"
+        "dd18c500066ea2e5fc931bbd63a11da16b00a24c"
     ), "Audited RAG source-status route is not yet deployed"
     assert git_sha(read(uploads + "esc-agent/src/Core/Agent.php", 250_000)) == (
         "a479f7afbed0e1c308d14230eb428b28c88788b5"
