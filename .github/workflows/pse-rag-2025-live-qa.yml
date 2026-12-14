@@ -1,0 +1,33 @@
+name: PSE 2025 original-PDF financial Agent acceptance (NO DEPLOY)
+on:
+  push:
+    branches: [main]
+    paths: [.pse-rag-2025-live-qa-request]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate source-bound fact and live QA scripts offline
+        run: |
+          python3 -m py_compile scripts/pse-rag-2025-fact-proof.py
+          python3 -m py_compile scripts/pse-rag-2025-live-qa.py
+      - id: proof
+        name: Require exact original PDF document chunk and cross-statement 2025 fact in active v7 generation
+        run: python3 scripts/pse-rag-2025-fact-proof.py
+      - name: Verify live REST JSON and SSE Agent answers with synthetic history cleanup
+        env:
+          RG2_EXPECTED_2025_AMOUNT: ${{ steps.proof.outputs.amount }}
+        run: python3 scripts/pse-rag-2025-live-qa.py
