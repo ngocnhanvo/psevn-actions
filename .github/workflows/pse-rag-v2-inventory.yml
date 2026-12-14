@@ -5,6 +5,8 @@ on:
     paths:
       - .github/workflows/pse-rag-v2-inventory.yml
       - scripts/pse-rag-v2-inventory.py
+      - scripts/pse-rag-wp-authoritative-source-inventory.mjs
+      - scripts/pse-rag-wp-index-coverage-readonly.py
   workflow_dispatch:
 permissions:
   contents: read
@@ -82,3 +84,38 @@ jobs:
           set -euo pipefail
           python3 -m py_compile scripts/pse-rag-v2-inventory.py
           python3 scripts/pse-rag-v2-inventory.py
+
+  authenticated-full-source:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned read-only browser
+        shell: bash
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Enumerate authoritative published WordPress source IDs
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/pse-rag-wp-authoritative-source-inventory.mjs
+          node scripts/pse-rag-wp-authoritative-source-inventory.mjs
+      - name: Reconcile WordPress IDs with the immutable active v7 index
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-wp-index-coverage-readonly.py
+          python3 scripts/pse-rag-wp-index-coverage-readonly.py
+          rm -f pse-rag-auth-source-inventory.json

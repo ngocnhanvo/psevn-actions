@@ -1,0 +1,157 @@
+/** PSE RG2-001 published WordPress IDs; read-only authoritative CMS snapshot.
+ * No post edits, no index rebuild, no screenshots, no raw body or secrets in logs.
+ * The snapshot is a transient runner-local file for a separate FTPS comparison.
+ */
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
+
+const env={};
+for (const line of String(process.env.ENV_FILE||"").split(/\r?\n/)) {
+  const m=line.trim().match(/^(?:export\s+)?([A-Za-z_]\w*)=(.*)$/);
+  if (m) env[m[1]]=m[2].trim().replace(/^["']|["']$/g,"");
+}
+const origin=new URL(env.WC_URL||"");
+assert.equal(origin.protocol,"https:");
+assert(["admin.pse.vn","admin-pse.webnvn.com"].includes(origin.hostname));
+assert(!origin.username&&!origin.password&&!origin.port&&!origin.search&&!origin.hash&&origin.pathname==="/");
+assert(process.env.WP_ADMIN_USERNAME&&process.env.WP_ADMIN_PASSWORD);
+const browser=await chromium.launch({headless:true});
+const page=await browser.newPage({locale:"vi-VN",viewport:{width:1280,height:900}});
+const records={}, modes={}, expected={};
+const deadline=Date.now()+8*60*1000;
+
+const login=async()=>{
+  const res=await page.goto(origin.origin+"/wp-admin/",{waitUntil:"domcontentloaded",timeout:65000});
+  assert(res&&res.status()<400,"WordPress admin unavailable");
+  if(await page.locator("#user_login").count()){
+    await page.locator("#user_login").fill(process.env.WP_ADMIN_USERNAME);
+    await page.locator("#user_pass").fill(process.env.WP_ADMIN_PASSWORD);
+    const form=await page.locator("#loginform").innerText();
+    const m=form.match(/(\d+)\s*([+\-x×*])\s*(\d+)\s*(?:=|\?)/)||form.match(/(\d+)\s*([+\-x×*])\s*(\d+)/);
+    if(m){
+      const a=Number(m[1]),b=Number(m[3]), n=m[2]==="+"?a+b:m[2]==="-"?a-b:a*b;
+      const inp=page.locator('#loginform input[name*="captcha" i],#loginform input[name*="math" i],#loginform input[name*="arith" i],#loginform input[type="number"]').first();
+      assert(await inp.count(),"Unrecognized WP login challenge");
+      await inp.fill(String(n));
+    }
+    await page.locator("#wp-submit").click({noWaitAfter:true,timeout:35000});
+    await page.waitForFunction(()=>location.pathname.startsWith("/wp-admin/")&&!document.querySelector("#loginform"),null,{timeout:60000});
+  }
+  assert(await page.locator("#adminmenu").count(),"WordPress authenticated admin unavailable");
+};
+const adminSnapshot=async type=>{
+  const target=origin.origin+"/wp-admin/edit.php?post_type="+type+"&post_status=publish";
+  const res=await page.goto(target,{waitUntil:"domcontentloaded",timeout:65000});
+  assert(res&&res.status()===200,"Admin list unavailable: "+type);
+  assert(new URL(page.url()).origin===origin.origin);
+  assert(!page.url().includes("wp-login.php"));
+  return await page.evaluate(()=>{
+    const text=s=>(s||"").replace(/[^\d]/g,"");
+    const last=[...document.querySelectorAll(".tablenav-pages .total-pages")].map(x=>Number(text(x.textContent))).filter(Number.isFinite);
+    const count=[...document.querySelectorAll(".subsubsub .publish .count")].map(x=>Number(text(x.textContent))).filter(Number.isFinite);
+    const rows=[...document.querySelectorAll("#the-list tr[id^='post-']")].map(x=>Number(x.id.replace(/^post-/,""))).filter(Number.isSafeInteger);
+    return {pages:last[0]||1,published:count[0]??null,rows};
+  });
+};
+try{
+  await login();
+  const nonce=await page.evaluate(async()=>{
+    const response=await fetch("/wp-admin/admin-ajax.php?action=rest-nonce",{credentials:"same-origin",cache:"no-store"});
+    const value=(await response.text()).trim();
+    return response.ok&&/^[a-z0-9]{6,20}$/i.test(value)?value:null;
+  });
+  assert(nonce,"Authenticated WP REST nonce unavailable");
+  for (const source of [
+    {type:"post",paths:["posts"]},
+    {type:"page",paths:["pages"]},
+    {type:"product",paths:["product","products"]},
+  ]){
+    const admin=await adminSnapshot(source.type);
+    assert(admin.pages>0&&admin.pages<=400,"Unbounded published admin pagination: "+source.type);
+    const seen=new Set();
+    let restComplete=false;
+    let apiStatus=0;
+    for(const route of source.paths){
+      const all=[];
+      let total=null,completed=false;
+      for(let n=1;n<=300;n++){
+        assert(Date.now()<deadline,"Source read budget exceeded; no partial PASS");
+        const url=origin.origin+"/wp-json/wp/v2/"+route+
+          "?context=edit&status=publish&per_page=100&page="+n+
+          "&_fields=id,status,type";
+        let res;
+        try {
+          res=await page.request.get(url,{headers:{"X-WP-Nonce":nonce,"Accept":"application/json"},
+            timeout:30000,failOnStatusCode:false});
+        }catch{apiStatus=0;break;}
+        apiStatus=res.status();
+        if(apiStatus!==200)break;
+        const rows=await res.json();
+        if(!Array.isArray(rows))break;
+        const declared=Number(res.headers()["x-wp-total"]||0);
+        const pages=Number(res.headers()["x-wp-totalpages"]||0);
+        if(n===1){
+          total=declared;
+          if(!Number.isInteger(total)||total<0||pages<1||pages>300)
+            throw Error("REST inventory count outside bounded range for "+source.type);
+        }
+        for(const r of rows){
+          if(!Number.isSafeInteger(r.id)||r.id<=0||r.status!=="publish")
+            throw Error("Unexpected REST source row for "+source.type);
+          all.push(r.id);
+        }
+        if(n>=pages){completed=true;break;}
+      }
+      if(completed&&all.length===total&&new Set(all).size===all.length){
+        for(const id of all)seen.add(id);
+        expected[source.type]=total;
+        modes[source.type]="REST";
+        restComplete=true;
+        break;
+      }
+    }
+    if(!restComplete){
+      // Product CPT commonly disables wp/v2 listing. Use authenticated
+      // WordPress post-list table IDs rather than an unproven public API.
+      for(const id of admin.rows)seen.add(id);
+      for(let n=2;n<=admin.pages;n++){
+        assert(Date.now()<deadline,"Admin fallback budget exceeded; no partial PASS");
+        const res=await page.goto(origin.origin+"/wp-admin/edit.php?post_type="+source.type+
+            "&post_status=publish&paged="+n,{waitUntil:"domcontentloaded",timeout:45000});
+        assert(res&&res.status()===200,"Admin fallback HTTP error");
+        assert(!page.url().includes("wp-login.php"));
+        const ids=await page.locator("#the-list tr[id^='post-']").evaluateAll(nodes=>
+          nodes.map(e=>Number(e.id.replace(/^post-/,""))).filter(Number.isSafeInteger));
+        for(const id of ids)seen.add(id);
+      }
+      modes[source.type]="ADMIN_HTML";
+      expected[source.type]=admin.published;
+      assert(Number.isInteger(expected[source.type]),"WP admin publish count unavailable: "+source.type);
+    }
+    if(seen.size!==expected[source.type]){
+      throw Error("WP source count mismatch type="+source.type+
+        " expected="+expected[source.type]+" observed="+seen.size+
+        " mode="+modes[source.type]);
+    }
+    records[source.type]=[...seen].sort((a,b)=>a-b);
+    console.log("RG2_WP_AUTH_SOURCE_TYPE="+source.type+" mode="+modes[source.type]+
+      " published="+seen.size+" REST_probe_http="+apiStatus);
+  }
+  const total=Object.values(records).reduce((n,rows)=>n+rows.length,0);
+  assert(total>0&&total<100000,"Invalid total WordPress source count");
+  const intersection=new Set();
+  for(const [type,ids] of Object.entries(records))
+    for(const id of ids){
+      assert(!intersection.has(id),"Published ID duplicated across CPTs");
+      intersection.add(id);
+    }
+  writeFileSync("pse-rag-auth-source-inventory.json",JSON.stringify({
+    source:"wordpress-authenticated",complete:true,types:records,counts:expected,modes,
+  }),{mode:0o600});
+  console.log("RG2_WP_AUTH_PUBLISHED_TOTAL="+total);
+  console.log("RG2_WP_AUTH_COMPLETE=PASS no_CMS_writes=1 no_LLM_calls=1 types=3");
+} finally {
+  await page.close();
+  await browser.close();
+}
