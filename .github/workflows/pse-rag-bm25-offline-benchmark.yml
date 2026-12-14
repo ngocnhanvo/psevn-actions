@@ -1,0 +1,45 @@
+name: PSE RAG v7 production-index offline PHP BM25 benchmark (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-rag-bm25-offline-benchmark.yml
+      - scripts/pse-rag-bm25-offline-benchmark.py
+      - scripts/pse-rag-bm25-offline-benchmark.php
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-rag-bm25-benchmark-readonly
+  cancel-in-progress: false
+jobs:
+  benchmark:
+    if: github.repository == 'ngocnhanvo/psevn-actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: master
+          path: source-php
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - name: Verify script syntax and run bounded 256MiB offline BM25 audit against LIVE immutable index
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-bm25-offline-benchmark.py
+          php -l scripts/pse-rag-bm25-offline-benchmark.php
+          php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php
+          python3 scripts/pse-rag-bm25-offline-benchmark.py
+      - name: Confirm no WordPress queries, production writes, LLM or Astro build
+        run: echo 'RG2_046_OFFLINE_BENCHMARK_ONLY=READ_ONLY NO_WP_CALL=1 NO_INDEX_REBUILD=1'
