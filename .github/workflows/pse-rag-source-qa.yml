@@ -69,7 +69,7 @@ jobs:
           # Exact candidate fingerprints must stay pinned to the tested PHP source.
           import hashlib
           for relative,expected_sha in [
-              ('wp-content/mu-plugins/pse-agent-rag.php','d2548508c403f2f376fd2e9a33435e8098d6209d'),
+              ('wp-content/mu-plugins/pse-agent-rag.php','5b99206b72ae0a491c44a29efee5657fb6e539c9'),
               ('wp-content/mu-plugins/pse-agent-rag-documents.php','b11e1ad1686f88afb428b00a9b128aa2e96e8543'),
               ('wp-content/mu-plugins/esc-agent/src/Data/TablePressData.php','94c58b931be73018073d8fb4256726fa5bc6c2d0'),
           ]:
