@@ -192,6 +192,26 @@ try:
                 summary["error_class"] = name if name in ("RuntimeException",
                     "Error", "Exception", "TypeError", "ValueError") else "other"
             print("PSE_RAG_HEALTH_" + label + "=" + json.dumps(summary, sort_keys=True))
+        sample=health.get("last_publisher_resources")
+        if isinstance(sample,dict):
+            at=sample.get("at")
+            elapsed=sample.get("elapsed_ms")
+            peak=sample.get("peak_php_bytes")
+            sapi=sample.get("php_sapi")
+            safe=(type(at) is int and 0<at<2147483647
+                and type(elapsed) is int and 0<=elapsed<=3600000
+                and type(peak) is int and 0<peak<=1099511627776
+                and sapi in ("fpm-fcgi","cli","cgi-fcgi","apache2handler"))
+            if safe:
+                print("RG2_046_PUBLISHER_REAL_PHP_SAMPLE="+json.dumps({
+                    "at_epoch":at,"ok":sample.get("ok") is True,
+                    "elapsed_ms":elapsed,"php_peak_bytes":peak,"php_sapi":sapi,
+                    "scope":"incremental_real_host_process_readonly"
+                },sort_keys=True))
+            else:
+                print("RG2_046_PUBLISHER_REAL_PHP_SAMPLE=INVALID_PRIVATE_VALUES")
+        else:
+            print("RG2_046_PUBLISHER_REAL_PHP_SAMPLE=NOT_YET_RECORDED")
     except (ftplib.all_errors, ValueError, UnicodeDecodeError, OSError):
         print("PSE_RAG_HEALTH_PRIVATE=UNAVAILABLE")
     # Confirm only the existence/count of immutable private OCR transcripts.
