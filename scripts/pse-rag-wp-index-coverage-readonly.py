@@ -367,6 +367,28 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
     # equate a failed owner with a specific URL without its stable identity.
     gap_reasons=collections.Counter()
     gap_unknown_owners=set()
+    # Observe ONLY the 25 or fewer unqueued, published first-party upload links.
+    # FTPS SIZE has no content read and no file mutation. A 550 can mean absent
+    # OR access denied, so never claim an absent source from that alone.
+    ftp.voidcmd("TYPE I")
+    file_states=collections.Counter()
+    unresolved_file_states=collections.Counter()
+    def public_upload_state(url):
+        raw=urlsplit(url).path
+        decoded=unquote(raw)
+        if (not decoded.startswith("/wp-content/uploads/")
+            or ".." in decoded.split("/") or "//" in decoded
+            or any(ord(c)<32 for c in decoded)):
+            return "unsafe_or_unsupported_path"
+        try:
+            count=ftp.size("/domains/"+wp.hostname+"/public_html"+decoded)
+        except ftplib.error_perm as e:
+            if str(e).startswith("550"):
+                return "not_readable_or_missing"
+            raise
+        if not isinstance(count,int):
+            return "size_unknown"
+        return "file_present_nonempty" if count>0 else "file_present_empty"
     gap_types=collections.Counter()
     gap_provenance=collections.Counter()
     unresolved_provenance=collections.Counter()
@@ -392,6 +414,8 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
         ),"Missing bounded link provenance for a verified owner URL"
         field_group="+".join(sorted(set(locations)))
         gap_provenance[field_group]+=1
+        file_state=public_upload_state(url)
+        file_states[file_state]+=1
         if len(exact)==1:
             gap_reasons["exact:"+exact[0]]+=1
         else:
@@ -401,9 +425,12 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
                    for doc_id,_ in failure_by_owner.get(owner,[])):
                 owners_with_numeric_media.add(owner)
             gap_reasons["unresolved_link_or_attachment_identity"]+=1
+            unresolved_file_states[file_state]+=1
             unresolved_provenance[field_group]+=1
             gap_unknown_owners.add(owner)
     print("RG2_OCR_UNQUEUED_LINK_EXTENSIONS="+json.dumps(dict(gap_types),sort_keys=True))
+    print("RG2_OCR_UNQUEUED_FTPS_FILE_STATES="+json.dumps(dict(file_states),sort_keys=True))
+    print("RG2_OCR_UNRESOLVED_FTPS_FILE_STATES="+json.dumps(dict(unresolved_file_states),sort_keys=True))
     print("RG2_OCR_UNQUEUED_LINK_PROVENANCE="+json.dumps(dict(gap_provenance),sort_keys=True))
     print("RG2_OCR_UNRESOLVED_LINK_PROVENANCE="+json.dumps(dict(unresolved_provenance),sort_keys=True))
     print("RG2_OCR_UNRESOLVED_NUMERIC_MEDIA_OWNER_COUNT="+str(len(owners_with_numeric_media)))
