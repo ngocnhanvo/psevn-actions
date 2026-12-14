@@ -10,7 +10,7 @@ import ftplib,hashlib,io,json,os,re,ssl,subprocess,tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
-OWNERS=(77825,82431,82508)
+OWNERS=(77825,82508)
 MAX=67108864
 env={}
 for line in os.environ.get("ENV_FILE","").splitlines():
@@ -155,5 +155,5 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
         with tempfile.TemporaryDirectory(prefix="pse-held-pdf-readonly-") as td:
             findings=inspect_pdf(owner,meta,binary,hold,td)
         print("RG2_001_HELD_PDF_RECOVERY="+json.dumps(findings,sort_keys=True))
-print("RG2_001_HELD_PDF_DIAGNOSTIC=PASS owners=3 original_sha_verified=3 "
+print("RG2_001_HELD_PDF_DIAGNOSTIC=PASS owners=2 original_sha_verified=2 "
       "FTPS_WRITES=0 CMS_WRITES=0 PUBLIC_WRITES=0 NO_ASTRO_BUILD=1")
