@@ -48,20 +48,41 @@ root = "/domains/" + wp.hostname
 private = root + "/.pse-rag-index"
 queue = private + "/ocr-queue"
 source_root = root + "/public_html"
-ftp = ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=35)
-ftp.connect(target.hostname, target.port or 21)
-ftp.auth()
-ftp.login(os.environ["FTP_USERNAME"], os.environ["FTP_PASSWORD"])
-ftp.prot_p()
+def new_ftp():
+    session = ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=35)
+    session.connect(target.hostname, target.port or 21)
+    session.auth()
+    session.login(os.environ["FTP_USERNAME"], os.environ["FTP_PASSWORD"])
+    session.prot_p()
+    return session
+
+ftp = new_ftp()
+
+def reconnect():
+    # An OCR subprocess can run longer than a shared host's FTPS control
+    # channel idle timeout. Never issue the next FTP command on a dead socket.
+    global ftp
+    try:
+        ftp.quit()
+    except (OSError, EOFError, ftplib.all_errors):
+        ftp.close()
+    ftp = new_ftp()
 
 def read(path, max_bytes):
-    out = io.BytesIO()
-    def add(b):
-        if out.tell() + len(b) > max_bytes:
-            raise ValueError("Bounded document transfer limit exceeded")
-        out.write(b)
-    ftp.retrbinary("RETR " + path, add, blocksize=131072)
-    return out.getvalue()
+    for attempt in range(2):
+        out = io.BytesIO()
+        def add(b):
+            if out.tell() + len(b) > max_bytes:
+                raise ValueError("Bounded document transfer limit exceeded")
+            out.write(b)
+        try:
+            ftp.retrbinary("RETR " + path, add, blocksize=131072)
+            return out.getvalue()
+        except (TimeoutError, EOFError, OSError, ftplib.error_temp):
+            if attempt:
+                raise
+            reconnect()
+    raise RuntimeError("Bounded FTPS read retry exhausted")
 
 def existing(path):
     try:
@@ -173,6 +194,9 @@ def do_ocr(meta):
         # will independently validate exact row, period, columns and unit.
         if len(re.findall(rb"[A-Za-z]{3,}", content)) < 20:
             raise ValueError("OCR output lacks legible text")
+        # Re-authenticate after local page rendering/OCR before writing any
+        # private sidecar; the host may have expired the control connection.
+        reconnect()
         destdir=private+"/ocr"
         try:
             ftp.mkd(destdir)
@@ -217,6 +241,7 @@ try:
             # Always let the current SHA-bound PDF finish and verify atomically.
             if processed and time.monotonic()-began >= MAX_RUN_SECONDS:
                 break
+            reconnect()
             pages,size,created=do_ocr(metadata)
             processed+=1
             print("RG2_OCR_PUBLISH=PASS pages="+str(pages)+" private_bytes="+str(size)+
@@ -225,4 +250,7 @@ try:
         print("RG2_OCR_RUN_BOUNDED=PASS candidates="+str(len(tasks))+
               " max_documents="+str(LIMIT_PER_RUN)+" soft_budget_seconds="+str(MAX_RUN_SECONDS))
 finally:
-    ftp.quit()
+    try:
+        ftp.quit()
+    except (OSError, EOFError, ftplib.all_errors):
+        ftp.close()
