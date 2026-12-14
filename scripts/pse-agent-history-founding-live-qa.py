@@ -21,7 +21,7 @@ for line in os.environ.get("ENV_FILE","").splitlines():
     k,v=line.split("=",1)
     if k in ("WC_URL","WOO_KEY","WOO_SECRET"):config[k]=v.strip().strip("'\"")
 wp=urlsplit(config.get("WC_URL",""))
-assert (wp.scheme=="https" and wp.hostname=="admin-pse.webnvn.com" and wp.port in (None,443)
+assert (wp.scheme=="https" and wp.hostname in ("admin-pse.webnvn.com","admin.pse.vn") and wp.port in (None,443)
         and wp.path in ("","/") and not wp.username and not wp.password
         and not wp.query and not wp.fragment)
 assert config.get("WOO_KEY") and config.get("WOO_SECRET")
