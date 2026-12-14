@@ -24,6 +24,12 @@ MAX_PDF = 16777216
 MAX_TEXT = 180000
 MAX_PAGES = 35
 LIMIT_PER_RUN = 8
+
+class OcrDocumentPageLimit(Exception):
+    def __init__(self, pages):
+        self.pages = pages
+        super().__init__("OCR document exceeds bounded page limit")
+
 OCR_SHARD_COUNT = int(os.environ.get("OCR_SHARD_COUNT", "1"))
 OCR_SHARD_INDEX = int(os.environ.get("OCR_SHARD_INDEX", "0"))
 assert OCR_SHARD_COUNT in (1, 2, 4) and 0 <= OCR_SHARD_INDEX < OCR_SHARD_COUNT
@@ -129,6 +135,19 @@ def queue_items(max_results=1):
                                          name.rsplit("/", 1)[-1]))
     valid_names = [name for name in all_valid_names
                    if shard_for_digest(name.rsplit("/",1)[-1][:64], OCR_SHARD_COUNT)==OCR_SHARD_INDEX]
+    # Exactly one SHA shard owns each safe hold marker. Large PDFs remain in
+    # WordPress queue for a future separately budgeted extractor; they cannot
+    # block short, source-verified PDFs behind them in the same shard.
+    try:
+        held_names = ftp.nlst(private + "/ocr-held")
+    except ftplib.error_perm as exc:
+        if str(exc).startswith("550"):
+            held_names = []
+        else:
+            raise
+    held = {name.rsplit("/",1)[-1][:-5] for name in held_names
+            if re.fullmatch(r"[a-f0-9]{64}\\.json",name.rsplit("/",1)[-1])}
+    print("RG2_OCR_HELD_SHA_COUNT="+str(len(held)))
     print("RG2_OCR_QUEUE_MANIFESTS=" + str(len(all_valid_names)))
     print("RG2_OCR_QUEUE_SHARD="+str(OCR_SHARD_INDEX)+"/"+str(OCR_SHARD_COUNT)+
           " manifests="+str(len(valid_names)))
@@ -152,7 +171,7 @@ def queue_items(max_results=1):
             raise ValueError("OCR queue violates limits or locale")
         if digest + "-" + str(post_id) + ".json" != name.rsplit("/", 1)[-1]:
             raise ValueError("OCR queue filename/content mismatch")
-        if existing(private + "/ocr/" + digest + ".txt") is not None:
+        if digest in held or existing(private + "/ocr/" + digest + ".txt") is not None:
             return None
         return metadata
 
@@ -197,9 +216,11 @@ def do_ocr(meta):
         source.write_bytes(raw)
         info = subprocess.run(["pdfinfo",str(source)],capture_output=True,text=True,timeout=30,check=True)
         match = re.search(r"^Pages:\s*(\d+)",info.stdout,re.M)
-        if not match or not 1 <= int(match.group(1)) <= MAX_PAGES:
-            raise ValueError("Page count exceeds bounded full-document OCR limit")
+        if not match or not 1 <= int(match.group(1)):
+            raise ValueError("Invalid or zero PDF page count")
         pages = int(match.group(1))
+        if pages > MAX_PAGES:
+            raise OcrDocumentPageLimit(pages)
         parts=[]
         for page in range(1,pages+1):
             name = Path(tmp)/("page-"+str(page))
@@ -249,6 +270,41 @@ def do_ocr(meta):
             raise RuntimeError("FTPS private OCR transcript readback mismatch")
         return pages,len(content),True
 
+def record_page_limit(meta, pages):
+    """A private, immutable triage marker; NOT an OCR result or queue ack.
+
+    Only record after the full public PDF was checked against the queue SHA.
+    Never publish text, content, source URLs or secrets in a hold manifest.
+    """
+    assert 35 < pages <= 100000 and re.fullmatch(r"[a-f0-9]{64}",meta["sha256"])
+    reconnect()
+    directory=private+"/ocr-held"
+    try:
+        ftp.mkd(directory)
+    except ftplib.error_perm as exc:
+        if not str(exc).startswith("550"): raise
+    target=directory+"/"+meta["sha256"]+".json"
+    payload=json.dumps({
+        "version":1,"sha256":meta["sha256"],
+        "state":"needs_bounded_large_document_ocr","reason":"page_limit_exceeded",
+        "pages":pages,"soft_page_limit":MAX_PAGES,
+    },sort_keys=True,separators=(",",":")).encode("utf-8")
+    existing_record=existing(target)
+    if existing_record is not None:
+        assert existing_record==payload,"Conflicting immutable OCR hold manifest"
+        return False
+    import secrets
+    temporary=directory+"/."+meta["sha256"]+".tmp-"+secrets.token_hex(6)
+    try:
+        ftp.storbinary("STOR "+temporary,io.BytesIO(payload),blocksize=4096)
+        ftp.rename(temporary,target)
+    finally:
+        try:ftp.delete(temporary)
+        except ftplib.all_errors:pass
+    assert existing(target)==payload,"OCR hold marker FTPS readback failed"
+    return True
+
+
 try:
     mode=sys.argv[1]
     tasks=queue_items(1 if mode=="check" else LIMIT_PER_RUN)
@@ -262,17 +318,27 @@ try:
     else:
         began=time.monotonic()
         processed=0
+        held_count=0
         for metadata in tasks:
             # Never start another expensive document after the soft budget.
             # Always let the current SHA-bound PDF finish and verify atomically.
             if processed and time.monotonic()-began >= MAX_RUN_SECONDS:
                 break
             reconnect()
-            pages,size,created=do_ocr(metadata)
+            try:
+                pages,size,created=do_ocr(metadata)
+            except OcrDocumentPageLimit as limit:
+                recorded=record_page_limit(metadata,limit.pages)
+                held_count+=1
+                print("RG2_OCR_DOCUMENT_HOLD=PAGE_LIMIT pages="+str(limit.pages)+
+                      " marker_verified="+str(recorded).lower()+
+                      " digest_prefix="+metadata["sha256"][:12])
+                continue
             processed+=1
             print("RG2_OCR_PUBLISH=PASS pages="+str(pages)+" private_bytes="+str(size)+
                   " created="+str(created).lower()+" digest_prefix="+metadata["sha256"][:12])
         print("RG2_OCR_PUBLISHED_COUNT="+str(processed))
+        print("RG2_OCR_HELD_LARGE_COUNT="+str(held_count))
         print("RG2_OCR_RUN_BOUNDED=PASS candidates="+str(len(tasks))+
               " max_documents="+str(LIMIT_PER_RUN)+" soft_budget_seconds="+str(MAX_RUN_SECONDS))
 finally:
