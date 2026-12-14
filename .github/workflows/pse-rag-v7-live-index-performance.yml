@@ -1,4 +1,5 @@
 name: PSE RAG v7 private index search memory and latency baseline (READ ONLY)
+# RG2-046 2026-12-15 fresh corpus: 11k+ VI chunks and real 256MiB PHP bound; no production writes.
 on:
   push:
     branches: [main]
