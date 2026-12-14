@@ -79,7 +79,7 @@ jobs:
           import hashlib
           for relative,expected_sha in [
               ('wp-content/mu-plugins/pse-agent-rag.php','5b99206b72ae0a491c44a29efee5657fb6e539c9'),
-              ('wp-content/mu-plugins/pse-agent-rag-documents.php','6a07380b3d291f61c5f7a1eb6caf634d81609311'),
+              ('wp-content/mu-plugins/pse-agent-rag-documents.php','a02c16ac4a6ad95a3274473b792b2d882da377f2'),
               ('wp-content/mu-plugins/esc-agent/src/Data/TablePressData.php','94c58b931be73018073d8fb4256726fa5bc6c2d0'),
           ]:
               blob=Path('php')/relative
@@ -109,6 +109,15 @@ jobs:
           assert "'source_sha256'" in documents
           print('RG2_017_LEGACY_DOC_PRIVATE_SHA_SOURCE=PASS no_source_overwrite=1')
 
+          assert "private static function canonicalUploadPath(" in documents
+          assert "'/api/files/wp-content/uploads/'" in documents
+          assert "self::canonicalUploadPath((string)parse_url($link, PHP_URL_PATH))" in documents
+          assert "self::canonicalUploadPath(rawurldecode(" in documents
+          fixture=Path('php/wp-content/mu-plugins/esc-agent/tests/pse-rag-regression.php').read_text()
+          assert "RG2-001 Astro public file proxy resolves original local WordPress upload" in fixture
+          assert "RG2-001 proxy PDF uses local original-SHA OCR" in fixture
+          assert "RG2-010 external domain cannot use same-path Astro public proxy alias" in fixture
+          print('RG2_001_FILE_PROXY_SOURCE_GUARD=PASS exact_proxy=1 origin_guard=1 sha_queue=1')
           assert "self::queueOcr($source['file'], $publicPath" in documents
           assert 'document_file_too_large' in documents
           print('RG2_LARGE_PDF_SOURCE_SCOPE=PASS only_offline_streaming=true shared_php_parser=16MiB')
