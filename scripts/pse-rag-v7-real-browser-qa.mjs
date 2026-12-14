@@ -87,8 +87,9 @@ try {
           const result=await fetch("/api/agent/history",{
             credentials:"same-origin",cache:"no-store",
           });
-          return result.ok&&Array.isArray(await result.json())
-            &&(await result.clone().json()).length===0;
+          if(!result.ok) return false;
+          const items=await result.json();
+          return Array.isArray(items)&&items.length===0;
         });
         historyCleared=cleaned===true;
       } catch {historyCleared=false;}
