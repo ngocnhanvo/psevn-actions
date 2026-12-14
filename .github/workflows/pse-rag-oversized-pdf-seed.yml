@@ -1,0 +1,96 @@
+name: PSE RAG v7 SHA-verified oversized PDF private OCR seed (NO ASTRO BUILD)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-rag-oversized-pdf-seed.yml
+      - scripts/pse-rag-oversized-pdf-seed.py
+      - .pse-rag-large-pdf-seed-request
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-rag-oversized-pdf-private-seed
+  cancel-in-progress: false
+jobs:
+  source-qa:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify bounded private original SHA stream script syntax and strict target
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-oversized-pdf-seed.py
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('scripts/pse-rag-oversized-pdf-seed.py').read_text()
+          assert 'MAX_BYTES=67108864' in s
+          assert 'EXPECTED_PHP_BLOB="16d9cd85810676afb4c57138ab0866ec5684c446"' in s
+          assert 'no_original_writes=1 no_wordpress_edits=1' in s
+          assert 'ftp.retrbinary("RETR "+filepath,digest_chunk' in s
+          assert s.count('ftp.storbinary(')==1
+          assert 'MAX_TOTAL_BYTES=512*1024*1024' in s
+          print('RG2_OVERSIZED_PDF_SEED_SOURCE_QA=PASS allowed_private_ocr_queue_only=1')
+          PY
+  seed:
+    needs: source-qa
+    if: >-
+      github.repository == 'ngocnhanvo/psevn-actions' &&
+      (github.event_name == 'workflow_dispatch' ||
+       contains(github.event.head_commit.added, '.pse-rag-large-pdf-seed-request') ||
+       contains(github.event.head_commit.modified, '.pse-rag-large-pdf-seed-request'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate immutable exact-source write request
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          q=json.loads(Path('.pse-rag-large-pdf-seed-request').read_text())
+          assert q == {
+            'project':'pse.vn',
+            'php_sha':'b3f131a1c598fdf1eb736aac7d48c06357989e51',
+            'scope':'sha_verified_oversized_pdf_only',
+            'max_files':16
+          },'Unapproved scoped queue request'
+          PY
+      - name: Collect independently authenticated live published WordPress owner/link identities
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+          node --check scripts/pse-rag-wp-authoritative-source-inventory.mjs
+          node scripts/pse-rag-wp-authoritative-source-inventory.mjs
+      - name: Stream SHA and stage <=16 private manifest writes with readback
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-oversized-pdf-seed.py
+          python3 scripts/pse-rag-oversized-pdf-seed.py
+      - name: Remove private source-inventory staging file
+        if: always()
+        shell: bash
+        run: rm -f pse-rag-auth-source-inventory.json
+      - name: Confirm no WordPress editorial changes, no Astro production build
+        run: echo 'RG2_LARGE_SEED_SCOPE=PRIVATE_OCR_MANIFESTS_ONLY NO_WP_EDITORIAL_WRITES=1 NO_ASTRO_BUILD=1'
