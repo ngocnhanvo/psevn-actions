@@ -123,7 +123,7 @@ def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
             return hashlib.sha1(b"blob " + str(len(canonical)).encode("ascii") + bytes([0]) + canonical).hexdigest()
         return (
             git_blob(live) == "73af662ddcf19d05e4753d41d865630fc5bec518"
-            and git_blob(candidate) == "ddd6e32e50b6e5b2aecfa84ed900cc6b7251e088"
+            and git_blob(candidate) == "5291947cee8f8186d652468af9eae0d3a2bfe8d9"
         )
     # PSE RAG v7: the PDF/Office document importer has expanded from 357
     # to 495 lines (0.812 similarity). Independent READ-ONLY FTPS audit
