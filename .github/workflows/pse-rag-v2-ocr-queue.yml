@@ -54,7 +54,7 @@ jobs:
                   'max_long_new_parts_per_shard':7,
                   'public_upload_writes':False,
                   'wordPress_editorial_writes':False,
-                  'trigger_proof':'PSE RAG v7 atomic audit 49305773229 shows 45 queued PDF owner pairs and 53 missing documents'
+                  'trigger_proof':'PSE RAG audit 49320499791 verified 20 SHA-bound queued gaps and three excluded proxy PDF links; scoped Cron 49330140596,49330649218,49331184188 proved all three corrected owners'
               }, 'Unapproved scoped OCR request'
               print('RG2_OCR_REQUEST=APPROVED SHA_BOUND_PRIVATE_ONLY SHARDS=4 DOCS_PER_SHARD=8')
           else:
