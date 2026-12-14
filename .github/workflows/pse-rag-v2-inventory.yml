@@ -10,6 +10,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: pse-rag-v2-full-authoritative-readonly
+  cancel-in-progress: false
 jobs:
   build-state:
     if: github.repository == 'ngocnhanvo/psevn-actions'
@@ -90,7 +93,7 @@ jobs:
   authenticated-full-source:
     if: github.repository == 'ngocnhanvo/psevn-actions'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     container:
       image: mcr.microsoft.com/playwright:v1.64.0-noble
       options: --ipc=host
