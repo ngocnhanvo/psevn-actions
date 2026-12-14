@@ -1,0 +1,57 @@
+name: PSE RAG v7 bounded rebuild native request (NO ASTRO BUILD)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-rag-v7-rebuild-request.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-rag-v7-native-rebuild-once
+  cancel-in-progress: false
+jobs:
+  request-native-rebuild:
+    if: github.repository == 'ngocnhanvo/psevn-actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 17
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify v7 production snapshot and empty build cursor (READ ONLY)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-v7-rebuild-state.py
+          python3 scripts/pse-rag-v7-rebuild-state.py preflight
+      - name: Prepare pinned browser client without modifying hosting
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Audit all 877 VI WordPress source IDs and request native bounded WP-Cron build
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/pse-rag-v7-rebuild-request.mjs
+          node scripts/pse-rag-v7-rebuild-request.mjs
+      - name: Independently verify durable cursor and retained active generation (READ ONLY)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/pse-rag-v7-rebuild-state.py readback
+      - name: Remove transient private preflight record
+        if: always()
+        shell: bash
+        run: rm -f pse-rag-v7-rebuild-preflight.json
