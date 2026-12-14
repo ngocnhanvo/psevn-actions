@@ -6,6 +6,7 @@ No full rebuild. Distinguishes current source inventory from index-time totals.
 """
 import collections, ftplib, gzip, hashlib, io, json, os, re, ssl
 from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import unquote, urlsplit
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -364,17 +365,34 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
     # equate a failed owner with a specific URL without its stable identity.
     gap_reasons=collections.Counter()
     gap_unknown_owners=set()
+    gap_types=collections.Counter()
+    owners_with_numeric_media=set()
     for owner,url in sorted(missing_without_ocr):
-        stable="media-"+str(owner)+"-file-"+hashlib.sha256(url.encode("utf-8")).hexdigest()[:20]
+        # PSE converts public href paths using PHP rawurldecode() before
+        # computing the stable media-file ID. Compare exactly ONE unquote,
+        # not the URL-encoded spelling returned by WordPress REST.
+        canonical=unquote(urlsplit(url).path)
+        candidates={
+            "media-"+str(owner)+"-file-"+hashlib.sha256(url.encode("utf-8")).hexdigest()[:20],
+            "media-"+str(owner)+"-file-"+hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:20],
+        }
         exact=[reason for doc_id,reason in failure_by_owner.get(owner,[])
-               if doc_id==stable]
+               if doc_id in candidates]
+        extension=canonical.rsplit(".",1)[-1].lower() if "." in canonical else "none"
+        if not re.fullmatch(r"[a-z0-9]{1,8}",extension): extension="invalid"
+        gap_types[extension]+=1
         if len(exact)==1:
             gap_reasons["exact:"+exact[0]]+=1
         else:
-            # Media-library attachment IDs do not encode the URL; an owner
-            # failure with a different ID is not proof about THIS link.
+            # An attachment Media ID is not evidence for this specific href
+            # without a URL-to-Media mapping. Preserve unresolved classification.
+            if any(re.fullmatch(r"media-"+str(owner)+r"-[0-9]+",doc_id)
+                   for doc_id,_ in failure_by_owner.get(owner,[])):
+                owners_with_numeric_media.add(owner)
             gap_reasons["unresolved_link_or_attachment_identity"]+=1
             gap_unknown_owners.add(owner)
+    print("RG2_OCR_UNQUEUED_LINK_EXTENSIONS="+json.dumps(dict(gap_types),sort_keys=True))
+    print("RG2_OCR_UNRESOLVED_NUMERIC_MEDIA_OWNER_COUNT="+str(len(owners_with_numeric_media)))
     assert sum(gap_reasons.values())==len(missing_without_ocr)
     print("RG2_OCR_UNQUEUED_LINK_CLASSIFICATION="+json.dumps(
         dict(gap_reasons),sort_keys=True))
