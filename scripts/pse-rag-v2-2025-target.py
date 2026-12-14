@@ -14,7 +14,7 @@ wp=urlsplit(env.get("WC_URL",""))
 assert wp.scheme=="https" and wp.hostname in ("admin.pse.vn","admin-pse.webnvn.com") and wp.path in ("","/")
 origin=wp.scheme+"://"+wp.netloc
 slug="20251016-cbtt-bao-cao-tai-chinh-quy-3-2025-va-giai-trinh-chenh-lech-lnst-so-voi-cung-ky"
-path="/wp-json/wp/v2/posts?slug="+quote(slug)+"&_fields=id,title,content,slug,link"
+path="/wp-json/wp/v2/posts?slug="+quote(slug)+"&_fields=id,title,content,slug,link,acf,meta,modified,status"
 try:
     with urlopen(Request(origin+path,headers={"Accept":"application/json","User-Agent":"PSE-RAG-V2-Focused/1.0"}),timeout=8) as res:
         posts=json.loads(res.read(200000))
@@ -30,6 +30,16 @@ for p in posts:
     print("RG2_TARGET_PDF_NAMED="+str("pse-legacy-a76dc497f143887c" in body).lower())
     print("RG2_TARGET_PDF_LINKS="+str(len(re.findall(r"\\.pdf",body,re.I))))
     print("RG2_TARGET_LINK_FORMATS="+str(len(re.findall(r"wp-content/uploads/",body,re.I))))
+    # Public REST may omit unregistered/hidden ACF post meta entirely.
+    # A missing field in this REST projection is NOT proof of missing DB meta.
+    acf=p.get("acf")
+    meta=p.get("meta")
+    langacf=acf.get("product_lang") if isinstance(acf,dict) else None
+    langmeta=meta.get("product_lang") if isinstance(meta,dict) else None
+    print("RG2_TARGET_REST_ACF_LOCALE="+str(langacf if langacf in ("vi","en") else "not_exposed_or_invalid"))
+    print("RG2_TARGET_REST_META_LOCALE="+str(langmeta if langmeta in ("vi","en") else "not_exposed_or_invalid"))
+    print("RG2_TARGET_REST_STATUS="+str(p.get("status","unknown"))[:30])
+    print("RG2_TARGET_REST_MODIFIED="+str(p.get("modified","unknown"))[:30])
 ftpserver=os.environ["FTP_SERVER"]
 if "://" in ftpserver:ftpserver=urlsplit(ftpserver).hostname
 # Test a *second approved route* only: same verified PSE HTTPS host via
