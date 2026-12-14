@@ -7,6 +7,8 @@ on:
       - scripts/pse-rag-oversized-pdf-seed.py
       - .pse-rag-large-pdf-seed-request
   workflow_dispatch:
+  schedule:
+    - cron: "17,37,57 * * * *"
 permissions:
   contents: read
 concurrency:
@@ -30,11 +32,13 @@ jobs:
           from pathlib import Path
           s=Path('scripts/pse-rag-oversized-pdf-seed.py').read_text()
           assert 'MAX_BYTES=67108864' in s
-          assert 'EXPECTED_PHP_BLOB="16d9cd85810676afb4c57138ab0866ec5684c446"' in s
+          assert 'EXPECTED_PHP_BLOB="6a07380b3d291f61c5f7a1eb6caf634d81609311"' in s
           assert 'no_original_writes=1 no_wordpress_edits=1' in s
           assert 'ftp.retrbinary("RETR "+filepath,digest_chunk' in s
           assert s.count('ftp.storbinary(')==1
-          assert 'MAX_TOTAL_BYTES=512*1024*1024' in s
+          assert 'MAX_TOTAL_BYTES=64*1024*1024' in s
+          assert 'MAX_FILES=1' in s
+          assert 'ALLOW_OVERSIZED_OWNER_IDS={' in s
           print('RG2_OVERSIZED_PDF_SEED_SOURCE_QA=PASS allowed_private_ocr_queue_only=1')
           PY
   seed:
@@ -69,9 +73,10 @@ jobs:
           q=json.loads(Path('.pse-rag-large-pdf-seed-request').read_text())
           assert q == {
             'project':'pse.vn',
-            'php_sha':'b3f131a1c598fdf1eb736aac7d48c06357989e51',
+            'php_sha':'962c7e009b40a141a8cc2df656849b89640c8897',
             'scope':'sha_verified_oversized_pdf_only',
-            'max_files':16
+            'max_files':1,
+            'audited_owner_ids':[77372,77825,78107,78846,79292,79378,82291,82425,82428,82529,82560,82562,82564]
           },'Unapproved scoped queue request'
           PY
       - name: Collect independently authenticated live published WordPress owner/link identities
