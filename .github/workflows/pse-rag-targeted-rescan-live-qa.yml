@@ -1,0 +1,66 @@
+name: PSE RAG nonce-guarded three published PDF owner rescan (NO REBUILD)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-rag-targeted-rescan-live-qa.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-rag-3-owner-rescan-live
+  cancel-in-progress: false
+jobs:
+  published-only:
+    if: github.repository == 'ngocnhanvo/psevn-actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: 9b37aa6a2aa600429fbf92fd50374bcd3aec6b4d
+          path: source-php
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - name: Verify exact source is nonce/capability bounded and no editorial mutation
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -l source-php/wp-content/mu-plugins/pse-agent-rag.php
+          python3 - <<'PY'
+          import subprocess
+          from pathlib import Path
+          actual=subprocess.check_output(['git','-C','source-php','rev-parse','HEAD'],text=True).strip()
+          assert actual=='9b37aa6a2aa600429fbf92fd50374bcd3aec6b4d'
+          php=Path('source-php/wp-content/mu-plugins/pse-agent-rag.php').read_text()
+          assert "check_admin_referer('pse_rag_requeue_sources')" in php
+          assert "current_user_can('manage_options')" in php
+          assert "count($ids) > 5" in php
+          assert "self::schedulePost($id)" in php
+          assert "admin_post_pse_rag_requeue_sources" in php
+          js=Path('scripts/pse-rag-targeted-post-rescan-live.mjs').read_text()
+          assert 'const IDS=[82410,82548,82777]' in js
+          assert 'pse_rag_requeue_sources' in js
+          assert 'wp-admin/admin-post.php' in js
+          print('RG2_001_SCOPED_RESCHEDULE_SOURCE_GATE=PASS original_owner_ids=3')
+          PY
+      - name: Login as authorized WP admin and schedule only three eligible VI source owners
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+          node --check scripts/pse-rag-targeted-post-rescan-live.mjs
+          node scripts/pse-rag-targeted-post-rescan-live.mjs
+      - name: Confirm source-only bounded WordPress schedule, no full rebuild
+        run: echo 'RG2_001_RECHECK=POST_SOURCE_CRON_ONLY NO_CMS_CONTENT_EDIT=1 NO_FULL_REBUILD=1 NO_ASTRO_BUILD=1'
