@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "57d7dd417bc9006c61a4e101a9d66b18527040b8",
+  "php_sha": "44ecf22dfa8bcff7ba28ae3e5bbe7bf87d077a47",
   "scope": "rag-only",
-  "objective": "Reduce RAG v7 WordPress Cron request duration with bounded eight-post time-sliced batches and per-post durable cursor, preserving live index and rollback",
-  "release_note": "P0.3 authorized published VI post 77294 with original PDF verified #49186181277; PHP regression #49194573622 PASS; read-only FTPS preflight #49194567655 PASS; PHP security QA #49194567676 PASS; release guarded six-file scope, NO ASTRO BUILD"
+  "objective": "Recompile fiscal typed facts from already-indexed Q3/2025 and corrected Q3/2026 OCR without re-OCR or full source rebuild",
+  "release_note": "P0.3 exact published source #49186181277 PASS; 2025 original OCR #49198244628 PASS, 2025 explanation OCR #49198652048 PASS, active v7 original 68 chunks #49199546572 PASS; source regression #49200081040 PASS; guarded read-only FTPS preflight #49200075791 PASS: exactly 2 changed files, similarity 0.994146 and 0.933868. Retain rollback & no Astro build. Recheck typed financial facts and live JSON/SSE after release."
 }
