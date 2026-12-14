@@ -133,8 +133,31 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
         print("RG2_SOURCE77294_OWNED_MEDIA_FILES=UNAVAILABLE")
     try:
         qfiles=ftp.nlst(base+"/.pse-rag-index/ocr-queue")
-        print("RG2_SOURCE77294_OCR_QUEUE_FILES="+str(sum(
-            v.endswith("-77294.json") for v in qfiles)))
+        owned=[v for v in qfiles if v.endswith("-77294.json")]
+        print("RG2_SOURCE77294_OCR_QUEUE_FILES="+str(len(owned)))
+        # Read only exact published owner metadata. Do not print private paths,
+        # document content or raw source hashes in public Actions logs.
+        matches=0
+        sidecars=0
+        for qfile in owned:
+            metadata=private_json("ocr-queue/"+qfile.rsplit("/",1)[-1],limit=4096)
+            if not isinstance(metadata,dict):continue
+            digest=str(metadata.get("sha256",""))
+            valid=metadata.get("source_post_id")==77294 and metadata.get("locale")=="vi" \
+                and metadata.get("public_url")==target \
+                and re.fullmatch(r"[a-f0-9]{64}",digest) is not None \
+                and 0 < int(metadata.get("bytes") or 0) <= 16777216 \
+                and qfile.endswith("/"+digest+"-77294.json")
+            if not valid:continue
+            matches+=1
+            try:
+                ftp.size(base+"/.pse-rag-index/ocr/"+digest+".txt")
+            except ftplib.error_perm as e:
+                if not str(e).startswith(("550","450")):raise
+            else:
+                sidecars+=1
+        print("RG2_SOURCE77294_ORIGINAL_PDF_QUEUED="+str(matches>0).lower())
+        print("RG2_SOURCE77294_ORIGINAL_PDF_OCR_SIDECAR="+str(sidecars>0).lower())
     except ftplib.all_errors:
         print("RG2_SOURCE77294_OCR_QUEUE_FILES=UNAVAILABLE")
     # The private source-status report reflects a previous indexing attempt.
