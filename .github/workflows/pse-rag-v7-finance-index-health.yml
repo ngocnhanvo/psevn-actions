@@ -1,0 +1,29 @@
+name: PSE v7 financial facts inventory (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-rag-v7-finance-index-health.yml
+      - scripts/pse-rag-v7-finance-index-health.py
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Audit exact financial evidence in active immutable generation
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-v7-finance-index-health.py
+          python3 scripts/pse-rag-v7-finance-index-health.py
