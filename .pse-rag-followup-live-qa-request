@@ -1,0 +1,1 @@
+RG2-033 LIVE follow-up test AFTER protected RAG release #49205584869 SUCCESS; PHP 0a0803ef1dcf57458c104e63ec189e74e3ce330e. Real JSON (2026 -> còn 2025? -> quý đó?) and SSE (2025 -> ý tui là 2026), with exact source PDFs, year isolation and synthetic session cleanup. NO DEPLOY.
