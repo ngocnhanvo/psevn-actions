@@ -107,11 +107,21 @@ assert "<h1>PSE RAG" not in body and "PDF đang cần OCR" not in body, (
 print("RG2_045_PRIVATE_WP_DIAGNOSTICS=PASS anonymous_read=0")
 for origin,label in ((WP,"WORDPRESS"),(PSE,"PUBLIC")):
     status,typ,cache,body=probe(origin+"/wp-content/debug.log")
-    assert status in (401,403,404) or (
+    safe = status in (401,403,404) or (
         status==200 and "text/html" in typ.lower()
         and "PHP Fatal error" not in body
         and "PHP Warning" not in body
-    ),"Anonymous raw WordPress/PHP diagnostics log exposed"
+    )
+    if not safe:
+        # Never print response bodies. A 200 text/plain may be a real PHP
+        # debug log, or a static hosting fallback: classify before declaring.
+        mime=typ.split(";",1)[0].strip().lower()
+        if not re.fullmatch(r"[a-z0-9.-]+/[a-z0-9.+-]+",mime):
+            mime="unknown"
+        raise AssertionError("Potential public diagnostic disclosure origin="+label+
+                             " http="+str(status)+" mime="+mime+
+                             " fatal_marker="+str("PHP Fatal error" in body).lower()+
+                             " warning_marker="+str("PHP Warning" in body).lower())
     print("RG2_045_PUBLIC_DEBUG_LOG_"+label+"=PASS raw_log=0")
 
 status,typ,cache,body=probe(PSE+"/api/agent/chat-stream","POST",
