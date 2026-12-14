@@ -1,1 +1,1 @@
-PSE RAG v7 RG2-001: ignore unrelated navigation/image links for supported-document reference budget while strictly rejecting over-256 true PDF sources. PHP master 601a513d9d78d996ff11ecb0b6c6835e106277f1. Source-only regression, no deploy.
+PSE RAG v7: verify source-bound ContactSkill and company founding-date recovery when Planner exhausted; current PSE PHP master b167a9cb746e2da53d3362f897d396ecc4054f6b. Isolated source regression and Astro locale, no deploy.
