@@ -1,0 +1,43 @@
+name: PSE two SHA-verified held PDF private transcript recovery (NO ASTRO BUILD)
+on:
+  push:
+    branches: [main]
+    paths: [.pse-rag-held-pdf-recovery-request]
+permissions:
+  contents: read
+concurrency:
+  group: pse-rag-two-held-pdf-private-sidecars
+  cancel-in-progress: false
+jobs:
+  original-sha-recovery:
+    if: github.repository == 'ngocnhanvo/psevn-actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate exact private recovery script and isolated selftests (NO WRITE)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-held-pdf-recovery-publish.py
+          python3 scripts/pse-rag-held-pdf-recovery-publish.py selftest
+      - name: Install only local PDF repair and OCR tools on disposable runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq poppler-utils qpdf ghostscript tesseract-ocr tesseract-ocr-vie
+      - name: Publish only two immutable original-SHA-verified PRIVATE sidecars
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/pse-rag-held-pdf-recovery-publish.py publish
+      - name: Scope proof - never change CMS or public PDF originals
+        run: echo 'RG2_001_HELD_RECOVERY_SCOPE=PRIVATE_OCR_ONLY ORIGINAL_SHA=1 CMS_WRITES=0 PUBLIC_UPLOAD_WRITES=0 NO_ASTRO_BUILD=1'
