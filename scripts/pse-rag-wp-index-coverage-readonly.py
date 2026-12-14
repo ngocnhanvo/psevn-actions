@@ -392,6 +392,26 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
         "eligible_links_without_ocr":len(missing_without_ocr),
         "ocr_manifests_without_rest_body_link":len(pending_without_link),
     },sort_keys=True))
+    # Bounded public owner IDs let the already-approved scoped WordPress
+    # rescan ingest completed original-SHA OCR without broad rebuild or CMS edits.
+    # Never log original paths, document contents or private SHA hashes.
+    assert len(exact_queued)<=25, "Unexpectedly broad pending public PDF queue"
+    pending_owners=sorted({int(owner) for owner,_ in exact_queued})
+    print("RG2_OCR_PENDING_PUBLIC_OWNER_IDS="+json.dumps(pending_owners))
+    # The OCR runner creates only the private sha.txt. It does not itself
+    # cause WordPress to ingest these files. Use a strict FTPS SIZE check.
+    ftp.voidcmd("TYPE I")
+    ready_owner_ids=set()
+    for owner,url in sorted(exact_queued):
+        digest=ocr_items[(owner,url)]
+        try:
+            size=ftp.size(root+"/ocr/"+digest+".txt")
+            if isinstance(size,int) and 20<=size<=180000:
+                ready_owner_ids.add(int(owner))
+        except ftplib.error_perm as exc:
+            if not str(exc).startswith("550"): raise
+    print("RG2_OCR_READY_PUBLIC_OWNER_IDS="+json.dumps(sorted(ready_owner_ids)))
+    print("RG2_OCR_PENDING_OWNER_READBACK=PASS public_ids_only=1 no_private_paths=1")
     # Prove every unindexed, unqueued public owner+URL has either a
     # precise per-document reason or stays explicitly UNRESOLVED. Never
     # equate a failed owner with a specific URL without its stable identity.
