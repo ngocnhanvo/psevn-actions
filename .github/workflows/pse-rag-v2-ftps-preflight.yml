@@ -1,4 +1,5 @@
 name: PSE RAG v2 guarded FTPS read-only preflight (NO DEPLOY)
+# Pinned source verification requested for RG2-037 bilingual OCR parser revision3.
 on:
   push:
     branches: [main]
