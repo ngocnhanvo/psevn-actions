@@ -1,4 +1,5 @@
 name: PSE RAG v7 production-index offline PHP BM25 benchmark (READ ONLY)
+# Latest 11,852+ chunk corpus original-vs-packed 256MiB memory and exact answer identity.
 on:
   push:
     branches: [main]
