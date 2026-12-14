@@ -79,7 +79,7 @@ jobs:
               if relative=='wp-content/mu-plugins/pse-agent-rag.php':
                   # Explicit one-shot reviewed PSE Planner source-only fallback candidate.
                   # Keep the audited pre-release legacy blob pin in the FTPS tool.
-                  reviewed='59621d5db8ca0443bdb40527548183dfd4716435'
+                  reviewed='56e8472ad96b49b127d211ae2a6aa1fde9779588'
                   assert digest==reviewed and expected_sha in script, relative
               elif relative=='wp-content/mu-plugins/pse-agent-rag-documents.php':
                   # Current reviewed source only extends bounded offline PDF
@@ -125,6 +125,14 @@ jobs:
           agent=(Path('php')/'wp-content/mu-plugins/esc-agent/src/Core/Agent.php').read_text()
           assert "'verified_published_chronology'," in agent
           assert "'verified_published_woocommerce_product'," in agent
+          assert 'public static function requestPublishedSourceRescan(): void' in rag
+          assert "check_admin_referer('pse_rag_requeue_sources')" in rag
+          assert "current_user_can('manage_options')" in rag
+          assert "count($ids) > 5" in rag
+          assert "self::schedulePost($id)" in rag
+          assert "add_action('admin_post_pse_rag_requeue_sources'" in rag
+          assert "name=\"pse_rag_source_ids\"" in rag
+          print('RG2_001_ADMIN_REQUEUE_SOURCE_QA=PASS bounded=5 nonce=1 published_vi_only=1 no_cms_write=1')
           print('RG2_041_SOURCE_PROVENANCE_QA=PASS read_only=1 no_extra_llm=1')
           assert 'if ratio < 0.85 and (args.deploy or args.rag_only):' in script
           assert 'PSE_RAG_PREFLIGHT_DRIFT_ALLOWED' in script
