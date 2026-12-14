@@ -15,6 +15,7 @@ import ssl
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -22,6 +23,10 @@ MAX_PDF=16777216
 MAX_TEXT=180000
 MAX_PAGES=150
 PAGES_PER_RUN=6
+# Each persisted part remains six pages; finish multiple parts per disposable
+# runner only while within the bounded OCR wall-time budget.
+MAX_NEW_PARTS_PER_RUN=7
+MAX_LARGE_RUN_SECONDS=12*60
 SHARDS=int(os.environ.get("OCR_SHARD_COUNT","1"))
 SHARD=int(os.environ.get("OCR_SHARD_INDEX","0"))
 assert SHARDS in (1,2,4) and 0 <= SHARD < SHARDS
@@ -72,7 +77,8 @@ if sys.argv[1]=="selftest":
     for total in (1,2,4):
         assert all(0<=int(hashlib.sha256(str(i).encode()).hexdigest()[:8],16)%total<total
                    for i in range(1000))
-    print("RG2_LONG_OCR_SELFTEST=PASS pages=40 chunks=7 tamper_rejected=3")
+    assert 1 < MAX_NEW_PARTS_PER_RUN <= 7 and MAX_LARGE_RUN_SECONDS <= 12*60
+    print("RG2_LONG_OCR_SELFTEST=PASS pages=40 chunks=7 tamper_rejected=3 bounded_parts=7")
     raise SystemExit(0)
 
 env={}
@@ -214,12 +220,14 @@ def publish(meta,pages):
         ensure_dir(partsdir)
         fragments=[]
         new_parts=0
+        started=time.monotonic()
         last_page=0
         for first,last in ranges(pages):
             name=partsdir+"/"+str(first).zfill(4)+"-"+str(last).zfill(4)+".txt"
             fragment=existing(name)
             if fragment is None:
-                if new_parts:
+                if new_parts >= MAX_NEW_PARTS_PER_RUN or (new_parts and
+                    time.monotonic()-started >= MAX_LARGE_RUN_SECONDS):
                     return pages,last_page,False
                 pieces=[]
                 for page in range(first,last+1):
