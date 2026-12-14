@@ -37,7 +37,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          php -l source-php/wp-content/mu-plugins/pse-agent-rag.php
+          # The Playwright container intentionally has no PHP interpreter.
+          # Server PHP syntax/regression already passed #49304230628 and
+          # production hash/release passed #49304528441.
           python3 - <<'PY'
           import subprocess
           from pathlib import Path
