@@ -500,7 +500,7 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
         status=json.loads(raw) if raw else {}
         assert not status or int(status.get("post_id",0))==owner
         timestamp=str(status.get("checked_at",""))
-        if not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\+00:00|Z)",timestamp):
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\+00:00|Z)",timestamp):
             timestamp="UNKNOWN"
         freshness_rows.append({"owner":owner,"last_checked_utc":timestamp,
             "source_complete":status.get("source_complete"),
