@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "6cf898d47eca0bc644403a6b181c50dcf9aa104f",
+  "php_sha": "450e2e08899de0a540f40542accf448ea956f807",
   "scope": "rag-only",
-  "objective": "Provide source-only verified first-party links during configured Planner quota outage without creating ungrounded numeric answers or cross-locale leakage; retain ordered model selection and exact financial typed evidence, plus verified immutable RAG rebuild safety.",
-  "release_note": "Owner requested complete RAG v7 production. Source regression #49221687915 SUCCESS for latest PHP source, security #49221663623 SUCCESS, read-only FTPS preflight #49221663612 SUCCESS. Existing scoped six-file WordPress release with P0.3 WordPress source gate, private rollback backup, post-deploy SHA readback and unauthorized history rejection. No WordPress editorial writes or Astro rebuild."
+  "objective": "Repair data-sourced fallback for official contact phone/email and company founding date when configured Planner models have no quota; preserve finance evidence and strict tenant+locale isolation without invoking unconfigured models. Only source-constrained read-only WordPress Skills.",
+  "release_note": "PSE isolated source QA PHP+Astro #49225702207 SUCCESS, security latest rerun #49221663623 SUCCESS, FTPS guarded preflight latest rerun #49221663612 SUCCESS (5 matching 1 small source drift), exact reviewed PSE WordPress scope; 6-file release, private rollback, verify postdeploy integrity and protected history, no Astro build/WordPress editorial edits."
 }
