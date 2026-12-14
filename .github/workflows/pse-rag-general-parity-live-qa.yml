@@ -1,0 +1,62 @@
+name: PSE RAG general contact and company parity (LIVE, NO DEPLOY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-rag-general-parity-live-qa.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-rag-general-parity-live
+  cancel-in-progress: false
+jobs:
+  current-source-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: master
+          path: source-php
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - name: Verify PSE-only product, company, contact, knowledge routing without production calls
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in pse-contact-current-source.php pse-current-source-isolation.php pse-global-cross-topic-contract.php pse-tenant-company-profile-contract.php; do
+            php "source-php/wp-content/mu-plugins/esc-agent/tests/$file"
+          done
+          echo 'RG2_041_SOURCE_ISOLATION=PASS'
+  live-contact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify published PSE email and official hotline using two disposable live sessions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-agent-contact-live-qa.py
+          python3 scripts/pse-agent-contact-live-qa.py
+  live-company:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify actual PSE company establishment date with disposable live session
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-agent-history-founding-live-qa.py
+          python3 scripts/pse-agent-history-founding-live-qa.py --only-founding-date
