@@ -16,17 +16,21 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
-ALLOWED = {82428, 82529, 82560, 82562, 82564}
+SCOPES = {
+    "one_legacy_large_pdf_owner": (49319689491, {82428, 82529, 82560, 82562, 82564}),
+    "one_public_proxy_pdf_owner": (49320499791, {82410, 82548, 82777}),
+}
 request = json.loads(Path(".pse-rag-one-owner-rescan-request").read_text(encoding="utf-8"))
 assert set(request) == {
     "project", "scope", "source_post_id", "verified_inventory_run", "no_full_rebuild"
 }
 assert request["project"] == "pse.vn"
-assert request["scope"] == "one_legacy_large_pdf_owner"
-assert request["verified_inventory_run"] == 49319689491
+assert request["scope"] in SCOPES
+expected_inventory, allowed = SCOPES[request["scope"]]
+assert request["verified_inventory_run"] == expected_inventory
 assert request["no_full_rebuild"] is True
 owner = request["source_post_id"]
-assert type(owner) is int and owner in ALLOWED
+assert type(owner) is int and owner in allowed
 proof = json.loads(Path("pse-rag-rescan-one-owner-proof.json").read_text(encoding="utf-8"))
 assert set(proof) == {"owner", "requested_at"} and proof["owner"] == owner
 requested = datetime.fromisoformat(proof["requested_at"].replace("Z", "+00:00"))
@@ -83,6 +87,11 @@ for attempt in range(7):
     if checked is not None and checked > requested:
         state = str(status.get("state", "unknown"))
         assert re.fullmatch(r"[a-z_]{1,50}", state)
+        if request["scope"] == "one_public_proxy_pdf_owner":
+            assert int(status.get("document_count", 0)) >= 1 or int(status.get("ocr_pending", 0)) >= 1, (
+                "Public /api/files PDF was not recognized by the deployed importer")
+            print("RG2_001_PROXY_PDF_SOURCE_RECOGNIZED=PASS owner=" + str(owner)
+                  + " document_or_ocr=1 no_index_pass_claim=1")
         print("RG2_001_ONE_OWNER_SOURCE_EXECUTED=PASS"
               + " owner=" + str(owner)
               + " state=" + state
