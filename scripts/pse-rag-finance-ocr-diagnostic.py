@@ -58,7 +58,10 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=30) as ftp:
             r"(?iu)tổng.{0,30}lợi.{0,35}trước.{0,15}thuế",
             r"(?iu)\b1[.,]\s*lợi.{0,30}trước.{0,15}thuế",
             r"(?iu)\(\s*50\s*[= ]\s*30\s*\+\s*40\s*\)",
-            r"(?iu)(?:đơn\s*vị\s*tính|đvt|dvt|unit)\s*[:：-]?\s*\(?\s*(?:triệu|nghìn|ngàn|vnd|đồng)"
+            r"(?iu)(?:đơn\s*vị\s*tính|đvt|dvt|unit)\s*[:：-]?\s*\(?\s*(?:triệu|nghìn|ngàn|vnd|đồng)",
+            r"(?iu)profit\s+before\s+tax",
+            r"(?iu)account.{0,12}profit\s+before\s+tax",
+            r"(?u)21[.,]766[.,]639[.,]761"
         ]
         for p in patterns:
             found=list(re.finditer(p,content))
@@ -68,6 +71,6 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=30) as ftp:
                 snippet=" ".join(content[a:b].split())[:270]
                 # Public report excerpts, not private index internals.
                 hits.append((patterns.index(p),snippet))
-        for i,snippet in hits[:10]:
+        for i,snippet in hits[:18]:
             print(f"RG2_DIAG_PUBLIC_OCR_SNIPPET={label} class={i} text={snippet!r}")
 print("RG2_DIAG_READONLY=PASS")
