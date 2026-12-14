@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "a41816e95ebbee807aaaa31ff932bd2618242527",
+  "php_sha": "b3f131a1c598fdf1eb736aac7d48c06357989e51",
   "scope": "rag-only",
-  "objective": "Strict, source-bound PSE latest shareholder/news chronology and exact Woo product price take precedence over generic LLM Planner direct-response; only after configured Planner, no additional provider, no invented prices.",
-  "release_note": "Source PHP regression and Astro locale #49293338362 SUCCESS, exact PHP master a41816e95ebbee807aaaa31ff932bd2618242527. Scope six-file guarded FTPS release with source article 77294 proof, remote SHA readback and private rollback, then independent live RG2-041 oracle."
+  "objective": "Accept originally published linked PDFs 16-64MiB only through SHA-bounded offline OCR queue/verified private text sidecar; leave PHP direct parser 16MiB and per-post 256MiB SHA IO cap.",
+  "release_note": "PHP+Astro source QA #49294638812 SUCCESS including 17MiB original PDF regression sidecar readback and queue acknowledge; Actions OCR workers MAX_PDF 64MiB SHA lock and bounded pages. Exact 6-file protected WordPress FTPS release, P0.3 proof, private backups and hash readback, no Astro build or editorial writes."
 }
