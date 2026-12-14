@@ -68,41 +68,63 @@ def existing(path):
         raise
 
 def queue_items():
+    # LIMIT_PER_RUN is one. Never read/STAT every one of ~100 private
+    # manifests just to schedule one OCR. Verify each candidate fully,
+    # then return the first eligible SHA-bound job.
     try:
         names = ftp.nlst(queue)
     except ftplib.error_perm as exc:
         if str(exc).startswith("550"):
             return []
         raise
-    items = []
-    for name in sorted(names):
-        if not re.fullmatch(r"[a-f0-9]{64}-[1-9][0-9]*\.json", name.rsplit("/",1)[-1]):
-            continue
+    valid_names = sorted(name for name in names
+                         if re.fullmatch(r"[a-f0-9]{64}-[1-9][0-9]*\.json",
+                                         name.rsplit("/", 1)[-1]))
+    print("RG2_OCR_QUEUE_MANIFESTS=" + str(len(valid_names)))
+
+    def candidate(name):
         metadata = json.loads(read(name, 2500))
         if not isinstance(metadata, dict) or metadata.get("version") != 1:
-            continue
+            return None
         digest = str(metadata.get("sha256", ""))
         url = str(metadata.get("public_url", ""))
         post_id = metadata.get("source_post_id")
         size = metadata.get("bytes")
         locale = metadata.get("locale")
-        if not re.fullmatch(r"[a-f0-9]{64}", digest) or not isinstance(post_id,int) or post_id < 1:
+        if not re.fullmatch(r"[a-f0-9]{64}", digest) or not isinstance(post_id, int) or post_id < 1:
             raise ValueError("Invalid OCR queue owner/digest")
-        if not re.fullmatch(r"/wp-content/uploads/[a-zA-Z0-9_./%-]+\.pdf",url,re.I):
+        if not re.fullmatch(r"/wp-content/uploads/[a-zA-Z0-9_./%-]+\.pdf", url, re.I):
             raise ValueError("Untrusted OCR source URL")
         if "%" in url or ".." in url.split("/") or "//" in url:
             raise ValueError("Invalid encoded/traversal OCR path")
-        if locale not in ("vi","en") or not isinstance(size,int) or not 0 < size <= MAX_PDF:
+        if locale not in ("vi", "en") or not isinstance(size, int) or not 0 < size <= MAX_PDF:
             raise ValueError("OCR queue violates limits or locale")
-        if digest + "-" + str(post_id) + ".json" != name.rsplit("/",1)[-1]:
+        if digest + "-" + str(post_id) + ".json" != name.rsplit("/", 1)[-1]:
             raise ValueError("OCR queue filename/content mismatch")
         if existing(private + "/ocr/" + digest + ".txt") is not None:
+            return None
+        return metadata
+
+    priority_names = [name for name in valid_names if name.endswith("-" + str(PRIORITY_POST_ID) + ".json")]
+    fallback = None
+    for name in priority_names:
+        item = candidate(name)
+        if item is None:
             continue
-        items.append(metadata)
-    return sorted(items, key=lambda item: (
-        0 if item["source_post_id"] == PRIORITY_POST_ID and item["locale"] == "vi"
-        and item["public_url"] == PRIORITY_PDF else 1,
-        item["sha256"], item["source_post_id"]))
+        if (item["source_post_id"] == PRIORITY_POST_ID and item["locale"] == "vi"
+                and item["public_url"] == PRIORITY_PDF):
+            return [item]
+        if fallback is None:
+            fallback = item
+    if fallback is not None:
+        return [fallback]
+    for name in valid_names:
+        if name in priority_names:
+            continue
+        item = candidate(name)
+        if item is not None:
+            return [item]
+    return []
 
 def do_ocr(meta):
     digest = meta["sha256"]
@@ -167,7 +189,7 @@ def do_ocr(meta):
 
 try:
     tasks=queue_items()
-    print("RG2_OCR_PENDING="+str(len(tasks)))
+    print("RG2_OCR_ELIGIBLE_THIS_RUN="+str(len(tasks)))
     print("RG2_OCR_PRIORITY_ORIGINAL_2025="+str(any(
         item["source_post_id"] == PRIORITY_POST_ID and item["locale"] == "vi"
         and item["public_url"] == PRIORITY_PDF for item in tasks)).lower())
