@@ -1,7 +1,1 @@
-project: pse.vn
-source_php_sha: 355219555456305175f1ad294e453a03b1d58a36
-release_run: 49081051950
-scope: read-only WordPress Admin RAG queue/health UI
-assertions: authenticated, queue, alert, last_run, refresh, no rebuild submission
-qa_revision: 81538b20ebc0f2f15d355326122311706556f73d
-reason: validate WordPress input[type=submit] value instead of innerText
+READ-ONLY PSE RAG v7 production health diagnosis after six-file release run 49186556296. Investigate build offset=455, v6 ready, WordPress Cron overdue and OCR backlog. No admin writes, no rebuild, no deploy.
