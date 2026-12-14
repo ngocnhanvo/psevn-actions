@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""RG2-045: bounded anonymous public surface verification; NO CMS/LLM writes.
+
+Does not print customer messages, response bodies, origin internals, credentials,
+or query secrets. All probes use deliberately invalid/no authorization.
+"""
+import json
+import re
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+PSE="https://pse.vn"
+WP="https://admin.pse.vn"
+MALFORMED='{"message":"probe","locale":"../../not-valid"}'
+LEAK=re.compile(
+    r"(?i)(?:Traceback\\s*\\(|Fatal error|Warning:\\s|Uncaught\\s+"
+    r"|(?:/home|/var/www|/srv/www)/[a-z0-9_\\-/]{8,}"
+    r"|wp-config\\.php|GEMINI_API_KEY|OPENAI_API_KEY|SQLSTATE"
+    r"|Bearer\\s+[a-z0-9_.-]{12,}|sk-[a-z0-9-]{12,}"
+    r"|stack\\s*trace|\\.pse-rag-index/(?:ready|search|facts|ocr)/)"
+)
+
+def probe(url, method="GET", data=None, headers=None):
+    assert url.startswith((PSE+"/",WP+"/"))
+    request=Request(url,method=method,data=data,headers={
+        "User-Agent":"PSE-RAG-Public-Surface-Anonymous-Audit/1.0",
+        "Accept":"application/json",
+        **(headers or {}),
+    })
+    try:
+        with urlopen(request, timeout=22) as response:
+            status=response.status
+            typ=response.headers.get("Content-Type","")
+            cache=response.headers.get("Cache-Control","")
+            body=response.read(12000)
+    except HTTPError as error:
+        status=error.code
+        typ=error.headers.get("Content-Type","")
+        cache=error.headers.get("Cache-Control","")
+        body=error.read(12000)
+    except (URLError,TimeoutError,OSError) as error:
+        raise AssertionError("Public audit transport unavailable: "+type(error).__name__)
+    assert len(body)<12000,"Public response exceeded bounded private-safe read"
+    text=body.decode("utf-8","replace")
+    assert not LEAK.search(text),"Internal path, provider secret or stack trace appeared in public response"
+    return status,typ,cache,text
+
+# WordPress authenticated APIs must never return actual chat history, stream
+# or trigger the model without a valid server-to-server Bearer credential.
+guarded=(
+    ("chat-history","GET","/wp-json/esc/v1/chat-history?session_id=00000000-0000-4000-8000-000000000001",None),
+    ("clear-history","POST","/wp-json/esc/v1/clear-chat-history?session_id=00000000-0000-4000-8000-000000000001",b"{}"),
+    ("chat","POST","/wp-json/esc-agent/v1/chat",b"{}"),
+    ("chat-stream","POST","/wp-json/esc-agent/v1/chat-stream",b"{}"),
+)
+for label,method,path,data in guarded:
+    status,typ,cache,body=probe(WP+path,method,data,
+        {"Content-Type":"application/json"} if data is not None else None)
+    assert status==401,(label,status)
+    assert not re.search(r"(?i)(?:\\\"message\\\"\\s*:\\s*\\\"(?:[^\\\"]{80,}))",body)
+    print("RG2_045_WORDPRESS_ANON_"+label.upper().replace("-","_")+"=PASS http=401 leaked=0")
+
+for label,origin in (("PUBLIC",PSE),("WORDPRESS",WP)):
+    status,typ,cache,body=probe(origin+"/.pse-rag-index/ready.json")
+    assert status in (401,403,404) or (
+        status==200 and "text/html" in typ.lower() and '"document_index_version"' not in body
+    ),"Private immutable RAG ready.json must not be exposed by public origin"
+    print("RG2_045_PRIVATE_RAG_"+label+"=PASS not_exposed=1")
+
+status,typ,cache,body=probe(PSE+"/api/agent/chat-stream","POST",
+    MALFORMED.encode("utf-8"),{"Content-Type":"application/json"})
+assert status==400 and "application/json" in typ.lower()
+print("RG2_045_ASTRO_INVALID_LOCALE=PASS http=400 no_external_llm=1")
+status,typ,cache,body=probe(PSE+"/api/agent/history")
+assert status==200 and json.loads(body)==[],"Fresh anonymous browser cannot inherit other sessions"
+assert "no-store" in cache.lower()
+print("RG2_045_FRESH_HISTORY_ISOLATION=PASS http=200 turns=0 cache=no-store")
+print("RG2_045_PUBLIC_SURFACE=PASS anonymous=1 private_index=0 protected_history=1 LLM_CALLS=0 CMS_WRITES=0")
