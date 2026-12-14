@@ -128,19 +128,19 @@ try{
     const rendered=String(result.content?.rendered??"");
     const excerpt=String(result.excerpt?.raw??"");
     const decode=s=>s.replace(/&nbsp;|&#160;|&#x0*a0;/gi," ");
-    const stripHtml=s=>decode(s).replace(/<(script|style|noscript)\\b[^>]*>[\\s\\S]*?<\\/\\1>/gi," ")
-      .replace(/<[^>]*>/g," ").replace(/\\s+/g," ").trim();
-    const shortcodeCount=(raw.match(/\\[[A-Za-z][^\\]\\r\\n]{0,240}\\]/g)||[]).length;
-    const stripShortcodeHint=stripHtml(raw.replace(/\\[[A-Za-z][^\\]\\r\\n]{0,240}\\]/g," "));
+    const stripHtml=s=>decode(s).replace(/<(script|style|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi," ")
+      .replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
+    const shortcodeCount=(raw.match(/\[[A-Za-z][^\]\r\n]{0,240}\]/g)||[]).length;
+    const stripShortcodeHint=stripHtml(raw.replace(/\[[A-Za-z][^\]\r\n]{0,240}\]/g," "));
     const rawText=stripHtml(raw+" "+excerpt);
     const renderedText=stripHtml(rendered);
     console.log("RG2_002_EMPTY_PAGE_SHAPE="+JSON.stringify({
       owner:id,published:true,raw_chars:raw.length,raw_text_chars:rawText.length,
       raw_without_shortcodes_chars:stripShortcodeHint.length,
       rendered_text_chars:renderedText.length,shortcode_tokens:shortcodeCount,
-      has_table_shortcode:/\\[table\\b/i.test(raw),
-      has_form_shortcode:/\\[(?:contact-form-7|wpforms)\\b/i.test(raw),
-      contains_script_style:/<script\\b|<style\\b/i.test(raw),
+      has_table_shortcode:/\[table\b/i.test(raw),
+      has_form_shortcode:/\[(?:contact-form-7|wpforms)\b/i.test(raw),
+      contains_script_style:/<script\b|<style\b/i.test(raw),
       safe_read_only:true,no_page_text_logged:true
     }));
   }
