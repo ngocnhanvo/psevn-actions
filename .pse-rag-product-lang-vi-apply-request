@@ -1,1 +1,1 @@
-MODE=AUDIT;SCOPE=751;FIELD=product_lang;VALUE=vi
+MODE=APPLY;SCOPE=751;FIELD=product_lang;VALUE=vi
