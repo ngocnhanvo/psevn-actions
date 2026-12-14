@@ -1,0 +1,32 @@
+name: PSE RAG v7 dated disclosures and live WooCommerce price parity (NO DEPLOY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-rag-v7-latest-product-parity-live-qa.yml
+      - scripts/pse-rag-v7-latest-product-parity-live-qa.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-rag-v7-latest-product-live
+  cancel-in-progress: false
+jobs:
+  oracle-live:
+    if: github.repository == 'ngocnhanvo/psevn-actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compare dated public WordPress shareholder disclosures and WooCommerce pricing to PSE Agent
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-v7-latest-product-parity-live-qa.py
+          python3 scripts/pse-rag-v7-latest-product-parity-live-qa.py
+      - name: Only synthetic sessions; no CMS writes beyond disposable history cleanup
+        run: echo 'RG2_041_QA_SCOPE=SYNTHETIC_SESSIONS NO_SOURCE_WRITE=1 NO_ASTRO_BUILD=1'
