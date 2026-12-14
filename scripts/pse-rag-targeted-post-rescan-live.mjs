@@ -5,9 +5,16 @@
  */
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
-import {writeFileSync} from "node:fs";
+import {readFileSync,writeFileSync} from "node:fs";
 
-const IDS=[82428]; // #49319689491: one previously missed 16-32 MiB PDF owner
+const request=JSON.parse(readFileSync(".pse-rag-one-owner-rescan-request","utf8"));
+const authorizedOwners=[82428,82529,82560,82562,82564];
+assert.equal(request.project,"pse.vn");
+assert.equal(request.scope,"one_legacy_large_pdf_owner");
+assert.equal(request.verified_inventory_run,49319689491);
+assert.equal(request.no_full_rebuild,true);
+assert(authorizedOwners.includes(request.source_post_id),"Unapproved large-PDF owner");
+const IDS=[request.source_post_id];
 const env={};
 for(const line of String(process.env.ENV_FILE||"").split(/\r?\n/)){
   const m=line.trim().match(/^(?:export\s+)?([A-Za-z_]\w*)=(.*)$/);
@@ -18,7 +25,7 @@ assert.equal(origin.protocol,"https:");
 assert(["admin.pse.vn","admin-pse.webnvn.com"].includes(origin.hostname));
 assert(!origin.username&&!origin.password&&!origin.port&&!origin.search&&!origin.hash&&origin.pathname==="/");
 assert(process.env.WP_ADMIN_USERNAME && process.env.WP_ADMIN_PASSWORD);
-assert.deepEqual(IDS,[82428]);
+assert.equal(IDS.length,1);
 
 const browser=await chromium.launch({headless:true});
 const page=await browser.newPage({locale:"vi-VN",viewport:{width:1200,height:800}});
@@ -103,7 +110,7 @@ try{
     " requested="+IDS.length+" scheduled="+observed.length+
     " no_full_rebuild=1");
   assert.deepEqual(observed,IDS,"Redirect receipt did not prove the exact persisted source job");
-  writeFileSync("pse-rag-rescan-one-owner-proof.json",JSON.stringify({owner:82428,requested_at:requestAt}),{mode:0o600});
+  writeFileSync("pse-rag-rescan-one-owner-proof.json",JSON.stringify({owner:IDS[0],requested_at:requestAt}),{mode:0o600});
   console.log("RG2_001_SCOPED_SOURCE_RESCHEDULE=PASS owners="+IDS.join(",")+
     " receipt="+IDS.length+" no_wp_post_write=1 no_full_rebuild=1");
 }finally{
