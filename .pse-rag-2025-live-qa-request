@@ -1,0 +1,6 @@
+project=pse.vn
+source=original-2025-financial-pdf
+source_index_proof=49201666959
+parser_revision=3
+required=cross_statement_ytd9_2025_exact_pdf_and_live_json_sse
+cleanup_synthetic_sessions=true
