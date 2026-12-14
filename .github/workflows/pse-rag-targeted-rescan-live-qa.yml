@@ -96,10 +96,15 @@ jobs:
               'project','scope','source_post_id','verified_inventory_run','no_full_rebuild'
           }
           assert request['project']=='pse.vn'
-          assert request['scope']=='one_legacy_large_pdf_owner'
+          approved={
+              'one_legacy_large_pdf_owner': (49319689491,{82428,82529,82560,82562,82564}),
+              'one_public_proxy_pdf_owner': (49320499791,{82410,82548,82777}),
+          }
+          assert request['scope'] in approved
+          expected_inventory,approved_owners=approved[request['scope']]
           assert type(request['source_post_id']) is int
-          assert request['source_post_id'] in (82428,82529,82560,82562,82564)
-          assert request['verified_inventory_run']==49319689491
+          assert request['source_post_id'] in approved_owners
+          assert request['verified_inventory_run']==expected_inventory
           assert request['no_full_rebuild'] is True
           php=Path('source-php/wp-content/mu-plugins/pse-agent-rag.php').read_text()
           docs=Path('source-php/wp-content/mu-plugins/pse-agent-rag-documents.php').read_text()
@@ -118,6 +123,12 @@ jobs:
                 ' owner='+str(request['source_post_id'])+
                 ' no_CMS_edit=1 no_full_rebuild=1')
           PY
+      - name: Prove deployed proxy importer SHA over FTPS before any WordPress requeue
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-proxy-importer-live-preflight.py
+          python3 scripts/pse-rag-proxy-importer-live-preflight.py
       - name: Authorized admin requeues only one eligible VI published PDF owner
         shell: bash
         run: |
