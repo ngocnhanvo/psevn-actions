@@ -13,6 +13,7 @@ import os
 import re
 import ssl
 from urllib.parse import urlsplit
+from urllib.request import Request, urlopen
 
 def env_value(key):
     arr=[]
@@ -141,4 +142,28 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
                  and predicate(str(r.get("url","")))
                  and str(r.get("text","")).strip()]
         print("RG2_FINANCE_"+label+"_DOC_CHUNKS="+str(len(matches)))
+    # RG2-052: test what a VISITOR receives from actual pse.vn citations,
+    # not only whether an FTP file exists on admin hosting.
+    public_pdfs=[]
+    for year in (2025,2026):
+        candidates=[f for f in rows if f.get("report_year")==year
+                    and f.get("metric")=="profit_before_tax"
+                    and f.get("period_type")=="YTD9" and proof(f)]
+        assert len(candidates)==1, "Ambiguous public citation fact for "+str(year)
+        relative=str(candidates[0].get("citation_url",""))
+        assert re.fullmatch(r"/wp-content/uploads/[0-9]{4}/[0-9]{2}/[A-Za-z0-9._%+-]+\.pdf",relative), "Unsafe public PDF citation"
+        public_pdfs.append((year,relative))
+    assert len(set(rel for _,rel in public_pdfs))==2,"Two independent original public PDF citations required"
+    for year,relative in public_pdfs:
+        request=Request("https://pse.vn"+relative,method="GET",headers={
+            "Accept":"application/pdf","User-Agent":"PSE-RAG-Public-Citation-ReadOnly/1.0"})
+        with urlopen(request,timeout=45) as response:
+            status=response.status
+            public_host=urlsplit(response.geturl()).hostname
+            kind=response.headers.get("Content-Type","").split(";",1)[0].strip().lower()
+            prefix_bytes=response.read(8)
+        assert status==200 and public_host in ("pse.vn","www.pse.vn","admin.pse.vn"), "PDF citation redirected outside PSE or HTTP not 200"
+        assert kind in ("application/pdf","application/octet-stream") and prefix_bytes.startswith(b"%PDF"), "Visitor citation is not a real PDF"
+        print("RG2_052_PUBLIC_PDF_"+str(year)+"=PASS http=200 pdf_header=1 first_party=1")
+    print("RG2_052_PUBLIC_FINANCIAL_CITATIONS=PASS count=2 bad_external_urls=0 CMS_WRITES=0 FTPS_WRITES=0")
     print("RG2_FINANCE_INDEX_READONLY=PASS CMS_WRITES=0 FTPS_WRITES=0 LLM_CALLS=0")
