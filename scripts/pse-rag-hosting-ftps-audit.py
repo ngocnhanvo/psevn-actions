@@ -241,6 +241,60 @@ try:
             print("RG2_046_PUBLISHER_REAL_PHP_SAMPLE=NOT_YET_RECORDED")
     except (ftplib.all_errors, ValueError, UnicodeDecodeError, OSError):
         print("PSE_RAG_HEALTH_PRIVATE=UNAVAILABLE")
+    # Read-only finite classification for PSE's exact SHA-verified
+    # outstanding public PDF owners. Never expose source URL/filename,
+    # digest, binary data, OCR text, credentials, or private directory.
+    try:
+        queue_names=ftp.nlst(indexroot+"/ocr-queue")
+        queue_names=[v for v in queue_names if re.fullmatch(
+            r"[a-f0-9]{64}-[1-9][0-9]*\\.json",v.rsplit("/",1)[-1])]
+        assert len(queue_names)<=25, "Unexpectedly broad OCR queue"
+        held={}
+        for name in ftp.nlst(indexroot+"/ocr-held"):
+            filename=name.rsplit("/",1)[-1]
+            if not re.fullmatch(r"[a-f0-9]{64}\\.json",filename):
+                continue
+            if len(held)>=25: raise ValueError("Too many held PDF records")
+            packet=io.BytesIO()
+            def take_hold(chunk):
+                if packet.tell()+len(chunk)>3500:
+                    raise ValueError("Oversized held OCR metadata")
+                packet.write(chunk)
+            ftp.retrbinary("RETR "+name,take_hold,blocksize=4096)
+            info=json.loads(packet.getvalue())
+            if info.get("sha256")!=filename[:-5]:
+                raise ValueError("Held OCR digest/identity mismatch")
+            held[filename[:-5]]=info
+        owners=[]
+        for name in queue_names:
+            filename=name.rsplit("/",1)[-1]
+            m=re.fullmatch(r"([a-f0-9]{64})-([1-9][0-9]*)\\.json",filename)
+            if not m:continue
+            packet=io.BytesIO()
+            def take_queue(chunk):
+                if packet.tell()+len(chunk)>3500:
+                    raise ValueError("Oversized PDF queue metadata")
+                packet.write(chunk)
+            ftp.retrbinary("RETR "+name,take_queue,blocksize=4096)
+            info=json.loads(packet.getvalue())
+            owner=int(m.group(2))
+            digest=m.group(1)
+            assert info.get("sha256")==digest and info.get("source_post_id")==owner
+            assert info.get("locale") in ("vi","en")
+            hold=held.get(digest,{})
+            reason=hold.get("reason","none")
+            assert reason in ("none","page_limit_exceeded","invalid_pdf_structure",
+                              "ocr_transcript_rejected")
+            pages=hold.get("pages",0)
+            assert type(pages) is int and 0<=pages<=100000
+            owners.append({"owner":owner,"reason":reason,"pages":pages,
+                           "ocr_done":reason=="none"})
+        print("RG2_001_HELD_PDF_OWNER_REASONS="+json.dumps(sorted(
+            owners,key=lambda x:x["owner"]),sort_keys=True))
+        print("RG2_001_HELD_PDF_AUDIT=PASS private_source_only=1 no_file_content=1")
+    except (ftplib.all_errors,ValueError,UnicodeDecodeError,OSError,
+            AssertionError,EOFError):
+        print("RG2_001_HELD_PDF_AUDIT=UNAVAILABLE")
     # Confirm only the existence/count of immutable private OCR transcripts.
     # Never print private filenames or data. This is an FTPS read-only audit.
     try:
