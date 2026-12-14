@@ -54,7 +54,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           t=Path('php/wp-content/mu-plugins/esc-agent/tests/pse-rag-regression.php').read_text()
-          assert "'fixture.ods'" in t
+          assert "/fixture.ods" in t
           assert "application/vnd.oasis.opendocument.spreadsheet" in t
           assert "authentic ODS preserves table row label and fiscal numeric cell" in t
           assert "PseAgentRagDocuments::extract($odsPath,'ods')" in t
