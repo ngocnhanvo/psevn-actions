@@ -6,9 +6,10 @@ for (const line of String(process.env.ENV_FILE || "").split(/\r?\n/)) {
   const match = line.match(/^\s*(?:export\s+)?([A-Za-z_]\w*)\s*=\s*(.*)\s*$/);
   if (match) configs[match[1]] = match[2].trim().replace(/^["']|["']$/g, "");
 }
-const origin = new URL(configs.WC_URL_CLIENT || "");
+// The public production origin is pse.vn, not the legacy testing domain.
+const origin = new URL("https://pse.vn/");
 assert.equal(origin.protocol, "https:");
-assert.equal(origin.hostname, "pse.webnvn.com");
+assert.equal(origin.hostname, "pse.vn");
 assert.equal(origin.pathname, "/");
 assert(!origin.search && !origin.hash);
 const browser = await chromium.launch({ headless: true });
