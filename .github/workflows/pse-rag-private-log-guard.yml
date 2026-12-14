@@ -1,0 +1,49 @@
+name: PSE RAG scoped WordPress debug log access guard (NO ASTRO BUILD)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-rag-private-log-guard.yml
+      - scripts/pse-rag-debug-log-guard.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-agent-wordpress-release
+  cancel-in-progress: false
+jobs:
+  protect-php-log:
+    if: github.repository == 'ngocnhanvo/psevn-actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: f75734de57178015c1bf07d3932e181a882810ff
+          path: source-php
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - name: Compile guarded single-file FTPS security release and inspect without writes
+        id: preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-debug-log-guard.py
+          python3 scripts/pse-rag-debug-log-guard.py check
+      - name: Protect public PHP debug log with SHA readback and automatic rollback
+        if: steps.preflight.outputs.pending == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/pse-rag-debug-log-guard.py deploy
+      - name: Confirm scoped release only, no CMS writes or Astro build
+        run: echo 'PSE_RAG_WP_LOG_GUARD_SCOPE=ONE_ACCESS_CONTROL_FILE NO_CMS_WRITE=1 NO_ASTRO_BUILD=1'
