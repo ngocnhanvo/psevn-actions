@@ -79,7 +79,7 @@ jobs:
               if relative=='wp-content/mu-plugins/pse-agent-rag.php':
                   # Explicit one-shot reviewed PSE Planner source-only fallback candidate.
                   # Keep the audited pre-release legacy blob pin in the FTPS tool.
-                  reviewed='48dd2bace133c62c5622c05349ecf3aa44605e0f'
+                  reviewed='59621d5db8ca0443bdb40527548183dfd4716435'
                   assert digest==reviewed and expected_sha in script, relative
               else:
                   assert digest==expected_sha and expected_sha in script, relative
@@ -97,6 +97,14 @@ jobs:
                         "count($rows)!==1", 'trim(RagIndex::normalize($actual))',
                         'directPublishedSkillFallback($question, true)'):
               assert token in rag, 'RG2-041 published-source fallback missing: '+token
+          # Even an LLM Planner direct_response cannot hide an explicitly
+          # dated published category or an exact Woo SKU's current price.
+          assert 'directPublishedSkillFallback($question, true)' in rag
+          assert "'verified_published_chronology'" in rag
+          assert "'verified_published_woocommerce_product'" in rag
+          agent=(Path('php')/'wp-content/mu-plugins/esc-agent/src/Core/Agent.php').read_text()
+          assert "'verified_published_chronology'," in agent
+          assert "'verified_published_woocommerce_product'," in agent
           print('RG2_041_SOURCE_PROVENANCE_QA=PASS read_only=1 no_extra_llm=1')
           assert 'if ratio < 0.85 and (args.deploy or args.rag_only):' in script
           assert 'PSE_RAG_PREFLIGHT_DRIFT_ALLOWED' in script
