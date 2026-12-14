@@ -1,0 +1,58 @@
+name: PSE RAG v7 published legacy DOC offline extraction feasibility (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-rag-v7-legacy-doc-audit.yml
+      - scripts/pse-rag-v7-legacy-doc-audit.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-rag-v7-legacy-doc-readonly
+  cancel-in-progress: false
+jobs:
+  doc-format:
+    if: github.repository == 'ngocnhanvo/psevn-actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Selftest protected legacy document URL validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-v7-legacy-doc-audit.py
+          python3 scripts/pse-rag-v7-legacy-doc-audit.py selftest
+      - name: Acquire published WordPress PSE source inventory, READ ONLY
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+          node --check scripts/pse-rag-wp-authoritative-source-inventory.mjs
+          node scripts/pse-rag-wp-authoritative-source-inventory.mjs
+      - name: Install offline antiword only on disposable CI runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq antiword
+      - name: Diagnose exact first-party published DOC originals without remote writes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/pse-rag-v7-legacy-doc-audit.py audit
+          rm -f pse-rag-auth-source-inventory.json
+          echo 'RG2_017_LEGACY_DOC_NO_REMOTE_WRITES=PASS NO_ASTRO_BUILD=1 NO_MODEL_API=1'
