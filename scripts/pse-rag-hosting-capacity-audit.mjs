@@ -70,7 +70,31 @@ try {
    if(value.length<=85&&!/[\\@=]/.test(value)&&!value.includes("://")&&/^[\p{L}\p{N}\s.,()_:+-]+$/u.test(value))
      safe[field]=value;
   }
-  return {rowsExamined:rows.length,values:safe,siteHealthUiPresent:!!document.querySelector(".health-check-accordion-trigger")};
+  // Directory sizes are sanitized numeric WordPress Site Health values, not
+  // filesystem capacity. Never print directory locations, server paths, URLs
+  // or unvalidated values. A missing free-space field is NOT zero free space.
+  const diskRules={
+   WP_DIRECTORY_SIZE:/^(?:WordPress directory size|Kích thước thư mục WordPress|Dung lượng thư mục WordPress)$/i,
+   WP_UPLOADS_SIZE:/^(?:Uploads directory size|Kích thước thư mục tải lên|Dung lượng thư mục tải lên)$/i,
+   WP_PLUGINS_SIZE:/^(?:Plugins directory size|Kích thước thư mục plugin|Dung lượng thư mục plugin)$/i,
+   WP_THEMES_SIZE:/^(?:Themes directory size|Kích thước thư mục giao diện|Dung lượng thư mục giao diện)$/i,
+   WP_DATABASE_SIZE:/^(?:Database size|Kích thước cơ sở dữ liệu|Dung lượng cơ sở dữ liệu)$/i,
+   WP_INSTALLATION_SIZE:/^(?:Total installation size|Tổng kích thước cài đặt|Tổng dung lượng cài đặt)$/i,
+   DISK_AVAILABLE:/^(?:Available disk space|Free disk space|Dung lượng đĩa còn trống|Dung lượng ổ đĩa khả dụng)$/i,
+   DISK_TOTAL:/^(?:Total disk space|Dung lượng đĩa tổng cộng|Tổng dung lượng ổ đĩa)$/i,
+  };
+  const diskValues={};
+  for(const [field,re] of Object.entries(diskRules)){
+   const match=rows.find(x=>re.test(x.key));
+   if(!match)continue;
+   const v=match.value.trim();
+   if(v.length<=40&&/^[0-9][0-9., ]*\\s*(?:bytes?|[KMGT]i?B|[KMGT]B|B)$/i.test(v)){
+    diskValues[field]=v;
+   }
+  }
+  return {rowsExamined:rows.length,values:safe,diskSizes:diskValues,
+    diskCapacityReported:!!(diskValues.DISK_AVAILABLE&&diskValues.DISK_TOTAL),
+    siteHealthUiPresent:!!document.querySelector(".health-check-accordion-trigger")};
  });
  console.log("PSE_HOST_SITE_HEALTH="+JSON.stringify(report));
  console.log("PSE_HOST_AUDIT_WP=PASS read_only=true no_record_write=true");
