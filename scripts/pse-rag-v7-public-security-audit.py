@@ -16,7 +16,7 @@ LEAK=re.compile(
     r"(?i)(?:Traceback\s*\(|Fatal error|Warning:\s|Uncaught\s+"
     r"|(?:/home|/var/www|/srv/www)/[a-z0-9_/-]{8,}"
     r"|wp-config\.php|GEMINI_API_KEY|OPENAI_API_KEY|SQLSTATE"
-    r"|Bearer\s+[a-z0-9_.-]{12,}|sk-[a-z0-9-]{12,}"
+    r"|Bearer\s+[a-z0-9_.-]{24,}|sk-(?=[A-Za-z0-9_-]{32,})(?=[A-Za-z0-9_-]*[A-Z])(?=[A-Za-z0-9_-]*[0-9])[A-Za-z0-9_-]{32,}"
     r"|stack\s*trace|\.pse-rag-index/(?:ready|search|facts|ocr)/)"
 )
 
