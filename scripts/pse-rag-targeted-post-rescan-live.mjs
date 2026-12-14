@@ -77,6 +77,26 @@ try{
   assert.equal(destination.searchParams.get("page"),"pse-rag");
   assert.equal(destination.searchParams.get("rescan_queued"),String(IDS.length),
     "Missing exact requeue receipt");
+  // The redirect is only an admin receipt. Verify the exact scheduled
+  // post IDs on the protected Cron diagnostics page before claiming queue PASS.
+  const queueResponse=await page.goto(destination.toString(),{
+    waitUntil:"domcontentloaded",timeout:60000
+  });
+  assert(queueResponse?.status()===200,"RAG Cron diagnostic readback failed");
+  const queued=await page.locator(".wrap table.widefat.striped tbody tr").evaluateAll(rows=>
+    rows.map(row=>{
+      const cells=row.querySelectorAll("td");
+      const kind=(cells[0]?.textContent||"").trim();
+      const content=cells[1]?.textContent||"";
+      const match=content.match(/#(\\d+)/);
+      return kind==="Đồng bộ bài viết"&&match?Number(match[1]):0;
+    }).filter(n=>n>0));
+  const observed=IDS.filter(id=>queued.includes(id));
+  console.log("RG2_001_SCOPED_SOURCE_CRON_READBACK="+
+    (observed.length===IDS.length?"PASS":"INCOMPLETE")+
+    " requested=3 scheduled="+observed.length+
+    " no_full_rebuild=1");
+  assert.deepEqual(observed,IDS,"Redirect receipt did not prove three persisted source jobs");
   console.log("RG2_001_SCOPED_SOURCE_RESCHEDULE=PASS owners="+IDS.join(",")+
     " receipt=3 no_wp_post_write=1 no_full_rebuild=1");
 }finally{
