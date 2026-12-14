@@ -93,7 +93,7 @@ while time.monotonic() < end:
                     # Always read the immutable active generation, never a stale
                     # compatibility shadow, and bind it to its manifest SHA.
                     gen = stats.get("generation", "")
-                    if not isinstance(gen, str) or not re.fullmatch(r"\\d{14}-[a-f0-9]{12}", gen):
+                    if not isinstance(gen, str) or not re.fullmatch(r"\d{14}-[a-f0-9]{12}", gen):
                         last_state = "active-generation-invalid"
                         time.sleep(5)
                         continue
