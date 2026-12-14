@@ -86,6 +86,28 @@ with tempfile.TemporaryDirectory() as td:
     assert metrics["answer_signature"]==reference["answer_signature"], "BM25 answer identity changed"
     assert metrics["packed_prototype"] is True and reference["packed_prototype"] is False
     for line in packed_lines:print(line)
+    native=subprocess.run(["php","-d","memory_limit=256M",
+        "scripts/pse-rag-bm25-offline-benchmark.php",str(index),str(source),"pack-php"],
+        text=True,capture_output=True,timeout=105,check=False)
+    if native.returncode:
+        print("RG2_046_NATIVE_PHP_PACK=FAIL class=php_runtime returncode="+str(native.returncode))
+        raise SystemExit(1)
+    native_rows=[line for line in native.stdout.splitlines()
+        if line.startswith(("RG2_046_PACKED_SEARCH_METRICS=","RG2_046_PACKED_PROTOTYPE="))]
+    assert len(native_rows)==2
+    native_metrics=json.loads(native_rows[0].split("=",1)[1])
+    assert native_metrics["packed_in_php"] is True
+    assert native_metrics["answer_signature"]==reference["answer_signature"]
+    assert native_metrics["chunks"]==reference["chunks"]
+    print("RG2_046_NATIVE_PHP_PACK_COMPARE="+json.dumps({
+        "chunks":native_metrics["chunks"],
+        "same_ranked_answers":True,
+        "pack_ms":native_metrics["pack_ms"],
+        "peak_mib":native_metrics["peak_memory_mib"],
+        "reference_peak_mib":reference["peak_memory_mib"],
+        "php_limit_mib":256,
+        "no_hosting_write":True
+    },sort_keys=True))
     print("RG2_046_PACKED_PROTOTYPE_COMPARE="+json.dumps({
         "same_corpus_chunks":metrics["chunks"],
         "identical_ranked_answers":True,
