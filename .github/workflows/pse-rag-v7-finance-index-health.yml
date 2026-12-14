@@ -1,4 +1,5 @@
 name: PSE v7 financial facts inventory (READ ONLY)
+# RG2-014: current immutable original-PDF fiscal page and numeric-column provenance readback.
 on:
   push:
     branches: [main]
