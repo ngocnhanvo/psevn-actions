@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - .github/workflows/pse-rag-v2-ocr-queue.yml
+      - scripts/pse-rag-v2-ocr-queue.py
   workflow_dispatch:
   schedule:
     - cron: "17 */6 * * *"
