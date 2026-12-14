@@ -1,1 +1,7 @@
-2026-12-14 PSE RAG v7 P0.3: authorized WordPress origin timed out by standard HTTPS and FTPS IPv4 route; inspect already approved bounded WordPress PHP/DB error-log signatures read-only, no contents, no credentials, no server writes. Post 77294 source verification still blocked. NO DEPLOY.
+PSE RAG v7 2026-12-14 readonly hosting logs diagnosis
+release_run=49186556296
+ready_version=6
+build_cursor_offset=455
+build_cursor_last_seen=2026-12-14T01:28:40Z
+admin_timeout_run=49191694388
+scope=error_log counters and timestamps only; no writes
