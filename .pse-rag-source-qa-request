@@ -1,1 +1,1 @@
-PSE RAG v7 RG2-035 isolated cashflow-only adversarial fixture. PHP master 232d92dfd3ed87bf8e79e08fb747e14b2af893ef. SOURCE QA NO DEPLOY.
+PSE RAG v7 RG2-035 preserve sign of negative cashflow amounts in OCR. PHP master a2e2d970e491f1e6007c4bb3c3dbf65d69acd1a8. SOURCE QA NO DEPLOY.
