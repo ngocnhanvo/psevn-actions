@@ -1,0 +1,41 @@
+name: PSE three held original-SHA PDF recovery preflight (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-rag-held-pdf-recovery-preflight.yml
+      - scripts/pse-rag-held-pdf-recovery-preflight.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-rag-held-pdf-recovery-readonly
+  cancel-in-progress: false
+jobs:
+  forensic:
+    if: github.repository == 'ngocnhanvo/psevn-actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install PDF diagnostics only on disposable runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq poppler-utils qpdf ghostscript tesseract-ocr tesseract-ocr-vie
+      - name: Verify bounded PDF diagnostic syntax and original-SHA readback
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-held-pdf-recovery-preflight.py
+          python3 scripts/pse-rag-held-pdf-recovery-preflight.py
+      - name: No private binary, source, WordPress or Astro edits
+        run: echo 'RG2_001_HELD_PDF_FORENSIC=READ_ONLY NO_FTP_WRITE=1 NO_CMS_EDIT=1 NO_ASTRO_BUILD=1'
