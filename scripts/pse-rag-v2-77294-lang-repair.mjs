@@ -103,8 +103,10 @@ try {
   // VI selection. The source-status audit proved that metadata was missing
   // from the actual RAG get_post_meta() read, despite the editor default.
   console.log("RG2_77294_WRITE_SCOPE=post:77294 acf:product_lang; content_change_requested=false");
-  await page.locator("#publish").click({ noWaitAfter: true, timeout: 45000 });
-  await page.waitForLoadState("domcontentloaded", { timeout: 60000 });
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 60000 }),
+    page.locator("#publish").click({ timeout: 45000 })
+  ]);
   if (!page.url().includes("post=77294")) {
     response = await page.goto(wp.origin + "/wp-admin/post.php?post=" + POST_ID + "&action=edit", {
       waitUntil: "domcontentloaded", timeout: 60000
