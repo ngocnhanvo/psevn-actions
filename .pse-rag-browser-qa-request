@@ -8,3 +8,5 @@ verify_current_public_host=pse.vn
 finance_revision4=49202311019
 live_json_sse_2025=49202855845
 live_json_sse_2026=49202862411
+
+rerun_sse_browser_mock=current_sse_chat_route
