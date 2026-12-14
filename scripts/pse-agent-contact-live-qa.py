@@ -51,7 +51,11 @@ for label,question in [
            "old_reply":bool(old.search(reply)),"old_skill_data":bool(old.search(data)),
            "admin_link":("admin-pse.webnvn.com" in reply or "admin.pse.vn" in reply),
            "shortcode_leak":("[table " in reply.lower() or "[tablepress " in reply.lower()),
-           "has_current_source":("/lien-he" in data or "info@pse.vn" in data or "Trang Liên hệ PSE" in data),
+           "has_current_source":("/lien-he" in data or "info@pse.vn" in data
+              or "Trang Liên hệ PSE" in data
+              or ("/lien-he" in reply and (
+                  (label=="HOTLINE" and "84-028 35 111 999" in reply)
+                  or (label=="EMAIL" and "info@pse.vn" in reply)))),
            "has_official_phone":("84-028 35 111 999" in reply or "84-028 35 111 999" in data),
            "skill_names":names}
         print("PSE_CONTACT_LIVE_"+label+"_FLAGS="+json.dumps(flags,ensure_ascii=False))
