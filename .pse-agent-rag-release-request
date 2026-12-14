@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "450e2e08899de0a540f40542accf448ea956f807",
+  "php_sha": "9089ffbf28eb67d4e3d991923c051dcc22ab7440",
   "scope": "rag-only",
-  "objective": "Repair data-sourced fallback for official contact phone/email and company founding date when configured Planner models have no quota; preserve finance evidence and strict tenant+locale isolation without invoking unconfigured models. Only source-constrained read-only WordPress Skills.",
-  "release_note": "PSE isolated source QA PHP+Astro #49225702207 SUCCESS, security latest rerun #49221663623 SUCCESS, FTPS guarded preflight latest rerun #49221663612 SUCCESS (5 matching 1 small source drift), exact reviewed PSE WordPress scope; 6-file release, private rollback, verify postdeploy integrity and protected history, no Astro build/WordPress editorial edits."
+  "objective": "Make current first-party WordPress factual evidence authoritative for unmistakable company founding/contact questions even when Planner selects an incorrect Skill; no new LLM and no premature direct model response. Preserve exact financial fact guards, chronology and customer privacy.",
+  "release_note": "Source PHP & Astro #49226757846 SUCCESS, PHP security latest rerun #49221663623 SUCCESS, guarded FTPS read-only latest rerun #49221663612 SUCCESS. Scope RAG local plugin + Core/Agent.php, 6-file allowlist, private backup and rollback, post-write hash verification, admin 77294 source proof, no WordPress editorial writes/Astro build."
 }
