@@ -2,7 +2,10 @@ name: PSE RAG index postdeploy verification (NO ASTRO BUILD)
 on:
   push:
     branches: [main]
-    paths: [.pse-agent-rag-index-verify-request]
+    paths:
+      - .pse-agent-rag-index-verify-request
+      - scripts/pse-rag-postdeploy-qa.py
+      - .github/workflows/pse-rag-postdeploy-qa.yml
   workflow_dispatch:
 permissions:
   contents: read
