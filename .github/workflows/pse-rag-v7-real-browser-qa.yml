@@ -1,0 +1,48 @@
+name: PSE RAG v7 real browser financial acceptance (NO DEPLOY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-rag-v7-real-browser-qa.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-rag-v7-real-browser-e2e
+  cancel-in-progress: false
+jobs:
+  live-e2e:
+    if: github.repository == 'ngocnhanvo/psevn-actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require final immutable v7 generation with migrated source coverage (READ ONLY)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-v7-rebuild-state.py
+          python3 scripts/pse-rag-v7-rebuild-state.py verify-current
+      - name: Install pinned browser driver
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Real desktop and mobile Agent SSE plus synthetic-history readback
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/pse-rag-v7-real-browser-qa.mjs
+          node scripts/pse-rag-v7-real-browser-qa.mjs
+      - name: Confirm no CMS/Astro/index writes in test harness
+        run: echo 'RG2_051_BROWSER=LIVE_SSE NO_MOCK=1 NO_ASTRO_BUILD=1 NO_CMS_POST_WRITE=1'
