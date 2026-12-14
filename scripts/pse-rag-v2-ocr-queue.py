@@ -30,6 +30,9 @@ class OcrDocumentPageLimit(Exception):
         self.pages = pages
         super().__init__("OCR document exceeds bounded page limit")
 
+class OcrInvalidPdfStructure(Exception):
+    """The exact source SHA was valid but the PDF structure is unreadable."""
+
 OCR_SHARD_COUNT = int(os.environ.get("OCR_SHARD_COUNT", "1"))
 OCR_SHARD_INDEX = int(os.environ.get("OCR_SHARD_INDEX", "0"))
 assert OCR_SHARD_COUNT in (1, 2, 4) and 0 <= OCR_SHARD_INDEX < OCR_SHARD_COUNT
@@ -42,6 +45,18 @@ def shard_for_digest(digest, total):
 # Soft runner budget (not a hard cutoff for the current bounded PDF).
 # 35 pages x (35s rendering + 35s OCR) caps one PDF near 41 minutes.
 MAX_RUN_SECONDS = 40 * 60
+def hold_payload(meta, reason, pages):
+    digest=meta["sha256"]
+    assert re.fullmatch(r"[a-f0-9]{64}", digest)
+    assert ((reason=="page_limit_exceeded" and 35 < pages <= 100000)
+            or (reason=="invalid_pdf_structure" and pages==0))
+    return json.dumps({
+        "version":1,"sha256":digest,
+        "state":("needs_bounded_large_document_ocr"
+                 if reason=="page_limit_exceeded" else "unreadable_pdf_source"),
+        "reason":reason,"pages":pages,"soft_page_limit":MAX_PAGES,
+    },sort_keys=True,separators=(",",":")).encode("utf-8")
+
 # Recover the independently verified published Q3/2025 original first.
 # This only reorders already validated, SHA256-bound private queue entries.
 PRIORITY_POST_ID = 77294
@@ -58,6 +73,14 @@ if sys.argv[1] == "selftest":
     example=hashlib.sha256(b"known-public-binary").hexdigest()+"-77294.json"
     assert re.fullmatch(r"[a-f0-9]{64}-[1-9][0-9]*\.json", example)
     assert not re.fullmatch(r"[a-f0-9]{64}-[1-9][0-9]*\.json", "../"+example)
+    sample={"sha256":hashlib.sha256(b"malformed-PDF-fixture").hexdigest()}
+    assert json.loads(hold_payload(sample,"invalid_pdf_structure",0))["pages"]==0
+    assert json.loads(hold_payload(sample,"page_limit_exceeded",40))["pages"]==40
+    for reason,pages in (("invalid_pdf_structure",40),("page_limit_exceeded",0),("untrusted",0)):
+        try: hold_payload(sample,reason,pages)
+        except AssertionError: pass
+        else: raise AssertionError("OCR hold reason or pages were not validated")
+    print("RG2_OCR_MALFORMED_PDF_SELFTEST=PASS invalid_reason_rejected=1 original_sha_bound=1")
     print("RG2_OCR_SHARD_SELFTEST=PASS partitions=1,2,4 digests_per_partition=8000")
     raise SystemExit(0)
 env = {}
@@ -214,10 +237,15 @@ def do_ocr(meta):
     with tempfile.TemporaryDirectory() as tmp:
         source = Path(tmp) / "source.pdf"
         source.write_bytes(raw)
-        info = subprocess.run(["pdfinfo",str(source)],capture_output=True,text=True,timeout=30,check=True)
+        try:
+            info = subprocess.run(["pdfinfo",str(source)],capture_output=True,text=True,timeout=30,check=True)
+        except subprocess.CalledProcessError as exc:
+            # SHA verified above; a structurally broken PDF is NOT a transcript.
+            # Hold it and continue processing other original sources.
+            raise OcrInvalidPdfStructure("PDF structure rejected") from exc
         match = re.search(r"^Pages:\s*(\d+)",info.stdout,re.M)
         if not match or not 1 <= int(match.group(1)):
-            raise ValueError("Invalid or zero PDF page count")
+            raise OcrInvalidPdfStructure("Missing PDF page count")
         pages = int(match.group(1))
         if pages > MAX_PAGES:
             raise OcrDocumentPageLimit(pages)
@@ -270,13 +298,13 @@ def do_ocr(meta):
             raise RuntimeError("FTPS private OCR transcript readback mismatch")
         return pages,len(content),True
 
-def record_page_limit(meta, pages):
+def record_hold(meta, reason, pages):
     """A private, immutable triage marker; NOT an OCR result or queue ack.
 
     Only record after the full public PDF was checked against the queue SHA.
     Never publish text, content, source URLs or secrets in a hold manifest.
     """
-    assert 35 < pages <= 100000 and re.fullmatch(r"[a-f0-9]{64}",meta["sha256"])
+    payload=hold_payload(meta,reason,pages)
     reconnect()
     directory=private+"/ocr-held"
     try:
@@ -284,11 +312,6 @@ def record_page_limit(meta, pages):
     except ftplib.error_perm as exc:
         if not str(exc).startswith("550"): raise
     target=directory+"/"+meta["sha256"]+".json"
-    payload=json.dumps({
-        "version":1,"sha256":meta["sha256"],
-        "state":"needs_bounded_large_document_ocr","reason":"page_limit_exceeded",
-        "pages":pages,"soft_page_limit":MAX_PAGES,
-    },sort_keys=True,separators=(",",":")).encode("utf-8")
     existing_record=existing(target)
     if existing_record is not None:
         assert existing_record==payload,"Conflicting immutable OCR hold manifest"
@@ -328,10 +351,17 @@ try:
             try:
                 pages,size,created=do_ocr(metadata)
             except OcrDocumentPageLimit as limit:
-                recorded=record_page_limit(metadata,limit.pages)
+                recorded=record_hold(metadata,"page_limit_exceeded",limit.pages)
                 held_count+=1
                 print("RG2_OCR_DOCUMENT_HOLD=PAGE_LIMIT pages="+str(limit.pages)+
                       " marker_verified="+str(recorded).lower()+
+                      " digest_prefix="+metadata["sha256"][:12])
+                continue
+            except OcrInvalidPdfStructure:
+                marker=record_hold(metadata,"invalid_pdf_structure",0)
+                held_count+=1
+                print("RG2_OCR_DOCUMENT_HOLD=INVALID_PDF_STRUCTURE"+
+                      " marker_verified="+str(marker).lower()+
                       " digest_prefix="+metadata["sha256"][:12])
                 continue
             processed+=1
