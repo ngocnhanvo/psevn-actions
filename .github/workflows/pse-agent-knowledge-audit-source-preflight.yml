@@ -1,0 +1,56 @@
+name: PSE bounded admin RAG source inventory preflight (NO DEPLOY)
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/pse-agent-knowledge-audit-source-preflight.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preflight:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: master
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: source-php
+          persist-credentials: false
+      - name: Verify pinned source and PHP syntax for private admin-only diagnostics
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C source-php rev-parse HEAD)" = "cfb9a9a277a7cdff977ea865db233ffac9a2d3ae"
+          php -l source-php/wp-content/mu-plugins/pse-agent-knowledge-audit.php
+          python3 - <<'PY'
+          from pathlib import Path
+          source=Path("source-php/wp-content/mu-plugins/pse-agent-knowledge-audit.php").read_text()
+          assert "current_user_can('manage_options')" in source
+          assert "pse-rag-source-coverage-json" in source
+          assert "get_var(" in source and "get_results(" in source
+          assert "post_status='publish'" in source
+          assert "'post','page','product'" in source
+          assert "LIMIT %d OFFSET %d" in source
+          assert "$size=100;" in source
+          assert all(x not in source for x in ("->insert(","->update(","->delete(","update_option(","rebuildAll("))
+          assert "JSON_HEX_TAG" in source and "JSON_HEX_AMP" in source
+          print("RG2_WP_ADMIN_SOURCE_PHP_GUARD=PASS owner_only=1 bounded=100 no_cms_writes=1")
+          PY
+      - name: Confirm PSE hosting identity and one-file delta without uploading
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-agent-ftps-release.py
+          python3 scripts/pse-agent-ftps-release.py --knowledge-audit-only --check-only
+          echo 'RG2_WP_ADMIN_READONLY_PREFLIGHT=PASS FTPS_WRITES=0'
