@@ -55,10 +55,26 @@ try {
     const editorPostId=Number(document.querySelector('input#post_ID')?.value
       || document.querySelector('input[name="post_ID"]')?.value||"0");
     const status=document.querySelector('input#post_status')?.value
-      ||document.querySelector('input[name="post_status"]')?.value||"";
-    const fields=[...document.querySelectorAll(
-      'input[name*="product_lang"],select[name*="product_lang"],input[id*="product_lang"],select[id*="product_lang"]'
-    )];
+      ||document.querySelector('input[name="post_status"]')?.value
+      ||document.querySelector('#hidden_post_status')?.value
+      ||document.querySelector('#original_post_status')?.value
+      ||document.querySelector('select[name="post_status"]')?.value
+      ||window.wp?.data?.select?.('core/editor')?.getEditedPostAttribute?.('status')
+      ||"";
+    const statusFields=[...document.querySelectorAll(
+      'input[name*="post_status"],select[name*="post_status"],#hidden_post_status,#original_post_status'
+    )].map(x=>({id:x.id||"",name:x.name||"",value:String(x.value||"").slice(0,24)})).slice(0,8);
+    // ACF normally gives the field a hashed input name and puts the
+    // stable field name on the containing .acf-field[data-name] element.
+    const fields=[...new Set([
+      ...document.querySelectorAll(
+        'input[name*="product_lang"],select[name*="product_lang"],input[id*="product_lang"],select[id*="product_lang"]'
+      ),
+      ...document.querySelectorAll(
+        '.acf-field[data-name="product_lang"] input, .acf-field[data-name="product_lang"] select'
+      )
+    ])];
+    const acfLocaleContainers=document.querySelectorAll('.acf-field[data-name="product_lang"]').length;
     const langs=[...new Set(fields.map(x=>String(x.value||"").trim().toLowerCase()).filter(x=>x==="vi"||x==="en"))];
     const editor=document.querySelector("textarea#content")?.value||"";
     // Only the actual post editor can establish link ownership. Generic admin
@@ -75,7 +91,8 @@ try {
         if(!pdfs.includes(u.pathname))pdfs.push(u.pathname);
       } catch {}
     }
-    return {id:postId,editorPostId,status:status||"UNKNOWN",languages:langs,
+    return {id:postId,editorPostId,status:status||"UNKNOWN",statusFields,
+      languages:langs,acfLocaleContainers,
       languageFieldCount:fields.length,pdfPaths:pdfs.slice(0,8),pdfCount:pdfs.length,
       editorSourceAvailable:editor.trim().length>0,
       targetPdfInSource:pageText.includes("pse-legacy-a76dc497f143887c")};
