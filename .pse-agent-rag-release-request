@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "44ecf22dfa8bcff7ba28ae3e5bbe7bf87d077a47",
+  "php_sha": "06eb15c11b2e4b16072ab68eff10a20a7bc5190e",
   "scope": "rag-only",
-  "objective": "Recompile fiscal typed facts from already-indexed Q3/2025 and corrected Q3/2026 OCR without re-OCR or full source rebuild",
-  "release_note": "P0.3 exact published source #49186181277 PASS; 2025 original OCR #49198244628 PASS, 2025 explanation OCR #49198652048 PASS, active v7 original 68 chunks #49199546572 PASS; source regression #49200081040 PASS; guarded read-only FTPS preflight #49200075791 PASS: exactly 2 changed files, similarity 0.994146 and 0.933868. Retain rollback & no Astro build. Recheck typed financial facts and live JSON/SSE after release."
+  "objective": "Promote source-proven bilingual 2025 OCR fiscal facts and noisy-corrected 2026 OCR facts with dual-statement verification and fail-closed units; auto-recompile from cached documents, no re-OCR",
+  "release_note": "PHP+Astro source QA #49201092786 PASS; exact 2025 original English profit current YTD 21,766,639,761 corroborated against 2025 English cashflow #49200874396 PASS; 2026 OCR punctuation/row-code proof #49200949456 PASS; FTPS preflight #49201178040 PASS matched=5 changed=1 similarity=.924528; source revision3, active revision2 rollforward with rollback. NO ASTRO BUILD."
 }
