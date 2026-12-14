@@ -489,6 +489,28 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
     print("RG2_OCR_UNRESOLVED_NUMERIC_MEDIA_OWNER_COUNT="+str(len(owners_with_numeric_media)))
     assert sum(gap_reasons.values())==len(missing_without_ocr)
     assert len(unqueued_owner_diagnostics)<=25, "Unexpectedly broad diagnostic scope"
+    # Distinguish a queued-but-never-executed WP-Cron rescan from a current
+    # importer miss. Read only bounded private status metadata for exact owners.
+    freshness_files=["source-status/"+str(owner)+".json"
+                     for owner in sorted(unqueued_owner_diagnostics)]
+    freshness=read_metadata_batch(freshness_files,80000)
+    freshness_rows=[]
+    for owner in sorted(unqueued_owner_diagnostics):
+        raw=freshness.get("source-status/"+str(owner)+".json")
+        status=json.loads(raw) if raw else {}
+        assert not status or int(status.get("post_id",0))==owner
+        timestamp=str(status.get("checked_at",""))
+        if not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\+00:00|Z)",timestamp):
+            timestamp="UNKNOWN"
+        freshness_rows.append({"owner":owner,"last_checked_utc":timestamp,
+            "source_complete":status.get("source_complete"),
+            "status":status.get("state","not_found"),
+            "ocr_pending":int(status.get("ocr_pending") or 0)})
+    print("RG2_OCR_UNQUEUED_SOURCE_FRESHNESS="+json.dumps(freshness_rows,sort_keys=True))
+    normalized_index_paths={unquote(urlsplit(url).path) for url in indexed_document_urls}
+    canonical_alias_owners=sorted({owner for owner,url in missing_without_ocr
+        if unquote(urlsplit(url).path) in normalized_index_paths})
+    print("RG2_OCR_UNQUEUED_CANONICAL_URL_ALIAS_OWNERS="+json.dumps(canonical_alias_owners))
     print("RG2_OCR_UNQUEUED_OWNER_REASONS="+json.dumps(
         [{"owner":owner,**unqueued_owner_diagnostics[owner]}
          for owner in sorted(unqueued_owner_diagnostics)],sort_keys=True))
