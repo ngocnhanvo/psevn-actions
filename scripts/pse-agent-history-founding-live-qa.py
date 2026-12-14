@@ -67,7 +67,10 @@ for label,question in questions:
         actions=[str(x.get("skill",""))+":"+str(x.get("action",""))
                  for x in steps[:4] if isinstance(x,dict)]
         payload={"http":code,"chars":len(reply),"skills":actions,
-                 "source_has_2008":("2008" in raw),"has_2008":founded,"has_18_years":age,
+                 "source_has_2008":("2008" in raw),
+                 "source_has_exact_founding_date":("07/08/2008" in raw),
+                 "source_has_milestone":("Thành lập công ty" in raw),
+                 "reply_has_other_years":bool(re.search(r"(?:2007|2011|2009)",reply)),"has_2008":founded,"has_18_years":age,
                  "has_day_07_08_2008":date,"missing_or_retired_source":bad,"legacy_tenant":old}
         print("PSE_HISTORY_"+label.upper()+"_QA="+json.dumps(payload,ensure_ascii=False))
         if label=="identity":
