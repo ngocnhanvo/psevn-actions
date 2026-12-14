@@ -1,5 +1,11 @@
 # PSE RAG v7 — canonical latest response — 2026-12-14 after 23:22 Asia/Ho_Chi_Minh
 
+## Most recent verified delta after response draft — 2026-12-14
+
+- Canonical Astro checkpoint updated to commit [6c923e9](https://github.com/ngocnhanvo/psevn-astro/commit/6c923e98b7da5bb5608753d734325a2b7ce29e9c) including live PDF/profile evidence and actual GitHub runner blockers.
+- Original SHA OCR workflow #49331719406 shard3 independent manual rerun finished SUCCESS; then shard0 job 151810334193 was retriggered and accepted as new in-progress job **151812205041**. Do not start other same-workflow shard reruns concurrently: GitHub rejects them with HTTP403. Continue with already authorized per-SHA private queue; do not change public files.
+- Host FPM profiler read-only rerun #49333223582 job 151810037092 and full WP/index reconciliation #49320499791 job 151807018936 remain in progress at GitHub Actions container initialization, so **no new global PDF or FPM resource PASS**. Do not double-trigger them. Latest verified PSE index 11,280 VI chunks, prior 380/403 PDF link parity, 19 source empty exclusions. PHP publisher metric instrumentation release #49333107209 SUCCESS.
+
 **PARTIAL — 49/55 MUST PASS; 6 TODO: RG2-001, RG2-002, RG2-014, RG2-037, RG2-046, RG2-055.** This is resume context, NOT acceptance proof; recheck HEAD, GitHub jobs and production. Original hourly automation ID 6b1edc69074481919d042de8d1dce509 exists. Do not duplicate. This file is logged in PSE Actions main; canonical matrix belongs to PSE Astro master.
 
 ## User-visible response consolidated across streamed answer
