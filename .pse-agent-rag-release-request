@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "962c7e009b40a141a8cc2df656849b89640c8897",
+  "php_sha": "9b37aa6a2aa600429fbf92fd50374bcd3aec6b4d",
   "scope": "rag-only",
-  "objective": "Consume 8 published original legacy Word DOC files only from full-original-SHA-verified private offline text, schedule bounded exact owner reindex through private doc-ready receipts; preserve existing 16MiB hosting parser cap, 64MiB PDF SHA IO cap and all other live PSE RAG contracts.",
-  "release_note": "Source PHP+Astro QA #49300912313 SUCCESS, independent original 8/8 OLE DOC offline UTF-8/readability audit #49300361481 SUCCESS; private sidecar SHA manifest release #49301205157 gated and may still be in progress. Release only the original six guarded PSE RAG PHP files, one expected content diff, P0.3 read-only proof, rollback backup and 6/6 hash readback, unauth history 401. No Astro build, no source/document editorial writes."
+  "objective": "Safely recheck up to five exact published Vietnamese WordPress document owners using capability- and nonce-protected admin-only WP-Cron schedule, without writing post content/metadata or rebuilding all 877 RAG sources.",
+  "release_note": "Source PHP+Astro #49304230628 SUCCESS including five-ID limit and nonce/capability checks. Exact six-file guarded FTPS RAG release: only pse-agent-rag.php changes, 5 files matched, private rollback/hash readback, unauth history 401, no Astro build. Target three <=16MiB published PDF owners from atomic audit #49301717804: 82410,82548,82777."
 }
