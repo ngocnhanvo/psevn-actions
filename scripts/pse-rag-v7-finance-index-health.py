@@ -52,7 +52,7 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
     reviews=[r for r in facts.get("needs_review",[]) if isinstance(r,dict)]
     print("RG2_FINANCE_READY_VERSION="+str(ready.get("document_index_version")))
     print("RG2_FINANCE_PARSER_REVISION="+str(ready.get("financial_parser_revision","unset")))
-    assert int(ready.get("financial_parser_revision") or 0)>=2, "Finance parser change has not yet published an active generation"
+    assert int(ready.get("financial_parser_revision") or 0)>=3, "Bilingual finance parser rev3 has not yet published an active generation"
     print("RG2_FINANCE_GENERATION_FACTS="+str(len(rows)))
     print("RG2_FINANCE_GENERATION_NEEDS_REVIEW="+str(len(reviews)))
     print("RG2_FINANCE_READY_FACTS_VI="+str(ready.get("financial_facts",{}).get("vi")))
