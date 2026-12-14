@@ -1,0 +1,9 @@
+{
+  "project": "pse.vn",
+  "scope": "product-lang-vi-only",
+  "source_repo": "ngocnhanvo/psevn-php",
+  "php_sha": "84a7f45be8365443ffa01e25586b6faed7acb407",
+  "authorized_by_user": "2026-12-14: update the 751 published post/page/product sources with missing product_lang to vi",
+  "objective": "Publish management-only, nonce-protected, read-before-write, private-backup, 25-record-per-request metadata migration. This release does NOT execute data mutation.",
+  "conditions": "No public Ajax endpoint; initial counts 791 posts + 29 pages + 57 products and 751 missing; no post body/date changes, no other metadata edits, no Astro build."
+}

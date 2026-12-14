@@ -1,0 +1,74 @@
+name: PSE RG2 published-source VI metadata tool scoped FTPS release
+on:
+  push:
+    branches: [main]
+    paths:
+      - .pse-rag-product-lang-vi-release-request
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-agent-wordpress-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: master
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: source-php
+          persist-credentials: false
+      - name: Validate exact source and locked one-file metadata tool
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-agent-ftps-release.py
+          php -l source-php/wp-content/mu-plugins/pse-rag-product-lang-vi-migration.php
+          python3 - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          req=json.loads(Path('.pse-rag-product-lang-vi-release-request').read_text())
+          assert req['project']=='pse.vn' and req['scope']=='product-lang-vi-only'
+          assert req['php_sha']=='84a7f45be8365443ffa01e25586b6faed7acb407'
+          sha=subprocess.check_output(['git','-C','source-php','rev-parse','HEAD'],text=True).strip()
+          assert sha==req['php_sha'], 'PHP source changed from reviewed candidate'
+          s=Path('source-php/wp-content/mu-plugins/pse-rag-product-lang-vi-migration.php').read_text()
+          runner=Path('scripts/pse-agent-ftps-release.py').read_text()
+          assert 'if args.vi_locale_migration_only:' in runner
+          assert '--vi-locale-migration-only' in runner
+          assert "current_user_can('manage_options')" in s
+          assert "check_ajax_referer('pse_rag_vi_migration','nonce',false)" in s
+          assert "PSE_RAG_VI_MIGRATION_EXPECTED = 751" in s
+          assert "count($subset)>25" in s
+          assert "START TRANSACTION" in s and "ROLLBACK" in s and "COMMIT" in s
+          assert "product_lang" in s and "post_status='publish'" in s
+          assert "hash_file('sha256',$backupFile)" in s
+          assert all(bad not in s for bad in ('wp_update_post(', 'wp_insert_post(', 'wp_delete_post(', 'update_field('))
+          assert "wp_ajax_pse_rag_vi_migration" in s and "wp_ajax_nopriv" not in s
+          print('PSE_RG2_LOCALE_TOOL_CI=PASS exact_php='+sha+' private_backup=1 scope=751 max_per_request=25')
+          PY
+      - name: Confirm PSE target identity and preflight without writes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/pse-agent-ftps-release.py --vi-locale-migration-only --check-only
+      - name: Publish exactly one admin-only guarded tool via existing FTPS engine
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/pse-agent-ftps-release.py --vi-locale-migration-only --deploy
+          python3 scripts/pse-agent-ftps-release.py --vi-locale-migration-only --check-only
+          echo 'PSE_RG2_LOCALE_TOOL_RELEASE=PASS NO_CMS_WRITES=1 NO_ASTRO_BUILD=1' >> "$GITHUB_STEP_SUMMARY"
