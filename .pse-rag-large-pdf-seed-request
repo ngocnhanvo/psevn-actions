@@ -1,6 +1,21 @@
 {
   "project": "pse.vn",
-  "php_sha": "b3f131a1c598fdf1eb736aac7d48c06357989e51",
+  "php_sha": "962c7e009b40a141a8cc2df656849b89640c8897",
   "scope": "sha_verified_oversized_pdf_only",
-  "max_files": 16
+  "max_files": 1,
+  "audited_owner_ids": [
+    77372,
+    77825,
+    78107,
+    78846,
+    79292,
+    79378,
+    82291,
+    82425,
+    82428,
+    82529,
+    82560,
+    82562,
+    82564
+  ]
 }
