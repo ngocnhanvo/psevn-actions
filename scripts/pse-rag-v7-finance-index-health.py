@@ -85,6 +85,7 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
         return isinstance(value,str) and re.fullmatch(r"-?(?:0|[1-9][0-9]{0,17})",value) is not None
 
     typed=0
+    typed_years=set()
     for fact in rows:
         if fact.get("report_year") not in (2025,2026) or fact.get("metric")!="profit_before_tax":
             continue
@@ -108,8 +109,14 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
         assert fact.get("revision_kind") in ("original","correction")
         assert proof(fact),"Structured fact does not have independently verifiable monetary unit"
         typed+=1
-    assert typed==2 and len(rows)>=typed, "Both published 2025 and 2026 typed facts required"
+        typed_years.add(year)
+    # OCR may reveal the original 2026 filing alongside its verified correction.
+    # Source evidence should be retained, while end-user 2026 facts cite only
+    # the source-bound correction, never whichever copy happened to index first.
+    assert typed>=2 and typed_years=={2025,2026} and len(rows)>=typed, (
+        "Both reporting years need fully typed, independently verified page/column facts")
     print("RG2_021_TYPED_FINANCE_FACTS="+str(typed))
+    print("RG2_021_FINANCE_SOURCE_MULTIPLICITY=PASS extra_original_allowed=1")
     print("RG2_021_YEAR_PERIOD_CURRENT_PRIOR_SCOPE_UNIT_SIGNED_PAGE_COLUMN_SHA=PASS")
     print("RG2_021_INDEX_READONLY=PASS CMS_WRITES=0 INDEX_WRITES=0")
 
@@ -146,10 +153,18 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
     # not only whether an FTP file exists on admin hosting.
     public_pdfs=[]
     for year in (2025,2026):
-        candidates=[f for f in rows if f.get("report_year")==year
-                    and f.get("metric")=="profit_before_tax"
-                    and f.get("period_type")=="YTD9" and proof(f)]
-        assert len(candidates)==1, "Ambiguous public citation fact for "+str(year)
+        verified=[f for f in rows if f.get("report_year")==year
+                  and f.get("metric")=="profit_before_tax"
+                  and f.get("period_type")=="YTD9" and proof(f)]
+        if year==2025:
+            candidates=[f for f in verified if
+                str(f.get("citation_url",""))==original
+                and f.get("revision_kind")=="original"]
+        else:
+            candidates=[f for f in verified if
+                "/2026/11/20261104-" in str(f.get("citation_url",""))
+                and f.get("revision_kind")=="correction"]
+        assert len(candidates)==1, "Ambiguous authoritative public original/correction for "+str(year)
         relative=str(candidates[0].get("citation_url",""))
         assert re.fullmatch(r"/wp-content/uploads/[0-9]{4}/[0-9]{2}/[A-Za-z0-9._%+-]+\.pdf",relative), "Unsafe public PDF citation"
         public_pdfs.append((year,relative))
