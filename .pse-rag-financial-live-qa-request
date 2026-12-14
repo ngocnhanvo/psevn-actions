@@ -6,3 +6,7 @@ proof_source_index=49198082813
 verify=live_json_and_real_stream_sse,both_correspond_to_corrected_Q3_2026_pdf
 required_9m=21.439.803.865
 cleanup_synthetic_sessions=true
+
+release_run_revision4=49202311019
+index_postdeploy=49202672946
+required=2026_corrected_live_json_and_sse_and_cleanup
