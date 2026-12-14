@@ -122,7 +122,7 @@ try:
     queued={}
     for q in ftp.nlst(queue):
         name=str(q).rsplit("/",1)[-1]
-        matched=re.fullmatch(r"([a-f0-9]{64})-([1-9][0-9]*)\\.json",name)
+        matched=re.fullmatch(r"([a-f0-9]{64})-([1-9][0-9]*)\.json",name)
         if not matched:
             continue
         owner=int(matched.group(2))
