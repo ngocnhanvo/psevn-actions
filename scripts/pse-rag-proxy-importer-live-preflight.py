@@ -23,7 +23,7 @@ assert request.get("no_full_rebuild") is True
 
 env={}
 for line in os.environ.get("ENV_FILE","").splitlines():
-    match=re.fullmatch(r"\\s*(?:export\\s+)?WC_URL\\s*=(.*)\\s*",line)
+    match=re.fullmatch(r"\s*(?:export\s+)?WC_URL\s*=(.*)\s*",line)
     if match:env["WC_URL"]=match[1].strip().strip("'\\\"")
 wp=urlsplit(env.get("WC_URL",""))
 assert (wp.scheme=="https" and wp.hostname in ("admin.pse.vn","admin-pse.webnvn.com")
@@ -46,7 +46,7 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
         assert content.tell()+len(chunk)<150000,"Unexpected live importer source size"
         content.write(chunk)
     ftp.retrbinary("RETR "+remote,append,blocksize=8192)
-raw=content.getvalue().replace(b"\\r\\n",b"\\n")
+raw=content.getvalue().replace(b"\r\n",b"\n")
 blob=hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+bytes([0])+raw).hexdigest()
 assert blob=="a02c16ac4a6ad95a3274473b792b2d882da377f2", (
     "Reviewed proxy-aware importer not deployed; reject source requeue")
