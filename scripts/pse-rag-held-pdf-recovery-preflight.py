@@ -78,6 +78,7 @@ def inspect_pdf(owner,meta,raw,hold,td):
                        "ghostscript_text_usable":text_ok,"ghostscript_text_bytes":text_bytes})
     if owner==77825:
         opts=[]
+        numeric={}
         for dpi in (150,220):
             image=Path(td)/("page"+str(dpi)+".png")
             rendered,_=command(["pdftoppm","-f","1","-l","1","-r",str(dpi),"-gray",
@@ -88,6 +89,8 @@ def inspect_pdf(owner,meta,raw,hold,td):
                     continue
                 code,text=command(["tesseract",str(image),"stdout","-l","vie+eng",
                                    "--psm",str(psm)],sec=45)
+                numeric[(dpi,psm)]=set(re.findall(
+                    r"(?<!\\d)\\d{4,}(?!\\d)",text)) if code==0 else set()
                 good=sum(c.isalpha() for c in text)
                 bytes_out=len(("Trang 1/1\n"+text.strip()+"\n").encode("utf-8"))
                 ascii_words=len(re.findall(r"[A-Za-z]{3,}",text))
@@ -97,6 +100,15 @@ def inspect_pdf(owner,meta,raw,hold,td):
                              "passes_existing_contract":code==0 and 400<=bytes_out<=180000
                                  and ascii_words>=20,
                              "looks_usable":code==0 and len(text)>80 and good>40})
+        chosen=numeric.get((220,11),set())
+        references=[numeric.get((dpi,psm),set())
+                    for dpi,psm in [(150,3),(150,6),(150,11),(220,3),(220,6)]]
+        unsupported={num for num in chosen if not any(num in refs for refs in references)}
+        result["four_digit_consensus"]={
+            "chosen_count":len(chosen),"supported_count":len(chosen)-len(unsupported),
+            "unsupported_count":len(unsupported),
+            "all_chosen_numbers_reproduced":not unsupported,
+        }
         result["ocr_alternative_metrics"]=opts
     return result
 
