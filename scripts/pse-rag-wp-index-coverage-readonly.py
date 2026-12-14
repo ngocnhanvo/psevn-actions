@@ -184,4 +184,54 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
         "index_documents":dict(indexed_docs),
         "skipped_reason_from_ready_is_historical":True,
     },sort_keys=True))
+    # Source-linked public files must be classified by CURRENT authoritative
+    # language; invalid-locale references are not eligible indexed omissions.
+    from_lang=collections.Counter()
+    from_docs=collections.Counter()
+    unexpected_urls=[]
+    for kind in ("post","page","product"):
+        for owner_id in ids[kind]:
+            meta=data["details"][kind][str(owner_id)]
+            langs=source[owner_id]["lang"]
+            for url in meta.get("linked_document_urls",[]):
+                assert url.startswith("/wp-content/uploads/"),"Private or external source link was captured"
+                from_lang[langs]+=1
+                if url not in indexed_document_urls:
+                    from_docs[langs]+=1
+                    if langs in ("vi","en") and len(unexpected_urls)<12:
+                        unexpected_urls.append(owner_id)
+    print("RG2_PUBLISHED_LINK_COUNTS_BY_AUTHORITATIVE_LANGUAGE="+json.dumps(dict(from_lang),sort_keys=True))
+    print("RG2_UNINDEXED_DOCUMENT_LINK_COUNTS_BY_LANGUAGE="+json.dumps(dict(from_docs),sort_keys=True))
+    print("RG2_VALID_LANG_NO_DOCUMENT_CHUNK_OWNER_SAMPLE="+json.dumps(unexpected_urls))
+    # Bounded readback of exactly those published owners whose latest status
+    # is partial/failure. Read metadata ONLY, never transcripts or document bytes.
+    affected=[row for row in authoritative if str(row.get("state","")).endswith("_partial")
+              or row.get("state") in ("document_limit_exceeded","extraction_failed","ocr_pending",
+                  "invalid_permalink","no_usable_document","document_byte_budget_exceeded")]
+    assert len(affected)<=200,"Do not perform unbounded private source status scan"
+    classes=collections.Counter()
+    failing_ids=[]
+    for row in affected:
+        owner=int(row["id"])
+        if owner not in owner_ids: continue
+        record=json.loads(get("source-status/"+str(owner)+".json",80000))
+        assert int(record.get("post_id",0))==owner,"Wrong source status document"
+        assert record.get("state")==row.get("state"),"WordPress metadata changed during audit"
+        state=str(record.get("state",""))
+        classes["state:"+state]+=1
+        for issue in record.get("failed_documents",[])[:32]:
+            reason=str(issue.get("reason",""))
+            if re.fullmatch(r"[a-z_]{1,50}",reason):
+                classes["document:"+reason]+=1
+        if int(record.get("ocr_pending") or 0)>0:
+            classes["owner:ocr_pending"]+=1
+            classes["ocr_jobs"]+=int(record.get("ocr_pending") or 0)
+        if record.get("table_truncated"):classes["owner:table_truncated"]+=1
+        if state in ("document_limit_exceeded","document_byte_budget_exceeded",
+                     "invalid_permalink","empty_body") and len(failing_ids)<12:
+            failing_ids.append(owner)
+    print("RG2_SOURCE_PARTIAL_FAILURE_CLASSES="+json.dumps(dict(classes),sort_keys=True))
+    print("RG2_PARTIAL_SOURCE_OWNERS="+str(len(affected)))
+    print("RG2_PARTIAL_STATUS_SAMPLE="+json.dumps(failing_ids))
+    print("RG2_SOURCE_SKIP_CLASS_DIAGNOSTIC=PASS no_public_private_data=1 FTPS_WRITES=0")
     print("RG2_WP_INDEX_INVENTORY=OBSERVED READ_ONLY=PASS full_document_link_parity=NOT_YET_VERIFIED")
