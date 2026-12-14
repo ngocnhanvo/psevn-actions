@@ -7,7 +7,7 @@ on:
       - scripts/pse-rag-v2-ocr-queue.py
   workflow_dispatch:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/5 * * * *"
 permissions:
   contents: read
 concurrency:
