@@ -102,6 +102,18 @@ try:
     user_turns=[row.get("message") for row in records if isinstance(row,dict) and row.get("sender")=="user"]
     bot_turns=[row.get("message") for row in records if isinstance(row,dict) and row.get("sender")=="bot"]
     if user_turns!=list(questions) or len(bot_turns)!=len(questions):
+        # Strictly synthetic-only metadata: never print prompts, replies,
+        # session tokens or full server records. Diagnose once before cleanup.
+        print("PSE_AGENT_HISTORY_SHAPE="+json.dumps({
+            "rows":len(records),
+            "user_rows":len(user_turns),
+            "bot_rows":len(bot_turns),
+            "expected_user_rows":len(questions),
+            "user_prompt_order_match":user_turns==list(questions),
+            "sender_order":[str(row.get("sender","unknown"))[:12] for row in records
+                            if isinstance(row,dict)][:12],
+            "bot_lengths":[len(str(s)) for s in bot_turns][:6],
+        },sort_keys=True))
         error("cross_topic_session_history_mismatch")
     print("PSE_AGENT_CROSS_TOPIC_HISTORY=PASS turns="+str(len(user_turns))+" persisted=PASS")
     
