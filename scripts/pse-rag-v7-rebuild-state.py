@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
-assert sys.argv[1:] in (["preflight"], ["readback"])
+assert sys.argv[1:] in (["preflight"], ["readback"], ["verify-current"])
 mode = sys.argv[1]
 env = {}
 for line in os.environ.get("ENV_FILE", "").splitlines():
@@ -61,7 +61,29 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=25) as session
     assert not ready.get("rollback_hold"), "Production rollback hold is active"
     build_bytes = read("build.json", 100000)
 
-    if mode == "preflight":
+    if mode == "verify-current":
+        assert build_bytes is None, "Rebuild still has a durable build cursor"
+        assert int(ready.get("eligible_source_posts", 0)) >= 750, (
+            "Active immutable generation is not yet refreshed for VI source migration"
+        )
+        generation = read("generations/" + gen + "/search-vi.json.gz", 25000000)
+        assert generation, "Active VI generation binary not readable"
+        index = json.loads(gzip.decompress(generation))
+        assert index.get("locale") == "vi" and isinstance(index.get("chunks"), dict)
+        chunks = index["chunks"]
+        assert len(chunks) >= 500, "New v7 generation lost prior corpus coverage"
+        original = "/wp-content/uploads/2026/10/pse-legacy-a76dc497f143887c.pdf"
+        num = sum(1 for row in chunks.values() if
+                  isinstance(row, dict) and row.get("type") == "document"
+                  and str(row.get("url", "")).split("?")[0] == original
+                  and str(row.get("text", "")).strip())
+        assert num >= 1, "Original 2025 financial PDF lost in rebuilt generation"
+        print("PSE_RAG_REBUILD_NEW_GENERATION=PASS eligible=" +
+              str(ready.get("eligible_source_posts")) +
+              " indexed_chunks=" + str(len(chunks)) +
+              " original_pdf_chunks=" + str(num) +
+              " cursor_absent=1 rollback_hold=0 FTPS_WRITES=0")
+    elif mode == "preflight":
         assert build_bytes is None, "A rebuild is already running: do not duplicate"
         published = read("generations/" + gen + "/search-vi.json.gz", 15000000)
         assert published, "Active Vietnamese index is missing"
