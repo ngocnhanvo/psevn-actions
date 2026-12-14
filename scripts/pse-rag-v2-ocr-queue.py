@@ -24,6 +24,15 @@ MAX_PDF = 16777216
 MAX_TEXT = 180000
 MAX_PAGES = 35
 LIMIT_PER_RUN = 8
+OCR_SHARD_COUNT = int(os.environ.get("OCR_SHARD_COUNT", "1"))
+OCR_SHARD_INDEX = int(os.environ.get("OCR_SHARD_INDEX", "0"))
+assert OCR_SHARD_COUNT in (1, 2, 4) and 0 <= OCR_SHARD_INDEX < OCR_SHARD_COUNT
+
+def shard_for_digest(digest, total):
+    # Every published owner of one SHA-bound binary maps to the same shard.
+    assert re.fullmatch(r"[a-f0-9]{64}", digest) and total in (1, 2, 4)
+    return int(digest[:8], 16) % total
+
 # Soft runner budget (not a hard cutoff for the current bounded PDF).
 # 35 pages x (35s rendering + 35s OCR) caps one PDF near 41 minutes.
 MAX_RUN_SECONDS = 40 * 60
@@ -31,7 +40,17 @@ MAX_RUN_SECONDS = 40 * 60
 # This only reorders already validated, SHA256-bound private queue entries.
 PRIORITY_POST_ID = 77294
 PRIORITY_PDF = "/wp-content/uploads/2026/10/pse-legacy-a76dc497f143887c.pdf"
-assert len(sys.argv) == 2 and sys.argv[1] in ("check", "publish")
+assert len(sys.argv) == 2 and sys.argv[1] in ("check", "publish", "selftest")
+if sys.argv[1] == "selftest":
+    for total in (1, 2, 4):
+        for i in range(8000):
+            digest = hashlib.sha256(str(i).encode("ascii")).hexdigest()
+            shard=shard_for_digest(digest,total)
+            assert 0 <= shard < total
+            assert sum(1 for index in range(total) if index==shard)==1
+            assert shard_for_digest(digest,total)==shard_for_digest(digest,total)
+    print("RG2_OCR_SHARD_SELFTEST=PASS partitions=1,2,4 digests_per_partition=8000")
+    raise SystemExit(0)
 env = {}
 for line in os.environ.get("ENV_FILE", "").splitlines():
     if "=" in line:
@@ -102,10 +121,14 @@ def queue_items(max_results=1):
         if str(exc).startswith("550"):
             return []
         raise
-    valid_names = sorted(name for name in names
-                         if re.fullmatch(r"[a-f0-9]{64}-[1-9][0-9]*\.json",
+    all_valid_names = sorted(name for name in names
+                         if re.fullmatch(r"[a-f0-9]{64}-[1-9][0-9]*\\.json",
                                          name.rsplit("/", 1)[-1]))
-    print("RG2_OCR_QUEUE_MANIFESTS=" + str(len(valid_names)))
+    valid_names = [name for name in all_valid_names
+                   if shard_for_digest(name.rsplit("/",1)[-1][:64], OCR_SHARD_COUNT)==OCR_SHARD_INDEX]
+    print("RG2_OCR_QUEUE_MANIFESTS=" + str(len(all_valid_names)))
+    print("RG2_OCR_QUEUE_SHARD="+str(OCR_SHARD_INDEX)+"/"+str(OCR_SHARD_COUNT)+
+          " manifests="+str(len(valid_names)))
 
     def candidate(name):
         metadata = json.loads(read(name, 2500))
