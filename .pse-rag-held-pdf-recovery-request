@@ -1,0 +1,12 @@
+{
+  "project": "pse.vn",
+  "scope": "two_sha_verified_held_public_pdf_sidecars_only",
+  "owner_ids": [
+    77825,
+    82508
+  ],
+  "forensic_success_run": 49346174524,
+  "no_wordpress_editorial_writes": true,
+  "no_public_upload_writes": true,
+  "no_astro_build": true
+}
