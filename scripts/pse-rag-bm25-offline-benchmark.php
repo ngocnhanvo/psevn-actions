@@ -2,12 +2,13 @@
 declare(strict_types=1);
 /** Offline mirror of production BM25 query only, no WordPress or external I/O. */
 if (($argc!==3 && $argc!==4) || !is_file($argv[1]) || !is_file($argv[2])
-    || ($argc===4 && $argv[3]!=='packed')) {
+    || ($argc===4 && !in_array($argv[3],['packed','pack-php'],true))) {
     fwrite(STDERR,"Invalid offline search benchmark inputs\n"); exit(2);
 }
 require_once $argv[2];
 use EscAgent\Core\RagIndex;
 $packed=$argc===4;
+$doPhpPack=$argc===4 && $argv[3]==='pack-php';
 $begin=hrtime(true);
 $compressed=file_get_contents($argv[1]);
 if (!is_string($compressed) || strlen($compressed)>15000000) { exit(3); }
@@ -20,6 +21,17 @@ if (!is_array($index) || ($index['locale']??'')!=='vi'
     || count($index['chunks'])<1000
     || !is_array($index['postings']??null)) { exit(5); }
 $decodeMs=(hrtime(true)-$begin)/1000000;
+$packMs=0.0;
+if ($doPhpPack) {
+    $startPack=hrtime(true);
+    foreach ($index['postings'] as &$freq) {
+        if (!is_array($freq)) { exit(9); }
+        $freq=json_encode($freq,JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    }
+    unset($freq);
+    $packMs=(hrtime(true)-$startPack)/1000000;
+}
+
 $search = static function (array &$index, string $question, bool $packed): array {
     if (!$packed) { return RagIndex::searchIndex($index,$question,'vi',4); }
     $saved=$index['postings'];
@@ -74,6 +86,8 @@ $percentile=static fn(float $q):float=>$durations[(int)ceil(($n-1)*$q)];
 $metrics=[
     'chunks'=>count($index['chunks']),
     'packed_prototype'=>$packed,
+    'packed_in_php'=>$doPhpPack,
+    'pack_ms'=>round($packMs,2),
     'answer_signature'=>hash('sha256',implode(':',$answerDigests)),
     'query_samples'=>$n,
     'positive_queries'=>$positive,
