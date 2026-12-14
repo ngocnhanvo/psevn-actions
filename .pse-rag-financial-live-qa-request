@@ -1,7 +1,8 @@
 project=pse.vn
-source_php=e66a30e3777891230c7ab800e6b1ecd149c4f760
-release_run=49132166992
-proof_rest_json_run=49132350661
+source_php=57d7dd417bc9006c61a4e101a9d66b18527040b8
+release_run=49194800432
+index_version=7
+proof_source_index=49198082813
 verify=live_json_and_real_stream_sse,both_correspond_to_corrected_Q3_2026_pdf
 required_9m=21.439.803.865
 cleanup_synthetic_sessions=true
