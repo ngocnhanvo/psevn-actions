@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "0250085dd1cbfe5b3b9b8bdff3fb32427d54fe23",
+  "php_sha": "6cf898d47eca0bc644403a6b181c50dcf9aa104f",
   "scope": "rag-only",
-  "objective": "Stop a stale delayed pse_rag_build_batch WP-Cron event from recreating build.json after a successful immutable v7 generation promotion; fail closed if the durable cursor is corrupt. Preserve the already-running explicitly requested rebuild and unchanged published index.",
-  "release_note": "Isolated PHP RAG regression + Astro locale SUCCESS #49217667479; FTPS read-only preflight SUCCESS #49217654570 reports one changed PHP file similarity 0.994399, 5 matched, no writes; security QA #49217654591. Use existing guarded six-file release pipeline, private rollback backup, exact checksum readback, authorized P0.3 source proof. No CMS writes or Astro build."
+  "objective": "Provide source-only verified first-party links during configured Planner quota outage without creating ungrounded numeric answers or cross-locale leakage; retain ordered model selection and exact financial typed evidence, plus verified immutable RAG rebuild safety.",
+  "release_note": "Owner requested complete RAG v7 production. Source regression #49221687915 SUCCESS for latest PHP source, security #49221663623 SUCCESS, read-only FTPS preflight #49221663612 SUCCESS. Existing scoped six-file WordPress release with P0.3 WordPress source gate, private rollback backup, post-deploy SHA readback and unauthorized history rejection. No WordPress editorial writes or Astro rebuild."
 }
