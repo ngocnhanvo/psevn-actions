@@ -388,7 +388,9 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
             raise
         if not isinstance(count,int):
             return "size_unknown"
-        return "file_present_nonempty" if count>0 else "file_present_empty"
+        if count == 0: return "file_present_empty"
+        if count > 16777216: return "file_present_exceeds_16mib"
+        return "file_present_within_16mib"
     gap_types=collections.Counter()
     gap_provenance=collections.Counter()
     unresolved_provenance=collections.Counter()
