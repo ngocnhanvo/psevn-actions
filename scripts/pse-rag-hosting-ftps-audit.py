@@ -159,6 +159,41 @@ try:
             print("PSE_HOST_FTPS_RAG_BUILD_INDEXED=" + str(state.get("indexed", 0)))
         except (ftplib.error_perm, ValueError, UnicodeDecodeError, OSError):
             print("PSE_HOST_FTPS_RAG_BUILD=NOT_ACTIVE")
+    # Read only compact, non-sensitive health metadata. A missing/latest
+    # success must not be confused with a specific rescan succeeding.
+    try:
+        health_raw = io.BytesIO()
+        def health_recv(part):
+            if health_raw.tell() + len(part) > 16000:
+                raise ValueError("Unexpected health manifest size")
+            health_raw.write(part)
+        ftp.retrbinary("RETR " + indexroot + "/health.json", health_recv, blocksize=4096)
+        health = json.loads(health_raw.getvalue())
+        allowed_op = {"sync", "publish", "build", "schedule", "build-item"}
+        if not isinstance(health, dict):
+            raise ValueError("Invalid health format")
+        for label, key in (("LATEST", "latest"), ("UNRESOLVED", "unresolved_error")):
+            e = health.get(key)
+            if not isinstance(e, dict):
+                print("PSE_RAG_HEALTH_" + label + "=NONE")
+                continue
+            op = e.get("operation")
+            pid = e.get("post_id", 0)
+            at = e.get("at", 0)
+            summary = {
+                "operation": op if op in allowed_op else "unknown",
+                "post_id": pid if type(pid) is int and 0 <= pid <= 999999 else 0,
+                "at_epoch": at if type(at) is int and 0 < at < 2147483647 else 0,
+            }
+            if label == "LATEST":
+                summary["ok"] = e.get("ok") is True
+            else:
+                name = str(e.get("error_class", ""))
+                summary["error_class"] = name if name in ("RuntimeException",
+                    "Error", "Exception", "TypeError", "ValueError") else "other"
+            print("PSE_RAG_HEALTH_" + label + "=" + json.dumps(summary, sort_keys=True))
+    except (ftplib.all_errors, ValueError, UnicodeDecodeError, OSError):
+        print("PSE_RAG_HEALTH_PRIVATE=UNAVAILABLE")
     # Confirm only the existence/count of immutable private OCR transcripts.
     # Never print private filenames or data. This is an FTPS read-only audit.
     try:
