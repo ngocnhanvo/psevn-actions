@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - .github/workflows/pse-rag-v7-real-browser-qa.yml
+      - scripts/pse-rag-v7-real-browser-qa.mjs
+      - scripts/pse-rag-v7-rebuild-state.py
   workflow_dispatch:
 permissions:
   contents: read
