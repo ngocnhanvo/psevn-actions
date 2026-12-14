@@ -1,0 +1,8 @@
+{
+  "project": "pse.vn",
+  "scope": "published-legacy-doc-private-sha-sidecars",
+  "php_source_sha": "962c7e009b40a141a8cc2df656849b89640c8897",
+  "expected_published_vi_links": 8,
+  "audit_success_run": 49300361481,
+  "cms_content_writes": false
+}
