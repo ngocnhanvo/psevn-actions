@@ -52,17 +52,35 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
     reviews=[r for r in facts.get("needs_review",[]) if isinstance(r,dict)]
     print("RG2_FINANCE_READY_VERSION="+str(ready.get("document_index_version")))
     print("RG2_FINANCE_PARSER_REVISION="+str(ready.get("financial_parser_revision","unset")))
-    assert int(ready.get("financial_parser_revision") or 0)>=3, "Bilingual finance parser rev3 has not yet published an active generation"
+    assert int(ready.get("financial_parser_revision") or 0)>=4, "Source-bound financial parser rev4 has not yet published an active generation"
     print("RG2_FINANCE_GENERATION_FACTS="+str(len(rows)))
     print("RG2_FINANCE_GENERATION_NEEDS_REVIEW="+str(len(reviews)))
     print("RG2_FINANCE_READY_FACTS_VI="+str(ready.get("financial_facts",{}).get("vi")))
     print("RG2_FINANCE_READY_REVIEW_VI="+str(ready.get("financial_needs_review",{}).get("vi")))
     years=collections.Counter(str(x.get("report_year","unknown")) for x in rows)
     print("RG2_FINANCE_FACTS_BY_YEAR="+json.dumps(dict(years),sort_keys=True))
+    # A missing currency unit may only be accepted when BOTH comparative
+    # columns in the corrected report agree and the explicit VND source from
+    # the immediately previous fiscal year independently corroborates them.
+    def proof(f):
+        if f.get("verification")=="cross_statement":
+            return f.get("raw_unit") in ("vnd","thousand_vnd","million_vnd")
+        if f.get("verification")!="cross_document_unit" or f.get("raw_unit")!="vnd":
+            return False
+        return any(p.get("verification")=="cross_statement" and p.get("raw_unit")=="vnd"
+                   and p.get("report_year")==f.get("report_year",0)-1
+                   and p.get("period_type")==f.get("period_type")
+                   and p.get("metric")==f.get("metric")
+                   and p.get("statement_scope")==f.get("statement_scope")
+                   and p.get("signed_decimal")==f.get("comparative_ytd_signed_decimal")
+                   and p.get("source_sha256")==f.get("unit_attestation_source_sha256")
+                   and p.get("citation_url")==f.get("unit_attestation_url")
+                   for p in rows)
+
     for year in (2025,2026):
         matching=[r for r in rows
                   if r.get("report_year")==year and r.get("period_type")=="YTD9"
-                  and r.get("metric")=="profit_before_tax" and r.get("verification")=="cross_statement"]
+                  and r.get("metric")=="profit_before_tax" and proof(r)]
         print("RG2_FINANCE_VERIFIED_YTD9_"+str(year)+"="+str(len(matching)))
         print("RG2_FINANCE_YTD9_"+str(year)+"_UNIQUE_VALUES="+str(len(set(
             str(r.get("signed_decimal","")) for r in matching))))
@@ -71,9 +89,14 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
         r.get("citation_url")==original and r.get("report_year")==2025
         and r.get("verification")=="cross_statement" for r in rows)).lower())
     corrected=[r for r in rows if r.get("report_year")==2026
-        and r.get("verification")=="cross_statement"
+        and proof(r)
         and "/2026/11/20261104-" in str(r.get("citation_url",""))]
     print("RG2_FINANCE_2026_CORRECTED_VERIFIED="+str(len(corrected)))
+    assert len(corrected)==1 and proof(corrected[0]), "Corrected 2026 primary PDF lacks verified VND unit chain"
+    assert len([v for v in rows if v.get("report_year")==2025
+                and v.get("metric")=="profit_before_tax"
+                and v.get("verification")=="cross_statement"
+                and v.get("raw_unit")=="vnd"])>=1, "2025 original primary PDF verification missing"
     chunks=search.get("chunks",{})
     for label,predicate in (
       ("2025_ORIGINAL",lambda u:u==original),
