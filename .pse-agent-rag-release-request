@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "0a0803ef1dcf57458c104e63ec189e74e3ce330e",
+  "php_sha": "601a513d9d78d996ff11ecb0b6c6835e106277f1",
   "scope": "rag-only",
-  "objective": "RG2-033: Source-bound fiscal follow-ups, explicit year correction and safe quarter-vs-YTD disambiguation based solely on prior user turns.",
-  "release_note": "Source regression #49205436816 PASS; FTPS read-only preflight #49205436780 PASS; security #49205436826 PASS. Six-file audited FTPS allowlist, 77294 provenance gate, private backups, no Astro build or CMS article edits. Live multi-turn JSON/SSE QA separate."
+  "objective": "RG2-001: preserve ordinary published HTML source when it contains over 256 non-document article/navigation links; still reject more than 256 supported PDF/Office sources without partial-index false positives.",
+  "release_note": "Source regression #49211062831 SUCCESS, FTPS read-only preflight #49211062407 SUCCESS (one document-ingestion file 0.985856 similarity), Agent security QA #49211062414 SUCCESS. Guarded six-file scope; release only changed RAG document importer, keep rollback, protect post 77294, no Astro build and no CMS body/ACF mutation."
 }
