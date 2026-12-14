@@ -90,11 +90,29 @@ for label,method,path,data in guarded:
     print("RG2_045_WORDPRESS_ANON_"+label.upper().replace("-","_")+"=PASS http=401 leaked=0")
 
 for label,origin in (("PUBLIC",PSE),("WORDPRESS",WP)):
-    status,typ,cache,body=probe(origin+"/.pse-rag-index/ready.json")
+    for artifact in ("ready.json","search-vi.json.gz"):
+        status,typ,cache,body=probe(origin+"/.pse-rag-index/"+artifact)
+        assert status in (401,403,404) or (
+            status==200 and "text/html" in typ.lower()
+            and '"document_index_version"' not in body and '"chunks"' not in body
+        ),"Private immutable RAG index must not be exposed by public origin"
+        print("RG2_045_PRIVATE_RAG_"+label+"_"+artifact.replace(".","_").replace("-","_")+
+              "=PASS not_exposed=1")
+
+# WordPress/PHP diagnostics must not be exposed to anonymous visitors.
+# This probes only the login/public view; never performs authenticated writes.
+status,typ,cache,body=probe(WP+"/wp-admin/tools.php?page=pse-rag")
+assert "<h1>PSE RAG" not in body and "PDF đang cần OCR" not in body, (
+    "Private RAG administrator diagnostics rendered to anonymous visitor")
+print("RG2_045_PRIVATE_WP_DIAGNOSTICS=PASS anonymous_read=0")
+for origin,label in ((WP,"WORDPRESS"),(PSE,"PUBLIC")):
+    status,typ,cache,body=probe(origin+"/wp-content/debug.log")
     assert status in (401,403,404) or (
-        status==200 and "text/html" in typ.lower() and '"document_index_version"' not in body
-    ),"Private immutable RAG ready.json must not be exposed by public origin"
-    print("RG2_045_PRIVATE_RAG_"+label+"=PASS not_exposed=1")
+        status==200 and "text/html" in typ.lower()
+        and "PHP Fatal error" not in body
+        and "PHP Warning" not in body
+    ),"Anonymous raw WordPress/PHP diagnostics log exposed"
+    print("RG2_045_PUBLIC_DEBUG_LOG_"+label+"=PASS raw_log=0")
 
 status,typ,cache,body=probe(PSE+"/api/agent/chat-stream","POST",
     MALFORMED.encode("utf-8"),{"Content-Type":"application/json"})
