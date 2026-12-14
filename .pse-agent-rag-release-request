@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "f5cd3c6815e7c7a945e4196eb304298ff86d576b",
+  "php_sha": "7448b63ef10ca5bbd3e76e09c4c4d6a8d1727d9e",
   "scope": "rag-only",
-  "objective": "Capture real production WordPress PHP incremental RAG publisher elapsed milliseconds and PHP request peak memory into private health telemetry only; preserve all existing RAG source, immutable index, and history security.",
-  "release_note": "Source-only regression PHP plus Astro locale #49332911204 both SUCCESS. Existing exact six-file guarded FTPS release must install only the modified pse-agent-rag.php, hash-verify, keep private rollback and history HTTP401; no Astro build or full 877-source rebuild. Follow up with read-only private health.json sampling after normal Cron publish."
+  "objective": "Release strictly PSE-only safe source availability classification to WordPress Agent. Preserve per-public-source locale privacy, existing model priority, financial exact facts, immutable RAG generation, and authorizable source boundaries.",
+  "release_note": "Isolated PHP+Astro source QA #49337499748 SUCCESS: RG2_037_SOURCE_CLASSIFICATIONS true_absence/not_indexed/extract_failed/retrieval_error/index_valid/draft_guard/locale_guard PASS. Guarded six-file PHP FTPS production release only; no Astro build, no WordPress editorial changes. After release, run bounded synthetic REST+SSE chat status QAs and cleanup all synthetic sessions."
 }
