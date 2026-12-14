@@ -11,6 +11,7 @@ import io
 import json
 import os
 import re
+import secrets
 import ssl
 import subprocess
 import sys
@@ -20,7 +21,8 @@ from urllib.parse import unquote, urlsplit
 
 MAX_DOC_BYTES=16*1024*1024
 MAX_DOC_LINKS=30
-assert len(sys.argv)==2 and sys.argv[1] in ("selftest","audit")
+assert len(sys.argv)==2 and sys.argv[1] in ("selftest","audit","publish")
+mode=sys.argv[1]
 def safe_path(path):
     if not isinstance(path,str) or not path.startswith("/wp-content/uploads/"):
         raise ValueError("Not a WordPress public upload link")
@@ -86,6 +88,7 @@ assert ft.path in ("","/") and not ft.username and not ft.password
 root="/domains/"+wp.hostname+"/public_html"
 classification=collections.Counter()
 unique={}
+prepared=[]
 with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
     ftp.connect(ft.hostname,ft.port or 21)
     ftp.auth()
@@ -144,12 +147,110 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
                 classification["antiword_text_unusable"]+=1
             else:
                 classification["offline_transcript_usable"]+=1
+                if mode=="publish":
+                    normalized=re.sub(r"[\x00-\x08\x0b\x0e-\x1f\x7f]"," ",decoded)
+                    payload=(normalized.replace("\r\n","\n").strip()+"\n").encode("utf-8")
+                    if not 400 <= len(payload) <= 180000:
+                        raise ValueError("DOC private transcript outside verified text limits")
+                    prepared.append((owner,path,digest,len(raw),payload))
+
+if mode=="publish":
+    # The precise eight original linked OLE DOCs were independently proven
+    # by 49299305421 / 49300361481. Fail closed on any changed source set.
+    if not (len(pairs)==8 and len(unique)==8 and len(prepared)==8 and
+            classification["offline_transcript_usable"]==8):
+        raise RuntimeError("Legacy DOC source drift: decline private publish")
+    private="/domains/"+wp.hostname+"/.pse-rag-index"
+    staged=[]
+    for owner,path,digest,size,body in prepared:
+        # Each source must still be backed by this owner's exact private
+        # extraction failure SHA, not merely a similarly named public URL.
+        with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as check:
+            check.connect(ft.hostname,ft.port or 21)
+            check.auth()
+            check.login(os.environ["FTP_USERNAME"],os.environ["FTP_PASSWORD"])
+            check.prot_p()
+            meta=io.BytesIO()
+            def receive_meta(chunk):
+                if meta.tell()+len(chunk)>80000:
+                    raise ValueError("Private owner audit exceeds metadata cap")
+                meta.write(chunk)
+            check.retrbinary("RETR "+private+"/source-status/"+str(owner)+".json",
+                             receive_meta,blocksize=8192)
+        state=json.loads(meta.getvalue())
+        if not isinstance(state,dict) or int(state.get("post_id",0))!=owner:
+            raise RuntimeError("DOC published owner source state mismatch")
+        if not any(isinstance(row,dict)
+                   and row.get("reason")=="extraction_failed"
+                   and row.get("source_sha256")==digest
+                   for row in state.get("failed_documents",[])):
+            raise RuntimeError("DOC original SHA not proven by owner failure record")
+        staged.append((owner,path,digest,size,body))
+    def ftp_existing(ftp,remote,cap):
+        out=io.BytesIO()
+        def recv(chunk):
+            if out.tell()+len(chunk)>cap: raise ValueError("Private DOC readback exceeds cap")
+            out.write(chunk)
+        try: ftp.retrbinary("RETR "+remote,recv,blocksize=8192)
+        except ftplib.error_perm as e:
+            if str(e).startswith("550"):return None
+            raise
+        return out.getvalue()
+    def immutable_publish(ftp,remote,payload,cap):
+        before=ftp_existing(ftp,remote,cap)
+        if before is not None:
+            if before != payload:
+                raise RuntimeError("Conflicting existing private DOC sidecar or receipt")
+            return False
+        temp=remote+".tmp-"+secrets.token_hex(8)
+        try:
+            ftp.storbinary("STOR "+temp,io.BytesIO(payload),blocksize=8192)
+            if ftp_existing(ftp,temp,cap)!=payload:
+                raise RuntimeError("Staged private DOC content readback mismatch")
+            if ftp_existing(ftp,remote,cap) is not None:
+                raise RuntimeError("Concurrent private DOC source mutation")
+            ftp.rename(temp,remote)
+        finally:
+            try: ftp.delete(temp)
+            except ftplib.all_errors:pass
+        if ftp_existing(ftp,remote,cap)!=payload:
+            raise RuntimeError("Published private DOC source readback mismatch")
+        return True
+    writes=0
+    receipts=0
+    with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as publish:
+        publish.connect(ft.hostname,ft.port or 21)
+        publish.auth()
+        publish.login(os.environ["FTP_USERNAME"],os.environ["FTP_PASSWORD"])
+        publish.prot_p()
+        for folder in (private+"/ocr",private+"/doc-ready"):
+            try: publish.mkd(folder)
+            except ftplib.error_perm as exc:
+                if not str(exc).startswith("550"):raise
+        for owner,path,digest,size,body in staged:
+            sidecar=private+"/ocr/"+digest+".txt"
+            if immutable_publish(publish,sidecar,body,180000):
+                writes+=1
+            receipt={
+                "version":1,"source_post_id":owner,"locale":"vi",
+                "public_url":path,"sha256":digest,"bytes":size,
+                "reason":"legacy_doc_transcript_ready",
+            }
+            data=json.dumps(receipt,sort_keys=True,separators=(",",":")).encode("utf-8")
+            dest=private+"/doc-ready/"+digest+"-"+str(owner)+".json"
+            if immutable_publish(publish,dest,data,2500):
+                receipts+=1
+    print("RG2_017_PRIVATE_DOC_SIDECARS=PASS owners=8 sha_bound=8 "+
+          "new_text_files="+str(writes)+" new_receipts="+str(receipts)+
+          " readback=1 public_upload_writes=0 cms_writes=0")
+
 print("RG2_017_LEGACY_DOC_READONLY_AUDIT="+json.dumps({
     "published_vi_owner_links":len(pairs),
     "distinct_public_binary_paths":len(unique),
     "classified":dict(sorted(classification.items())),
     "content_logged":False,
-    "ftps_writes":0,
+    "ftps_writes":0 if mode=="audit" else (writes+receipts),
     "cms_writes":0,
 },sort_keys=True))
-print("RG2_017_DOC_ORIGIN_SOURCE=AUTHENTICATED_PUBLISHED READ_ONLY=PASS")
+print("RG2_017_DOC_ORIGIN_SOURCE=AUTHENTICATED_PUBLISHED "+
+      ("READ_ONLY=PASS" if mode=="audit" else "PRIVATE_SHA_PUBLISH=PASS"))
