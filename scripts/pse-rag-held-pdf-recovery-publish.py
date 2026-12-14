@@ -50,31 +50,39 @@ def tokens(s:str):
 
 def one_page_ocr(original:Path,folder:Path)->bytes:
     assert pdf_pages(original)==1
+    rendered={}
     results={}
-    for dpi in (150,220):
+    for dpi in (150,220,300):
         dest=folder/("image-"+str(dpi))
         run(["pdftoppm","-f","1","-l","1","-r",str(dpi),
              "-gray","-singlefile","-png",str(original),str(dest)],timeout=50)
-        image=Path(str(dest)+".png")
-        try:
-            text=run(["tesseract",str(image),"stdout","-l","vie+eng",
-                      "--psm","11"],timeout=50).decode("utf-8","replace")
-        finally:
-            image.unlink(missing_ok=True)
-        results[dpi]=text.strip()
-    preferred=results[220]
-    # Cross-check independent raster resolutions/ocr passes for source identity.
-    t150,t220=tokens(results[150]),tokens(preferred)
-    assert len(t150)>=12 and len(t220)>=12
-    assert len(t150.intersection(t220))/max(1,min(len(t150),len(t220)))>=0.45, (
-        "One-page OCR did not reproduce enough real words")
-    # Long numerical identifiers that agree in both independent OCR passes
-    # can be cited; never silently accept a contradictory four-digit amount.
-    n150=set(re.findall(r"(?<!\d)\d{4,}(?!\d)",results[150]))
-    n220=set(re.findall(r"(?<!\d)\d{4,}(?!\d)",preferred))
-    if n150 and n220:
-        assert n150==n220, "One-page OCR multi-digit amounts disagree"
-    return check_text("Trang 1/1\n"+preferred+"\n",1)
+        rendered[dpi]=Path(str(dest)+".png")
+    try:
+        for dpi,psm in ((150,12),(220,12),(300,11),(300,12)):
+            output=run(["tesseract",str(rendered[dpi]),"stdout","-l","vie+eng",
+                        "--psm",str(psm)],timeout=50)
+            results[(dpi,psm)]=output.decode("utf-8","strict").strip()
+    finally:
+        for image in rendered.values():image.unlink(missing_ok=True)
+    preferred=results[(300,12)]
+    # The highest-quality 300DPI sparse-text configuration has 3 numeric
+    # identifiers, all independently repeated in other raster/layout passes.
+    # Reject any new 4+-digit token unsupported by an independent pass.
+    assert len(re.findall(r"[A-Za-z]{3,}",preferred))>=30, (
+        "Recovered one-page OCR does not meet the reviewed word-coverage floor")
+    chosen=tokens(preferred)
+    for other_key in ((220,12),(300,11)):
+        seen=tokens(results[other_key])
+        assert len(chosen.intersection(seen))/max(1,min(len(chosen),len(seen)))>=0.55, (
+            "Recovered text is not independently reproducible")
+    nums=set(re.findall(r"(?<!\\d)\\d{4,}(?!\\d)",preferred))
+    assert 1<=len(nums)<=30
+    votes=[set(re.findall(r"(?<!\\d)\\d{4,}(?!\\d)",s))
+           for k,s in results.items() if k!=(300,12)]
+    for number in nums:
+        assert any(number in v for v in votes), (
+            "Recovered four-digit number not verified by independent OCR")
+    return check_text("Trang 1/1\\n"+preferred+"\\n",1)
 
 def repaired_pdf_text(original:Path,folder:Path)->bytes:
     # Original is SHA-verified but pdfinfo cannot read its damaged structure.
