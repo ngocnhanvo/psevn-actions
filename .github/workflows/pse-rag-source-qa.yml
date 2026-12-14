@@ -88,7 +88,7 @@ jobs:
               if relative=='wp-content/mu-plugins/pse-agent-rag.php':
                   # Explicit one-shot reviewed PSE Planner source-only fallback candidate.
                   # Keep the audited pre-release legacy blob pin in the FTPS tool.
-                  reviewed='68b2d6f437b6350db56db5cdab3b296b5b35d460'
+                  reviewed='dd18c500066ea2e5fc931bbd63a11da16b00a24c'
                   assert digest==reviewed and expected_sha in script, relative
               elif relative=='wp-content/mu-plugins/pse-agent-rag-documents.php':
                   # Current reviewed source only extends bounded offline PDF
@@ -170,6 +170,8 @@ jobs:
           assert "'verified_published_source_status'," in agent
           fixture=(Path('php')/'wp-content/mu-plugins/esc-agent/tests/pse-rag-regression.php').read_text()
           assert "RG2_037_SOURCE_CLASSIFICATIONS=PASS" in fixture
+          assert "The reception LLM can be exhausted between two successive requests." in rag
+          assert "RG2_037_PLANNER_OUTAGE_FALLBACK=PASS" in fixture
           print('RG2_037_SOURCE_STATUS_CI_GUARD=PASS exact_public_id=1 source_locale=1 no_secret_logs=1')
 
           print('RG2_041_SOURCE_PROVENANCE_QA=PASS read_only=1 no_extra_llm=1')
