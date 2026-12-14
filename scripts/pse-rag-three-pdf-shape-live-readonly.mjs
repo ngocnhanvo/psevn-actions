@@ -87,12 +87,16 @@ try{
           quotedOrSeparated=/[\\&?=]/.test(around)?1:0;
         }
       }
+      const suffixCodepoints=[...new Set(tokens.filter(t=>t.includes(target)).map(t=>
+        [...t.slice(t.indexOf(target)+target.length, t.indexOf(target)+target.length+10)]
+        .map(c=>c.codePointAt(0)).join(",")).filter(Boolean))].slice(0,6);
       console.log("RG2_001_SMALL_PDF_LINK_SHAPE="+JSON.stringify({
         owner:id, expected_document_link:1,token_includes_path:rawToken,
         exact_parsed_path:exactPath,embedded_in_query:queryContains,
         embedded_in_fragment:fragmentContains,other_origin:parsedOtherOrigin,
         parse_error:parseFailed,encoded_path_token:encodedPath,
         has_quoted_or_query_prefix_hint:quotedOrSeparated,
+        pdf_token_trailing_char_codes:suffixCodepoints,
         raw_content_available:typeof c.raw==="string",
         read_only:true,no_source_url_or_body:true
       }));
