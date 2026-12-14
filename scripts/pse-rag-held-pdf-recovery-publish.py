@@ -114,15 +114,19 @@ if sys.argv[1]=="selftest":
     raise SystemExit(0)
 
 request=json.loads(Path(".pse-rag-held-pdf-recovery-request").read_text(encoding="utf-8"))
-assert request=={
-    "project":"pse.vn",
-    "scope":"two_sha_verified_held_public_pdf_sidecars_only",
-    "owner_ids":[77825,82508],
-    "forensic_success_run":49346174524,
-    "no_wordpress_editorial_writes":True,
-    "no_public_upload_writes":True,
-    "no_astro_build":True,
-},"Unauthorized or broadened recovery request"
+assert isinstance(request,dict) and set(request)=={
+    "project","scope","owner_ids","forensic_success_run",
+    "no_wordpress_editorial_writes","no_public_upload_writes","no_astro_build"
+},"Unexpected recovery request fields"
+assert request["project"]=="pse.vn"
+assert request["scope"]=="two_sha_verified_held_public_pdf_sidecars_only"
+assert request["forensic_success_run"]==49346174524
+assert all(request[k] is True for k in (
+    "no_wordpress_editorial_writes","no_public_upload_writes","no_astro_build"))
+selected=request["owner_ids"]
+assert isinstance(selected,list) and selected and len(selected)<=2
+assert all(type(x) is int for x in selected) and len(set(selected))==len(selected)
+assert set(selected).issubset(OWNERS), "Unapproved public PDF recovery owner"
 conf={}
 for line in os.environ.get("ENV_FILE","").splitlines():
     s=line.strip().removeprefix("export ").strip()
@@ -172,7 +176,7 @@ try:
     for name in names:
         base=name.rsplit("/",1)[-1]
         m=re.fullmatch(r"([a-f0-9]{64})-([1-9][0-9]*)\.json",base)
-        if not m or int(m.group(2)) not in OWNERS:continue
+        if not m or int(m.group(2)) not in selected:continue
         owner=int(m.group(2))
         assert owner not in metas
         meta=json.loads(read(ftp,name,3500))
@@ -192,9 +196,9 @@ try:
         assert len(raw)==size and hashlib.sha256(raw).hexdigest()==sha
         assert raw.startswith(b"%PDF-")
         metas[owner]=(meta,raw)
-    assert set(metas)==set(OWNERS), "Exact reviewed original public sources changed"
+    assert set(metas)==set(selected), "Exact reviewed original public sources changed"
     prepared={}
-    for owner in sorted(OWNERS):
+    for owner in sorted(selected):
         meta,raw=metas[owner]
         with tempfile.TemporaryDirectory(prefix="pse-original-sha-recovery-") as td:
             original=Path(td)/"input.pdf"
@@ -213,7 +217,7 @@ finally:
 # Open a NEW authenticated FTPS session after CPU-intensive OCR/repair.
 ftp=ftp_login()
 try:
-    for owner in sorted(OWNERS):
+    for owner in sorted(selected):
         meta,_=metas[owner]
         sha=meta["sha256"]
         # Re-read the immutable queue before upload to avoid stale public link.
@@ -241,5 +245,6 @@ try:
 finally:
     try:ftp.quit()
     except ftplib.all_errors:ftp.close()
-print("RG2_001_RECOVERY_COMPLETE=PASS owners=2 private_original_sha=2 "
+print("RG2_001_RECOVERY_COMPLETE=PASS owners="+str(len(selected))+
+      " private_original_sha="+str(len(selected))+" "
       "CMS_WRITES=0 PUBLIC_UPLOAD_WRITES=0 NO_ASTRO_BUILD=1")
