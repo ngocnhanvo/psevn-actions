@@ -90,7 +90,7 @@ def inspect_pdf(owner,meta,raw,hold,td):
                 code,text=command(["tesseract",str(image),"stdout","-l","vie+eng",
                                    "--psm",str(psm)],sec=45)
                 numeric[(dpi,psm)]=set(re.findall(
-                    r"(?<!\\d)\\d{4,}(?!\\d)",text)) if code==0 else set()
+                    r"(?<!\d)\d{4,}(?!\d)",text)) if code==0 else set()
                 good=sum(c.isalpha() for c in text)
                 bytes_out=len(("Trang 1/1\n"+text.strip()+"\n").encode("utf-8"))
                 ascii_words=len(re.findall(r"[A-Za-z]{3,}",text))
