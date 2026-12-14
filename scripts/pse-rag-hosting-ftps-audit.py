@@ -247,12 +247,12 @@ try:
     try:
         queue_names=ftp.nlst(indexroot+"/ocr-queue")
         queue_names=[v for v in queue_names if re.fullmatch(
-            r"[a-f0-9]{64}-[1-9][0-9]*\\.json",v.rsplit("/",1)[-1])]
+            r"[a-f0-9]{64}-[1-9][0-9]*\.json",v.rsplit("/",1)[-1])]
         assert len(queue_names)<=25, "Unexpectedly broad OCR queue"
         held={}
         for name in ftp.nlst(indexroot+"/ocr-held"):
             filename=name.rsplit("/",1)[-1]
-            if not re.fullmatch(r"[a-f0-9]{64}\\.json",filename):
+            if not re.fullmatch(r"[a-f0-9]{64}\.json",filename):
                 continue
             if len(held)>=25: raise ValueError("Too many held PDF records")
             packet=io.BytesIO()
@@ -268,7 +268,7 @@ try:
         owners=[]
         for name in queue_names:
             filename=name.rsplit("/",1)[-1]
-            m=re.fullmatch(r"([a-f0-9]{64})-([1-9][0-9]*)\\.json",filename)
+            m=re.fullmatch(r"([a-f0-9]{64})-([1-9][0-9]*)\.json",filename)
             if not m:continue
             packet=io.BytesIO()
             def take_queue(chunk):
