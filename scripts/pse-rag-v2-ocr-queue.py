@@ -15,6 +15,7 @@ import re
 import ssl
 import subprocess
 import sys
+import time
 import tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -22,7 +23,10 @@ from urllib.parse import urlsplit
 MAX_PDF = 16777216
 MAX_TEXT = 180000
 MAX_PAGES = 35
-LIMIT_PER_RUN = 1
+LIMIT_PER_RUN = 8
+# Soft runner budget (not a hard cutoff for the current bounded PDF).
+# 35 pages x (35s rendering + 35s OCR) caps one PDF near 41 minutes.
+MAX_RUN_SECONDS = 40 * 60
 # Recover the independently verified published Q3/2025 original first.
 # This only reorders already validated, SHA256-bound private queue entries.
 PRIORITY_POST_ID = 77294
@@ -67,10 +71,10 @@ def existing(path):
             return None
         raise
 
-def queue_items():
-    # LIMIT_PER_RUN is one. Never read/STAT every one of ~100 private
-    # manifests just to schedule one OCR. Verify each candidate fully,
-    # then return the first eligible SHA-bound job.
+def queue_items(max_results=1):
+    # Bounded inspection: stop after the first max_results fully validated
+    # SHA-bound jobs. Avoid fetching all queue manifests on large archives.
+    assert 1 <= max_results <= LIMIT_PER_RUN
     try:
         names = ftp.nlst(queue)
     except ftplib.error_perm as exc:
@@ -106,25 +110,28 @@ def queue_items():
         return metadata
 
     priority_names = [name for name in valid_names if name.endswith("-" + str(PRIORITY_POST_ID) + ".json")]
-    fallback = None
+    chosen = []
+    # Retain original financial PDF priority, but never starve other owners
+    # once the protected source's private OCR sidecar already exists.
     for name in priority_names:
         item = candidate(name)
-        if item is None:
-            continue
-        if (item["source_post_id"] == PRIORITY_POST_ID and item["locale"] == "vi"
-                and item["public_url"] == PRIORITY_PDF):
-            return [item]
-        if fallback is None:
-            fallback = item
-    if fallback is not None:
-        return [fallback]
+        if item is not None and item["source_post_id"] == PRIORITY_POST_ID and (
+                item["public_url"] == PRIORITY_PDF or not chosen):
+            if item["public_url"] == PRIORITY_PDF:
+                chosen.insert(0, item)
+            else:
+                chosen.append(item)
+            if len(chosen) >= max_results:
+                return chosen[:max_results]
     for name in valid_names:
         if name in priority_names:
             continue
         item = candidate(name)
         if item is not None:
-            return [item]
-    return []
+            chosen.append(item)
+            if len(chosen) >= max_results:
+                break
+    return chosen[:max_results]
 
 def do_ocr(meta):
     digest = meta["sha256"]
@@ -188,19 +195,29 @@ def do_ocr(meta):
         return pages,len(content),True
 
 try:
-    tasks=queue_items()
+    mode=sys.argv[1]
+    tasks=queue_items(1 if mode=="check" else LIMIT_PER_RUN)
     print("RG2_OCR_ELIGIBLE_THIS_RUN="+str(len(tasks)))
     print("RG2_OCR_PRIORITY_ORIGINAL_2025="+str(any(
         item["source_post_id"] == PRIORITY_POST_ID and item["locale"] == "vi"
         and item["public_url"] == PRIORITY_PDF for item in tasks)).lower())
-    if sys.argv[1]=="check":
+    if mode=="check":
         with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as f:
             f.write("pending="+("true" if tasks else "false")+"\n")
     else:
-        for metadata in tasks[:LIMIT_PER_RUN]:
+        began=time.monotonic()
+        processed=0
+        for metadata in tasks:
+            # Never start another expensive document after the soft budget.
+            # Always let the current SHA-bound PDF finish and verify atomically.
+            if processed and time.monotonic()-began >= MAX_RUN_SECONDS:
+                break
             pages,size,created=do_ocr(metadata)
+            processed+=1
             print("RG2_OCR_PUBLISH=PASS pages="+str(pages)+" private_bytes="+str(size)+
                   " created="+str(created).lower()+" digest_prefix="+metadata["sha256"][:12])
-        print("RG2_OCR_PUBLISHED_COUNT="+str(min(LIMIT_PER_RUN,len(tasks))))
+        print("RG2_OCR_PUBLISHED_COUNT="+str(processed))
+        print("RG2_OCR_RUN_BOUNDED=PASS candidates="+str(len(tasks))+
+              " max_documents="+str(LIMIT_PER_RUN)+" soft_budget_seconds="+str(MAX_RUN_SECONDS))
 finally:
     ftp.quit()
