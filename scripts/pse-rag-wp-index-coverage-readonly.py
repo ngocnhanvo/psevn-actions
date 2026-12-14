@@ -73,6 +73,24 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
             elif kind=="document":
                 indexed_docs[locale]+=1
         print("RG2_INDEX_CHUNKS_"+locale+"="+str(len(chunks)))
+    authoritative=data.get("authoritative_db") or []
+    assert len(authoritative)==sum(map(len,ids.values())),"Private WordPress source inventory absent"
+    source={int(r["id"]):r for r in authoritative}
+    assert len(source)==len(authoritative),"Duplicated database source ID"
+    assert set(source)==set().union(*ids.values()),"Database identities differ from REST"
+    status_counts=collections.Counter()
+    for kind in ("post","page","product"):
+        language=collections.Counter(source[id]["lang"] for id in ids[kind])
+        for id in ids[kind]:
+            st=source[id].get("state") or "no_status_manifest"
+            status_counts[(kind,st)]+=1
+        print("RG2_DB_VERIFIED_LANG_"+kind+"="+json.dumps(dict(language),sort_keys=True))
+    print("RG2_DB_SOURCE_STATUS_STATES="+json.dumps({
+        kind:dict(collections.Counter(st for (type,st),n in status_counts.items()
+             for _ in range(n) if type==kind))
+        for kind in ids},sort_keys=True))
+    print("RG2_DB_AUTHORITATIVE_SOURCE_IDS=PASS count="+str(len(source))+
+          " source=WP_posts+latest_product_lang_meta+private_source_manifest")
     # A source with only PDF/TablePress chunks must be distinguished from
     # a missing source. Index 'document' record IDs encode their public owner.
     document_owners=set()
@@ -135,6 +153,28 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
         # Source IDs are public editor IDs, but avoid disclosing every CMS ID in CI logs.
         print("RG2_WP_MISSING_SAMPLE_"+kind+"="+json.dumps(sorted(missing[kind])[:15]))
         print("RG2_WP_STALE_SAMPLE_"+kind+"="+json.dumps(sorted(stale[kind])[:15]))
+    # Distinguish missing language, usable content, document-only candidates
+    # and unsynced source manifests instead of counting every 754 as "lost".
+    for kind in ("post","page","product"):
+        missing_ids=ids[kind]-covered[kind]
+        lang_missing={i for i in missing_ids if source[i]["lang"]=="missing"}
+        lang_invalid={i for i in missing_ids if source[i]["lang"]=="invalid"}
+        with_valid_lang=missing_ids-lang_missing-lang_invalid
+        unattempted={i for i in with_valid_lang if not source[i].get("state")}
+        with_doc_link={i for i in with_valid_lang if int(source[i].get("document_links") or 0)>0}
+        with_table={i for i in with_valid_lang if source[i].get("has_table")}
+        with_text={i for i in with_valid_lang if source[i].get("has_body")}
+        print("RG2_VERIFIED_UNINDEXED_REASONS_"+kind+"="+json.dumps({
+            "total_no_parent_chunk":len(missing_ids),
+            "current_db_missing_language":len(lang_missing),
+            "current_db_invalid_language":len(lang_invalid),
+            "valid_lang_no_parent_chunk":len(with_valid_lang),
+            "valid_lang_without_last_attempt":len(unattempted),
+            "valid_lang_with_visible_body":len(with_text),
+            "valid_lang_with_document_link":len(with_doc_link),
+            "valid_lang_with_table_shortcode":len(with_table)
+        },sort_keys=True))
+        print("RG2_VALID_LANG_ABSENT_SAMPLE_"+kind+"="+json.dumps(sorted(with_valid_lang)[:12]))
     total=sum(len(x) for x in ids.values())
     print("RG2_WP_INDEX_TOTAL "+json.dumps({
         "published":total,

@@ -219,8 +219,57 @@ try{
     console.log("RG2_WP_CONTENT_AUDIT "+type+" "+JSON.stringify(coverage[type]));
   }
   console.log("RG2_WP_CONTENT_DETAIL_COMPLETE=PASS ids="+total+" CMS_WRITES=0");
+  // The regular REST ACF field is not the authoritative product_lang.
+  // Read exact SQL-derived metadata only from the authenticated private
+  // WordPress admin screen. This page does not mutate CMS or index state.
+  const dbRows=[];
+  let dbTotal=null,expectedPages=null;
+  for(let n=1;n<=200;n++){
+    assert(Date.now()<deadline,"Private source pagination exceeded read budget");
+    const url=origin.origin+
+      "/wp-admin/admin.php?page=pse-agent-knowledge-audit&rag_source_page="+n;
+    const res=await page.goto(url,{waitUntil:"domcontentloaded",timeout:65000});
+    assert(res?.status()===200 && !page.url().includes("wp-login.php"),
+      "Private WordPress source audit not accessible");
+    const dataText=await page.locator("#pse-rag-source-coverage-json").textContent({timeout:25000});
+    const data=JSON.parse(dataText||"{}");
+    assert(data.version===1 && data.page===n && Array.isArray(data.items),
+      "Private source metadata schema mismatch");
+    assert(Number.isInteger(data.total) && data.total===total,
+      "Authoritative WordPress source totals changed during inventory");
+    assert(Number.isInteger(data.pages)&&data.pages>0&&data.pages<=200,
+      "Unbounded admin source pagination");
+    if(dbTotal===null){dbTotal=data.total;expectedPages=data.pages;}
+    else assert(dbTotal===data.total&&expectedPages===data.pages,"WordPress source inventory drift");
+    assert(data.items.length<=100 && data.items.length>0,"Missing private source page data");
+    for(const row of data.items){
+      assert(Number.isSafeInteger(row.id)&&["post","page","product"].includes(row.type)
+        &&["vi","en","missing","invalid"].includes(row.lang),
+        "Unexpected private source record");
+      dbRows.push(row);
+    }
+    if(n>=expectedPages)break;
+  }
+  assert(dbRows.length===total && new Set(dbRows.map(r=>r.id)).size===total,
+    "Incomplete authenticated DB source snapshot");
+  for(const kind of ["post","page","product"]){
+    const fromDB=dbRows.filter(r=>r.type===kind).map(r=>r.id).sort((a,b)=>a-b);
+    assert(JSON.stringify(fromDB)===JSON.stringify(records[kind]),
+      "WordPress REST and authoritative DB identities differ: "+kind);
+    const languages={};
+    const statuses={};
+    for(const row of dbRows.filter(r=>r.type===kind)){
+      languages[row.lang]=(languages[row.lang]||0)+1;
+      const state=row.state||"no_status_manifest";
+      statuses[state]=(statuses[state]||0)+1;
+    }
+    console.log("RG2_WP_DB_AUTHORITATIVE_LANGUAGE "+kind+" "+JSON.stringify(languages));
+    console.log("RG2_WP_DB_SOURCE_STATUS "+kind+" "+JSON.stringify(statuses));
+  }
+  console.log("RG2_WP_DB_SOURCE_READBACK=PASS published="+dbRows.length+
+    " pages="+expectedPages+" CMS_WRITES=0 DB_WRITES=0");
   writeFileSync("pse-rag-auth-source-inventory.json",JSON.stringify({
-    source:"wordpress-authenticated",complete:true,types:records,counts:expected,modes,details:detail,
+    source:"wordpress-authenticated",complete:true,types:records,counts:expected,modes,details:detail,authoritative_db:dbRows,
   }),{mode:0o600});
   console.log("RG2_WP_AUTH_PUBLISHED_TOTAL="+total);
   console.log("RG2_WP_AUTH_COMPLETE=PASS no_CMS_writes=1 no_LLM_calls=1 types=3");
