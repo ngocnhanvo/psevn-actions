@@ -1,90 +1,32 @@
-# CURRENT PSE RAG v2 production rollout — PARTIAL / P0 BLOCKED — 2026-12-13
+# PSE RAG v7 — canonical current response / resume anchor — 2026-12-14 22:00 Asia/Ho_Chi_Minh
 
-User **authorized production implementation** of the document-first, facts-structured RAG v2 solo harness (55 MUST tests). Do not claim deployed or finished. The existing PSE RAG v6 production stays unchanged.
+**PARTIAL — 49/55 MUST PASS, 6 TODO. NOT finished.** Use as resume data, NOT proof. Recheck GitHub HEAD/workflows and live production before execution. Existing hourly automation task `6b1edc69074481919d042de8d1dce509` handles continuation; do not duplicate.
 
-Canonical current state: https://github.com/ngocnhanvo/psevn-astro/blob/master/docs/pse-agent-harness/checkpoints/RAG_V2_CURRENT.md
-Canonical plan: https://github.com/ngocnhanvo/psevn-astro/blob/master/docs/pse-agent-harness/RAG_V2_SOLO_PLAN.md
-55 mandatory tests: https://github.com/ngocnhanvo/psevn-astro/blob/master/docs/pse-agent-harness/RAG_V2_TEST_MATRIX.md
+## Canonical references and project rules
 
-Actions read-only evidence:
-- [#49136425342](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49136425342) SUCCESS: private BM25 v6 index 140 document records, 500 Vietnamese chunks (233 doc, 221 post, 45 page, 1 product); zero indexed Q3 2025 records. It verifies current index manifest, not all public WP sources.
-- [#49136120151](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49136120151) SUCCESS: original official Q3 2025 source PDF physically exists under WordPress uploads at 14,111,445 bytes, yet **0 index chunks**.
-- [#49137070916](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49137070916) FAILED because PSE WP admin login route timeout 60s; no admin source provenance retrieved. Earlier general WP posts REST [#49135475243](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49135475243) also timed out after private index audit succeeded.
-- [#49137406021](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49137406021) diagnostic SUCCESS: admin.pse.vn and pse.vn HTTP probes from runner TIMEOUT at 9s; alternate admin-pse.webnvn.com/wp-login.php returned 404 (not a valid fallback WP login). This is **GitHub runner egress evidence only**; don't claim site is down to visitors. FTPS available. A planned additional PDF extraction script was blocked by tool safety and NOT committed.
-- Historic 2025 conversation [#49133056840](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49133056840) proved reception Planner succeeded, so that false negative was NOT caused by synthesis quota; 2026 verified answer still live at last independent QA [#49132495122](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49132495122).
+- Rules FIRST: `ngocnhanvo/knowledge@main/AGENTS.md`, linked `ngocnhanvo/llm-operating-rules@main`, and project policies in knowledge repo.
+- Astro production source: `ngocnhanvo/psevn-astro@master`, canonical live matrix `docs/pse-agent-harness/RAG_V2_TEST_MATRIX.md`; latest project checkpoint `docs/pse-agent-harness/checkpoints/RAG_V2_CURRENT.md`, Astro commit `321672b5b35184d4391b657c4e591b491f1e591d`.
+- WordPress PHP: `ngocnhanvo/psevn-php@master`. New **optional** compact BM25 postings plus regression are source-only at PHP master `8e0d2c83cce0915dd6a6a4fe0a0c64bb0eef55bd`; production NOT deployed with new format.
+- Workflow source: `ngocnhanvo/psevn-actions@main`. Production domains: https://pse.vn and https://admin.pse.vn. Never use Astro release for PHP-only change.
+- Matrix: 33 CI_PASS, 4 INDEX_PASS, 12 LIVE_PASS; 6 TODO **RG2-001, RG2-002, RG2-014, RG2-037, RG2-046, RG2-055**. No new PASS from this work session.
 
-**NEXT_TASK (WIP=1): P0.2/P0.3 find permitted read-only WordPress source metadata path or restore PSE origin HTTP connectivity, and trace the exact 2025 post `product_lang`/linked-PDF status/extractor; then source inventory reconciliation, P1–P7, GitHub CI, guarded FTP, live REST/SSE/Chrome. Do not deploy unverified PHP/Astro code while production HTTP QA unavailable.** All v2 test IDs still TODO; no app source changes or release.
+## Grounded new evidence from 14/12/2026
 
-Chế độ code: auto-build
-Cổng ghi source: bypass
-Trạng thái: PARTIAL — chưa hoàn tất
+1. Read-only authenticated source/index inventory [#49306627050 attempt 2](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49306627050), [#49313600272](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49313600272) both SUCCESS. Active v7 immutable Vietnamese index **10,549 chunks**. Published WordPress **877** (791 posts, 29 pages, 57 products); **858** indexed source parents, **19** no parent record (17 post+2 page mostly empty; 1 page body signal warrants review), **0 stale parent**. 411 first-party upload document owner+URL link pairs: 8 DOC **8/8 indexed**, 403 PDF **373/403 indexed**, **30 PDF missing** (previous 53; +23 PDF links indexed). 22/30 match SHA-bound private OCR queue manifest; **8 unqueued**. TablePress 7/7. Do NOT infer unindexed PDF file is absent; original FTPS files exist.
+2. Eight still unqueued owner IDs: three <=16MiB `82410,82548,82777` (last source-status `indexed_post`, source_complete=true, no per-document failure, BUT PDF not indexed) and five 16–32MiB `82428,82529,82560,82562,82564` (last source-status `indexed_post_partial`, numeric Media ID `linked_media_unavailable`). Read-only inventory commits `382c4af`, `a9e44d9`, `eb15c237`. **Critical:** private `source-status/*/checked_at` all still 05:19–08:11 UTC, BEFORE targeted requeue receipt [#49305413828](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49305413828); 0 queue in admin does NOT prove three target Cron syncs executed. URL normalized alias count 0. The current three-target QA script now validates ID-by-ID WP-Cron readback, but no triggered run/pass yet. Investigate native scheduled events and health.json before repeated rescan.
+3. RAG hosting resource preflight [#49313292429](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49313292429) **SUCCESS** after fixing four doubled JavaScript regex escapes at Actions `19cda427`: PHP 8.3.37 FPM; memory_limit=256M; max_execution_time=30 seconds; no cron disabled; 0 queued/overdue RAG tasks, most recent general RAG operation success 21:37:03 local; free disk and actual machine RAM NOT OBSERVABLE from Site Health/FTPS. One pending read-only hosting workflow [#49315325613](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49315325613) reads PRIVATE `.pse-rag-index/health.json` and logs only operation kind, post_id, timestamp and safe error class — check terminal status.
+4. PHP 256M index-copy benchmark [#49309210284 attempt 2](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49309210284): 10,549 chunks, peak real 234.6 MiB, load+search p95 368.374ms; older buffer-release optimization saved 0MiB on same corpus. NOT FPM or full publisher proof.
+5. Offline compact BM25 design [#49314393035](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49314393035) **SUCCESS**: same immutable index 10,549, 12/12 query ranked response signatures match; unpacked PHP search peak 193.60MiB -> compact 103.93MiB (saves 89.67MiB), p95 query 25.8->33.47ms; this is a **runner ONLY** copy, no production index rewrite. Native in-place PHP packing [#49315435994](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49315435994) SUCCESS: ~45.57ms transformation, remains 193.6MiB peak during conversion, results equal. **Opt-in** code at PHP `RagIndex::compile(...,true)` and backwards-compatible reader, invalid packed posting guard, fixture regression source PHP master `8e0d2c83`. Existing PHP+Astro source CI [#49315724662](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49315724662) both jobs **SUCCESS**, NO DEPLOY. Production publisher still calls legacy `RagIndex::compile(...)` default false; do not claim live RAM savings.
+6. Existing four-shard offline OCR [#49307179201](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49307179201) SUCCESS, +14 OCR text files, 48-page document completed. Remaining OCR progresses with existing capped scheduled jobs; do not run overlapping shards. 5 large unqueued URLs may be seeded only by existing exact-SHA original binary manifest workflow `pse-rag-oversized-pdf-seed.yml` (20 minute cadence, one original file/run), not by manually deleting/changing public PDFs.
 
----
+## NEXT_TASK WIP=1 (ONLY ONE EXECUTOR; preserve harness)
 
-# PSE RAG v2 SOLO harness — planning completed 2026-12-13; NOT IMPLEMENTED
-
-User asked to **plan** a generic, root-cause Document-first + Structured Facts + Evidence Verification upgrade, using a solo AI harness resistant to context compression. The official existing PSE Agent harness at `ngocnhanvo/psevn-astro@master/docs/pse-agent-harness/` was extended with:
-
-- [RAG_V2_SOLO_PLAN.md](https://github.com/ngocnhanvo/psevn-astro/blob/master/docs/pse-agent-harness/RAG_V2_SOLO_PLAN.md) — WIP=1, P0–P7 gates, no multi-agent structure, shared PHP/Actions, no added hosting services or embeddings.
-- [RAG_V2_TEST_MATRIX.md](https://github.com/ngocnhanvo/psevn-astro/blob/master/docs/pse-agent-harness/RAG_V2_TEST_MATRIX.md) — 55 unique ordered MUST IDs `RG2-001..055`, all TODO, cross-file readback checked.
-- [checkpoints/RAG_V2_CURRENT.md](https://github.com/ngocnhanvo/psevn-astro/blob/master/docs/pse-agent-harness/checkpoints/RAG_V2_CURRENT.md) — single `NEXT_TASK=P0.1`, phases NOT_STARTED, exact baseline source SHAs and evidence; restore next action here, do not rely on previous chat text.
-- The harness `README.md`, `FEATURE_MATRIX.md` and `checkpoints/CURRENT.md` now explicitly link the v2 plan and reserve `PUB-024` as TODO, without changing historical PUB statuses.
-
-**NO RAG v2 production code changes, no PHP deployment, no Astro build, no CMS document edits, no new OCR service.** Only plan/harness documents committed to Astro master. On later explicit execution instruction, first follow the canonical files and reconcile HEAD, then work sequentially beginning at **P0.1**, updating the test matrix/checkpoint at every verified phase. Earlier incident diagnosis below remains valid, but must not be mistaken for v2 acceptance.
+1. Check current HEAD and terminal state of [#49315325613](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49315325613) (private health; in progress/pending at last check) and any new source/index inventory. Diagnose whether targeted `pse_rag_sync_post` silently crashed, was never scheduled, or WordPress source body PDF capture differs from audit. Source-only `scripts/pse-rag-targeted-post-rescan-live.mjs` now includes Cron queue readback; DO NOT invoke another 3-owner rescan until health/error reviewed.
+2. Reconcile 8 owner/link pairs and pending 22 queued original-SHA OCR, including WP-Cron sidecar re-ingestion, without long PHP requests or full 877-source rebuild. Confirm actual indexed document URL pairs via independent inventory, not only queue success. Investigate 19 skipped parents and 1 nonempty Page.
+3. Validate source-safe handling of PDF numeric columns/correct page order (RG2-014), distinguish real absence vs NOT_INDEXED/EXTRACT_FAILED/RETRIEVAL_ERROR with CI+LIVE proof (RG2-037), source/exclusion parity (001/002), and **actual PHP-FPM + full publisher** memory/time (046), with rollback. Only enable/publish compact postings after production-safe writer/publisher evidence; optional code in master is NOT activated.
+4. Maintain six TODO until gate-by-gate proof and then final RG2-055 55/55 with current CI+INDEX+LIVE; NEVER mark complete just because workflow runs PASS.
+5. Keep this file and canonical Astro checkpoint current across chat changes. GitHub self-host/actions only for authorized workflow, no arbitrary prod writes, no lost checkpoint.
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
-Trạng thái: DONE — harness planning complete; RAG v2 implementation NOT_STARTED.
-
----
-
-# Update: 2025 Q3 pre-tax 9M question — diagnosed 2026-12-13 (23:15 ICT)
-
-User reported Agent answered 2026 accurately but for 2025 said "Dữ liệu website hiện tại chưa có thông tin xác thực để trả lời câu hỏi này." User asked whether quota was exhausted.
-
-## Verified diagnosis (read-only)
-- Production 2025 exact-question diagnostic run: https://github.com/ngocnhanvo/psevn-actions/actions/runs/49133056840 SUCCESS.
-- Agent returned HTTP 200, success, ~75-character "not verified" direct response.
-- Authenticated model telemetry: one reception candidate skipped due **cooldown**, next Planner LLM `llm_response result=success`, then `plan_validated`. **No synthesis attempt on this 2025 turn**, so **do not attribute this response to synthesis quota exhaustion**. Some model was in cooldown, but the question was processed by another reception model.
-- Private Vietnamese RAG index v6 contains **one relevant Q3 2025 post chunk, zero Q3 2025 PDF chunks**. Thus answer erroneously says no validated data even though primary source exists. No CMS changes were made; synthetic diagnostic session cleanup PASS.
-- **Official PSE original 2025 Q3 financial statement DOES contain the exact 9M before-tax profit**: **21.766.639.761 VND**. Official PDF: https://www.pse.vn/wp-content/uploads/2026/10/pse-legacy-a76dc497f143887c.pdf. Its income statement code 50 (cumulative current year) and cash-flow statement code 1 (01/01–30/09/2025) agree. Independently verified in PDF via web text extraction; OCR website screenshot tool returned inaccessible, but primary PDF text verified. Also appears as comparative prior-year 9M in corrected 2026 Q3 report.
-- Published official 2025 announcement https://www.pse.vn/20251016-cbtt-bao-cao-tai-chinh-quy-3-2025-va-giai-trinh-chenh-lech-lnst-so-voi-cung-ky.
-
-## Pending if user requests 2025/generalized fix
-1. Inspect why this exact public PDF (2026/10 legacy filename but 2025 report) has **zero indexed PDF chunks**: link/path extraction, WordPress article's links, PDF text layer, language/product_lang, and uploader/canonical host; verify before changing source. The index date/filename alone is not the reporting year.
-2. Generic proper-period evidence search for all years rather than special-cased 2026 OCR fallback. Direct-response Planner for financial fact should not assert "no verified data" when published financial source exists. Keep locale and source access rules.
-3. Fix source only if explicitly tasked, run PHP regression and source QA, guarded scoped FTPS deploy, then live 2025 REST/SSE exact-source citation QA and synthetic cleanup. Do not claim done until evidence passes.
-4. Do not reconfigure the user's three LLM priorities or call unauthorized model providers.
-
-**This turn: diagnosis complete, 2025 production code NOT modified.**
-
----
-
-# ChatGPT latest response — PSE Agent fiscal RAG fix DONE
-Date: 2026-12-13 (Asia/Ho_Chi_Minh)
-
-## Completed user incident
-User asked the PSE chatbox: "giúp tôi thông tin về Lợi nhuận trước thuế Lũy kế của 9 tháng đầu năm 2026". Original Agent incorrectly used an irrelevant 2011 conference article. This is now fixed and confirmed in production with both REST and streamed SSE responses.
-
-**Verified official answer**: lợi nhuận trước thuế **lũy kế 9 tháng năm 2026 = 21.439.803.865 đồng** (approximately 21.44 tỷ); riêng quý 3/2026 = 7.557.996.989 đồng. Obtained from corrected PSE financial statement Q3 2026 PDF (publication/correction dated 05/11/2026). Numeric values independently verified both in income statement and cash flow statement. A prior third-party rounded number of 21,439,803 thousand VND was not used as authoritative data.
-
-## Root causes and final fixes
-1. Historical 2011 material was ranked ahead of the requested fiscal year/quarter. RAG now enforces exact fiscal year and Q3/9M evidence gate.
-2. Public PDF attachments were not indexed because imported Media Library entries existed but had no `post_parent`. Indexed verified public local PDF links independently of attachment relationship, preventing duplicate sources and private-path reading. Index version **6** performs automatic backfill.
-3. Public Q3 report PDFs extract broken Vietnamese glyphs through `pdftotext`. A runner-only OCR of the original *corrected* PDF created an immutable SHA256-bound private text sidecar at `.pse-rag-index/ocr/` outside webroot. No OCR dependencies or services installed on WordPress hosting.
-4. Managed LLM reception Planner succeeded, but all configured synthesis LLMs were exhausted and emitted `synthesis_failed`. On that exact failure the Agent now returns a **narrow source-only fiscal answer** from corrected PDF when income-statement code-50 current 9M value and the cash-flow current 9M value agree. No unconfigured Gemini/Groq fallback; other questions still fail safely when data are not verified.
-5. OCR letter loss is tolerated in source validation by checking column structure and independent matching numbers, not requiring exact textual spelling. Wrong year/quarter, disagreeing figures, unpublished source, absent PDF and other data remain ineligible.
-
-## Repositories and evidence
-- PSE PHP master: `ngocnhanvo/psevn-php@e66a30e3777891230c7ab800e6b1ecd149c4f760`.
-- Verified OCR sidecar installed via GitHub Actions: [#49127954219](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49127954219) SUCCESS.
-- Private production BM25 index v6 with corrected 9M/Q3 figures: [#49129525167](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49129525167) SUCCESS.
-- Full PHP and Astro locale source QA, including broken-OCR/mismatch negative cases: [#49132097592](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49132097592) SUCCESS.
-- Latest four-file scoped PHP FTPS release (no Astro build): [#49132166992](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49132166992) SUCCESS, including protected history safety.
-- **Final live verification, JSON REST + chatbox SSE**: [#49132495122](https://github.com/ngocnhanvo/psevn-actions/actions/runs/49132495122) SUCCESS. REST exact amount and corrected PDF citation PASS; SSE HTTP 200, event done, exact amount and corrected citation PASS. Both report no 2011 reference and synthetic chat-history cleanup success.
-
-No WordPress posts were changed and no background/paid service was introduced. Client's 3-model configuration remains unchanged. The source-only answer is a carefully scoped fallback only when LLM synthesis is unavailable, not a general replacement for LLM.
-
-Chế độ code: auto-build
-Cổng ghi source: bypass
-Trạng thái: DONE — source CI, FTPS production release, real REST and real SSE verified.
+Trạng thái: PARTIAL — 49/55 MUST, 6 TODO
