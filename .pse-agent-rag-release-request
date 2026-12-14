@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "30fe43c6132de47374e0d8b3837a177e887990a3",
+  "php_sha": "3cff561e5286b8a17c6f7bd59d52f3f2bc68fbd4",
   "scope": "rag-only",
-  "objective": "Keep v7 and original OCR; reliably serve source-bound 2025 and corrected 2026 typed facts after reception Planner with independent prior-year VND unit attestation, no extra LLM synthesis",
-  "release_note": "RG2-038/039 PHP source regression + Astro locale #49202183162 SUCCESS; Agent security #49202177668 SUCCESS; guarded FTPS preflight #49202177702 SUCCESS three changed files 0.966874/0.992009/0.864952, P0.3 protected source post 77294 unchanged, rev4 auto-compile from already extracted documents, six-file FTPS snapshot & rollback, NO ASTRO BUILD."
+  "objective": "RG2-032: Compare Q3/2025 and corrected Q3/2026 cumulative nine-month profit using independently verified immutable primary PDF facts; fail closed on absent/ambiguous evidence, no extra LLM synthesis.",
+  "release_note": "Source PHP RAG CI #49204442526 success, FTP read-only preflight #49204442484 success, Agent security #49204442520 success. Six-file guarded FTP with private rollback and P0.3 WordPress source gate. No Astro build."
 }
