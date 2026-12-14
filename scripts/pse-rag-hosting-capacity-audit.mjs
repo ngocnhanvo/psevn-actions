@@ -88,7 +88,7 @@ try {
    const match=rows.find(x=>re.test(x.key));
    if(!match)continue;
    const v=match.value.trim();
-   if(v.length<=40&&/^[0-9][0-9., ]*\\s*(?:bytes?|[KMGT]i?B|[KMGT]B|B)$/i.test(v)){
+   if(v.length<=40&&/^[0-9][0-9., ]*\s*(?:bytes?|[KMGT]i?B|[KMGT]B|B)$/i.test(v)){
     diskValues[field]=v;
    }
   }
@@ -109,9 +109,9 @@ try {
   const text=document.querySelector(".wrap")?.innerText||"";
   const expected=text.includes("PSE RAG — Local Knowledge Search")
     && text.includes("Theo dõi đồng bộ tự động");
-  const m=text.match(/Tác vụ chờ:\\s*(\\d+)\\s*\\(bài viết\\s*(\\d+),\\s*biên dịch\\s*(\\d+),\\s*theo lô\\s*(\\d+)\\)/iu);
-  const overdue=text.match(/(\\d+)\\s+tác vụ đã quá hạn trên 5 phút/iu);
-  const last=text.match(/Lần xử lý gần nhất:\\s*[^\\n]*?—\\s*(Thành công|Thất bại)\\s*—\\s*(\\d{2}\\/\\d{2}\\/\\d{4}\\s+\\d{2}:\\d{2}:\\d{2})/iu);
+  const m=text.match(/Tác vụ chờ:\s*(\d+)\s*\(bài viết\s*(\d+),\s*biên dịch\s*(\d+),\s*theo lô\s*(\d+)\)/iu);
+  const overdue=text.match(/(\d+)\s+tác vụ đã quá hạn trên 5 phút/iu);
+  const last=text.match(/Lần xử lý gần nhất:\s*[^\n]*?—\s*(Thành công|Thất bại)\s*—\s*(\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2}:\d{2})/iu);
   const queue=m?[Number(m[1]),Number(m[2]),Number(m[3]),Number(m[4])]:null;
   return {
    adminDiagnosticsPresent:expected,
