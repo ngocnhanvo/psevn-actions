@@ -97,5 +97,38 @@ try {
     siteHealthUiPresent:!!document.querySelector(".health-check-accordion-trigger")};
  });
  console.log("PSE_HOST_SITE_HEALTH="+JSON.stringify(report));
+ // Read the existing capability-protected RAG diagnostics. Derive ONLY
+ // aggregate cron counts/health flags and never print the administrator HTML,
+ // post titles, source identities, model settings, or provider credentials.
+ const ragResponse=await page.goto(origin.origin+"/wp-admin/tools.php?page=pse-rag",{
+  waitUntil:"domcontentloaded",timeout:60000
+ });
+ assert(ragResponse?.status()===200,"Authenticated PSE RAG admin health not accessible");
+ assert(new URL(page.url()).origin===origin.origin);
+ const cron=await page.evaluate(()=>{
+  const text=document.querySelector(".wrap")?.innerText||"";
+  const expected=text.includes("PSE RAG — Local Knowledge Search")
+    && text.includes("Theo dõi đồng bộ tự động");
+  const m=text.match(/Tác vụ chờ:\\s*(\\d+)\\s*\\(bài viết\\s*(\\d+),\\s*biên dịch\\s*(\\d+),\\s*theo lô\\s*(\\d+)\\)/iu);
+  const overdue=text.match(/(\\d+)\\s+tác vụ đã quá hạn trên 5 phút/iu);
+  const last=text.match(/Lần xử lý gần nhất:\\s*[^\\n]*?—\\s*(Thành công|Thất bại)\\s*—\\s*(\\d{2}\\/\\d{2}\\/\\d{4}\\s+\\d{2}:\\d{2}:\\d{2})/iu);
+  const queue=m?[Number(m[1]),Number(m[2]),Number(m[3]),Number(m[4])]:null;
+  return {
+   adminDiagnosticsPresent:expected,
+   queueAvailable:!!queue,
+   queueTotal:queue?.[0]??null,
+   pendingSync:queue?.[1]??null,
+   pendingPublish:queue?.[2]??null,
+   pendingBuild:queue?.[3]??null,
+   consistentQueue:!!queue&&queue[0]===queue[1]+queue[2]+queue[3],
+   cronDisabled:text.includes("DISABLE_WP_CRON đang bật"),
+   overdueCount:overdue?Number(overdue[1]):0,
+   latestOperationOutcome:last?(last[1]==="Thành công"?"SUCCESS":"FAILURE"):"UNAVAILABLE",
+   latestOperationAt:last?last[2]:null,
+  };
+ });
+ assert(cron.adminDiagnosticsPresent&&cron.queueAvailable&&cron.consistentQueue,
+   "Private RAG cron diagnostic UI changed or returned inconsistent counts");
+ console.log("PSE_RAG_CRON_LIVE_READONLY="+JSON.stringify(cron));
  console.log("PSE_HOST_AUDIT_WP=PASS read_only=true no_record_write=true");
 } finally {await context.close();await browser.close();}
