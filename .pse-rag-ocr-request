@@ -1,0 +1,10 @@
+{
+  "project": "pse.vn",
+  "scope": "sha_verified_private_pdf_queue_only",
+  "shards": 4,
+  "max_normal_documents_per_shard": 8,
+  "max_long_new_parts_per_shard": 7,
+  "public_upload_writes": false,
+  "wordPress_editorial_writes": false,
+  "trigger_proof": "PSE RAG v7 atomic audit 49305773229 shows 45 queued PDF owner pairs and 53 missing documents"
+}
