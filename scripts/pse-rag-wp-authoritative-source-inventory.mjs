@@ -231,12 +231,17 @@ try{
             try{
               const target=new URL(candidate,origin.origin);
               const originalPath=decodeURIComponent(target.pathname);
-              if(!/\.pdf$/i.test(originalPath))continue;
-              allCandidatePaths.add(originalPath);
+              // Astro's same-origin /api/files proxy serves the very same
+              // WordPress upload, not a separate copy or foreign document.
+              // Mirror the exact reviewed PHP importer allowlist.
+              const canonicalPath=originalPath.startsWith("/api/files/wp-content/uploads/")
+                ?originalPath.slice("/api/files".length):originalPath;
+              if(!/\.pdf$/i.test(canonicalPath))continue;
+              allCandidatePaths.add(canonicalPath);
               if(["pse.vn","www.pse.vn","admin.pse.vn","admin-pse.webnvn.com"].includes(target.hostname)){
-                importerPaths.add(originalPath);
+                importerPaths.add(canonicalPath);
               }else{
-                rejectedHostPaths.add(originalPath);
+                rejectedHostPaths.add(canonicalPath);
               }
             }catch{}
           }
@@ -251,6 +256,13 @@ try{
               if(rejectedHostPaths.has(canonical))rejectedHost++;
               if(/%[0-9a-f]{2}/i.test(path))encoded++;
             }catch{}
+          }
+          if ([82410,82548,82777].includes(post.id)) {
+            assert(contentPdfPaths.length===1 && matching===1 &&
+              rejectedHost===0 && encoded===0,
+              "RG2-001 authoritative public file proxy must map to local PDF exactly once");
+            console.log("RG2_001_PUBLIC_PDF_PROXY_CANONICAL=PASS owner="+post.id+
+              " authorized_source=1 local_upload_identity=1");
           }
           console.log("RG2_001_EXACT_OWNER_PHP_LINK_SCANNER="+JSON.stringify({
             owner:post.id,content_pdf_links:contentPdfPaths.length,
