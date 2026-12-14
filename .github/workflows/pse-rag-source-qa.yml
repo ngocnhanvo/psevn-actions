@@ -79,13 +79,25 @@ jobs:
               if relative=='wp-content/mu-plugins/pse-agent-rag.php':
                   # Explicit one-shot reviewed PSE Planner source-only fallback candidate.
                   # Keep the audited pre-release legacy blob pin in the FTPS tool.
-                  reviewed='31339c7965e6c6cb91877339d46d8e7fcdbe5758'
+                  reviewed='48dd2bace133c62c5622c05349ecf3aa44605e0f'
                   assert digest==reviewed and expected_sha in script, relative
               else:
                   assert digest==expected_sha and expected_sha in script, relative
           assert '73af662ddcf19d05e4753d41d865630fc5bec518' in script
           assert 'c8a5df1da151127ea10fa29b1bcba6e7776d77ca' in script
           assert '5ec45eddbc4092fdc3e9ebf6de0b7bd334feed36' in script
+          # Exact reviewed source additions: fail closed if latest-published dates
+          # or Woo prices are ever synthesized rather than read from WP/Woo.
+          rag=(Path('php')/'wp-content/mu-plugins/pse-agent-rag.php').read_text()
+          for token in ('private static function verifiedLatestWordPressPosts(',
+                        'private static function verifiedWooProductPrice(',
+                        'private static function directPublishedSkillFallback(',
+                        "'post_status'=>'publish'", "'value'=>'vi'",
+                        'get_permalink($id)', 'get_posts($args)', 'new \\EscAgent\\Skills\\ProductSkill()',
+                        "count($rows)!==1", 'trim(RagIndex::normalize($actual))',
+                        'directPublishedSkillFallback($question, true)'):
+              assert token in rag, 'RG2-041 published-source fallback missing: '+token
+          print('RG2_041_SOURCE_PROVENANCE_QA=PASS read_only=1 no_extra_llm=1')
           assert 'if ratio < 0.85 and (args.deploy or args.rag_only):' in script
           assert 'PSE_RAG_PREFLIGHT_DRIFT_ALLOWED' in script
           assert 'needs: verify-p03' in release
