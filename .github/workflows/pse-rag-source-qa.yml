@@ -70,7 +70,7 @@ jobs:
           import hashlib
           for relative,expected_sha in [
               ('wp-content/mu-plugins/pse-agent-rag.php','5b99206b72ae0a491c44a29efee5657fb6e539c9'),
-              ('wp-content/mu-plugins/pse-agent-rag-documents.php','37e59a9444cf233347fddcd7205007d5eff6ec1b'),
+              ('wp-content/mu-plugins/pse-agent-rag-documents.php','6a07380b3d291f61c5f7a1eb6caf634d81609311'),
               ('wp-content/mu-plugins/esc-agent/src/Data/TablePressData.php','94c58b931be73018073d8fb4256726fa5bc6c2d0'),
           ]:
               blob=Path('php')/relative
@@ -95,6 +95,9 @@ jobs:
           assert "self::verifiedPdfTranscript($source['file'])" in documents
           assert "if ($ext === 'doc') {" in documents
           assert "$verified = self::verifiedPdfTranscript($path);" in documents
+          assert "glob($base . '/doc-ready/*.json')" in documents
+          assert "'legacy_doc_transcript_ready'" in documents
+          assert "'source_sha256'" in documents
           print('RG2_017_LEGACY_DOC_PRIVATE_SHA_SOURCE=PASS no_source_overwrite=1')
 
           assert "self::queueOcr($source['file'], $publicPath" in documents
