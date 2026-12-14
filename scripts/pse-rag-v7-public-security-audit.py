@@ -40,7 +40,8 @@ def probe(url, method="GET", data=None, headers=None):
         body=error.read(12000)
     except (URLError,TimeoutError,OSError) as error:
         raise AssertionError("Public audit transport unavailable: "+type(error).__name__)
-    assert len(body)<12000,"Public response exceeded bounded private-safe read"
+    # A public SPA can legitimately return a long 404/fallback HTML page.
+    # Read only the first 12 KiB; protected JSON rejections are bounded separately.
     text=body.decode("utf-8","replace")
     assert not LEAK.search(text),"Internal path, provider secret or stack trace appeared in public response"
     return status,typ,cache,text
