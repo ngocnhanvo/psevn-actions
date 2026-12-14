@@ -88,7 +88,7 @@ jobs:
               if relative=='wp-content/mu-plugins/pse-agent-rag.php':
                   # Explicit one-shot reviewed PSE Planner source-only fallback candidate.
                   # Keep the audited pre-release legacy blob pin in the FTPS tool.
-                  reviewed='dd18c500066ea2e5fc931bbd63a11da16b00a24c'
+                  reviewed='bada0c89ac8e1ad657332741067721e511d768ba'
                   assert digest==reviewed and expected_sha in script, relative
               elif relative=='wp-content/mu-plugins/pse-agent-rag-documents.php':
                   # Current reviewed source only extends bounded offline PDF
@@ -176,6 +176,10 @@ jobs:
           assert "RG2-014 PDF exceeds safe text budget: reject" in fixture
           assert "private static function clean(string $value, bool $allowTruncate = true)" in documents
           assert "self::clean($text !== '' ? $text : self::fallbackPdf($path), false)" in documents
+          assert "RagIndex::compile($documents, $locale, true)" in rag
+          assert "unset($index, $content, $facts, $factJson, $factCompressed, $compressed)" in rag
+          assert "RG2_046_COMPACT_LIVE_PUBLISH_FIXTURE=PASS" in fixture
+          print('RG2_046_COMPACT_PUBLISHER_CI_GUARD=PASS exact_publisher=1 immutable=1')
           print('RG2_014_PLAIN_PDF_SOURCE_QA=PASS real_three_pages=1 fail_closed_size=1')
           print('RG2_037_SOURCE_STATUS_CI_GUARD=PASS exact_public_id=1 source_locale=1 no_secret_logs=1')
 
