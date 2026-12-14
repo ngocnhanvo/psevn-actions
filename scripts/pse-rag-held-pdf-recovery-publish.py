@@ -75,14 +75,14 @@ def one_page_ocr(original:Path,folder:Path)->bytes:
         seen=tokens(results[other_key])
         assert len(chosen.intersection(seen))/max(1,min(len(chosen),len(seen)))>=0.55, (
             "Recovered text is not independently reproducible")
-    nums=set(re.findall(r"(?<!\\d)\\d{4,}(?!\\d)",preferred))
+    nums=set(re.findall(r"(?<!\d)\d{4,}(?!\d)",preferred))
     assert 1<=len(nums)<=30
-    votes=[set(re.findall(r"(?<!\\d)\\d{4,}(?!\\d)",s))
+    votes=[set(re.findall(r"(?<!\d)\d{4,}(?!\d)",s))
            for k,s in results.items() if k!=(300,12)]
     for number in nums:
         assert any(number in v for v in votes), (
             "Recovered four-digit number not verified by independent OCR")
-    return check_text("Trang 1/1\\n"+preferred+"\\n",1)
+    return check_text("Trang 1/1\n"+preferred+"\n",1)
 
 def repaired_pdf_text(original:Path,folder:Path)->bytes:
     # Original is SHA-verified but pdfinfo cannot read its damaged structure.
