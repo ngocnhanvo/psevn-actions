@@ -1,1 +1,1 @@
-PSE RAG v7: verify source-bound ContactSkill and company founding-date recovery when Planner exhausted; current PSE PHP master b167a9cb746e2da53d3362f897d396ecc4054f6b. Isolated source regression and Astro locale, no deploy.
+PSE RAG: rerun PHP source regression for correct fully-qualified Skill fallback classes, protected contact/founding source-only outage recovery. PHP master b05b4737b9b6605f05d3f0b40f30557087041457; no deploy.
