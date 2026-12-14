@@ -22,3 +22,8 @@ recompile_from_cached_documents_without_ocr=true
 post_bilingual_fiscal_release=49201283023
 required_financial_parser_revision=3
 verified_2025_original_bilingual=true
+
+financial_final_release=49202311019
+parser_revision=4
+required_evidence=2025_original_VND_and_2026_corrected_cross_document_unit
+require_immutable_generation_refresh=true
