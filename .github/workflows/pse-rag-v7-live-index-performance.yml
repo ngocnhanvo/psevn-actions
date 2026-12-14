@@ -33,6 +33,13 @@ jobs:
           path: source-php
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: 75cb4933939facd106c6eaab28c5ef6b39de710e
+          path: source-php-before
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
       - name: Source integrity and PHP/FTPS syntax (NO DEPLOY)
         shell: bash
         run: |
@@ -40,7 +47,14 @@ jobs:
           git -C source-php rev-parse HEAD
           php -v | head -1
           php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php
+          php -l source-php-before/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php
           php -l scripts/pse-rag-v7-live-index-performance.php
+          grep -F -q 'unset($compressed);' source-php/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php
+          grep -F -q 'unset($json);' source-php/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php
+          if grep -F -q 'unset($compressed);' source-php-before/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php; then
+            echo 'RG2_046_AB=REJECTED old_source_had_new_memory_optimization'
+            exit 1
+          fi
           python3 -m py_compile scripts/pse-rag-v7-live-index-performance.py
       - name: Measure active production RAG index COPY on PHP 256MiB runner
         shell: bash
