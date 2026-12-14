@@ -31,7 +31,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C source-php rev-parse HEAD)" = "cfb9a9a277a7cdff977ea865db233ffac9a2d3ae"
+          test "$(git -C source-php rev-parse HEAD)" = "f66e87f1ed9e814f17b423598e831bbb81a79f86"
           php -l source-php/wp-content/mu-plugins/pse-agent-knowledge-audit.php
           python3 - <<'PY'
           from pathlib import Path
