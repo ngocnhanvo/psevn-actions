@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "c1447ffe68ba1757d5ccf22a9421f059e5e99089",
+  "php_sha": "f5cd3c6815e7c7a945e4196eb304298ff86d576b",
   "scope": "rag-only",
-  "objective": "Restore source-bound RAG document import for published PSE /api/files/wp-content/uploads links while retaining canonical local uploads, original PDF SHA offline OCR, strict trusted domains, 16/64MiB bounds, and unchanged WordPress editorial content.",
-  "release_note": "Source PHP RAG regression and Astro locale CI #49329205420 SUCCESS. Exact six-file guarded PHP FTPS RAG release must preflight remote hashes and preserve private rollback, unauthenticated history 401, no full rebuild or Astro deploy; afterwards process only the three confirmed proxy-link source owners 82410,82548,82777."
+  "objective": "Capture real production WordPress PHP incremental RAG publisher elapsed milliseconds and PHP request peak memory into private health telemetry only; preserve all existing RAG source, immutable index, and history security.",
+  "release_note": "Source-only regression PHP plus Astro locale #49332911204 both SUCCESS. Existing exact six-file guarded FTPS release must install only the modified pse-agent-rag.php, hash-verify, keep private rollback and history HTTP401; no Astro build or full 877-source rebuild. Follow up with read-only private health.json sampling after normal Cron publish."
 }
