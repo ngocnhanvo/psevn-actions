@@ -53,6 +53,15 @@ jobs:
           php php/wp-content/mu-plugins/esc-agent/tests/pse-rag-regression.php
           python3 - <<'PY'
           from pathlib import Path
+          t=Path('php/wp-content/mu-plugins/esc-agent/tests/pse-rag-regression.php').read_text()
+          assert "'fixture.ods'" in t
+          assert "application/vnd.oasis.opendocument.spreadsheet" in t
+          assert "authentic ODS preserves table row label and fiscal numeric cell" in t
+          assert "PseAgentRagDocuments::extract($odsPath,'ods')" in t
+          print('RG2_017_OFFICE_ODS_SOURCE_QA=PASS authentic_format=1 numeric_cells=1')
+          PY
+          python3 - <<'PY'
+          from pathlib import Path
           script=Path('scripts/pse-agent-ftps-release.py').read_text()
           block=script.split('elif args.rag_only:',1)[1].split('elif args.',1)[0]
           expected=[
