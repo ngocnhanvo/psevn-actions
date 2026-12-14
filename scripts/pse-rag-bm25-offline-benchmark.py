@@ -2,7 +2,7 @@
 """Read live private RAG index over FTP/TLS, measure offline PHP BM25 peak RAM.
 No CMS calls, writes, LLM calls, or source content in logs.
 """
-import ftplib, io, json, os, re, ssl, subprocess, tempfile
+import ftplib, gzip, io, json, os, re, ssl, subprocess, tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
 env={}
@@ -54,4 +54,46 @@ with tempfile.TemporaryDirectory() as td:
              s.startswith(("RG2_046_OFFLINE_SEARCH_METRICS=","RG2_046_OFFLINE_BM25="))]
     assert len(allowed)==2
     for line in allowed:print(line)
+    # Offline-only compact posting representation: JSON strings preserve each
+    # exact term -> chunk frequency map, but avoid decoding every map on query.
+    # This is a PROTOTYPE, not a published WordPress index generation.
+    reference=json.loads(allowed[0].split("=",1)[1])
+    copy=json.loads(gzip.decompress(payload))
+    postings=copy.get("postings")
+    assert isinstance(postings,dict) and len(postings)>100
+    for term, frequencies in list(postings.items()):
+        assert isinstance(term,str) and isinstance(frequencies,dict)
+        postings[term]=json.dumps(frequencies,ensure_ascii=False,separators=(",",":"))
+    packed_payload=gzip.compress(json.dumps(copy,ensure_ascii=False,
+        separators=(",",":")).encode("utf-8"),compresslevel=6)
+    del copy,postings
+    assert 0 < len(packed_payload) < 15000000
+    packed_index=Path(td)/"private-vi-packed-index.gz"
+    packed_index.write_bytes(packed_payload)
+    packed_index.chmod(0o600)
+    tested=subprocess.run(["php","-d","memory_limit=256M",
+        "scripts/pse-rag-bm25-offline-benchmark.php",str(packed_index),str(source),"packed"],
+        text=True,capture_output=True,timeout=105,check=False)
+    if tested.returncode:
+        print("RG2_046_PACKED_PROTOTYPE=FAIL class=php_runtime returncode="+str(tested.returncode))
+        raise SystemExit(1)
+    packed_lines=[line for line in tested.stdout.splitlines()
+        if line.startswith(("RG2_046_PACKED_SEARCH_METRICS=","RG2_046_PACKED_PROTOTYPE="))]
+    assert len(packed_lines)==2, "Missing private compact-index runner metrics"
+    metrics=json.loads(packed_lines[0].split("=",1)[1])
+    assert metrics["chunks"]==reference["chunks"]
+    assert metrics["positive_queries"]==reference["positive_queries"]
+    assert metrics["answer_signature"]==reference["answer_signature"], "BM25 answer identity changed"
+    assert metrics["packed_prototype"] is True and reference["packed_prototype"] is False
+    for line in packed_lines:print(line)
+    print("RG2_046_PACKED_PROTOTYPE_COMPARE="+json.dumps({
+        "same_corpus_chunks":metrics["chunks"],
+        "identical_ranked_answers":True,
+        "reference_peak_mib":reference["peak_memory_mib"],
+        "packed_peak_mib":metrics["peak_memory_mib"],
+        "peak_memory_saved_mib":round(
+            reference["peak_memory_mib"]-metrics["peak_memory_mib"],2),
+        "source_content_logged":False,
+        "private_index_published":False
+    },sort_keys=True))
 print("RG2_046_READ_ONLY=PASS INDEX_FROM_PRODUCTION=1 FTP_WRITES=0 NO_PHP_HOSTING_LOAD=1")

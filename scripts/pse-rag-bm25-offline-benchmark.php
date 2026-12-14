@@ -1,11 +1,13 @@
 <?php
 declare(strict_types=1);
 /** Offline mirror of production BM25 query only, no WordPress or external I/O. */
-if ($argc!==3 || !is_file($argv[1]) || !is_file($argv[2])) {
+if (($argc!==3 && $argc!==4) || !is_file($argv[1]) || !is_file($argv[2])
+    || ($argc===4 && $argv[3]!=='packed')) {
     fwrite(STDERR,"Invalid offline search benchmark inputs\n"); exit(2);
 }
 require_once $argv[2];
 use EscAgent\Core\RagIndex;
+$packed=$argc===4;
 $begin=hrtime(true);
 $compressed=file_get_contents($argv[1]);
 if (!is_string($compressed) || strlen($compressed)>15000000) { exit(3); }
@@ -18,6 +20,22 @@ if (!is_array($index) || ($index['locale']??'')!=='vi'
     || count($index['chunks'])<1000
     || !is_array($index['postings']??null)) { exit(5); }
 $decodeMs=(hrtime(true)-$begin)/1000000;
+$search = static function (array &$index, string $question, bool $packed): array {
+    if (!$packed) { return RagIndex::searchIndex($index,$question,'vi',4); }
+    $saved=$index['postings'];
+    $subset=[];
+    foreach (array_unique(RagIndex::terms($question,15)) as $token) {
+        $encoded=$saved[$token]??null;
+        if ($encoded===null) { continue; }
+        if (!is_string($encoded) || strlen($encoded)>1500000) { throw new RuntimeException('Invalid compact posting'); }
+        $decoded=json_decode($encoded,true,512,JSON_THROW_ON_ERROR);
+        if (!is_array($decoded)) { throw new RuntimeException('Invalid compact posting map'); }
+        $subset[$token]=$decoded;
+    }
+    $index['postings']=$subset;
+    try { return RagIndex::searchIndex($index,$question,'vi',4); }
+    finally { $index['postings']=$saved; }
+};
 $queries=[
     'PSE thành lập ngày nào',
     'Số điện thoại liên hệ và địa chỉ công ty PSE',
@@ -34,14 +52,16 @@ $queries=[
 ];
 $durations=[];
 $positive=0;
+$answerDigests=[];
 foreach($queries as $question) {
-    $result=RagIndex::searchIndex($index,$question,'vi',4);
+    $result=$search($index,$question,$packed);
     if (is_array($result) && count($result)>0) $positive++;
+    $answerDigests[]=hash('sha256',json_encode($result,JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
 }
 for($repetition=0;$repetition<10;$repetition++){
     foreach($queries as $question){
         $s=hrtime(true);
-        $rows=RagIndex::searchIndex($index,$question,'vi',4);
+        $rows=$search($index,$question,$packed);
         $duration=(hrtime(true)-$s)/1000000;
         if (!is_array($rows) || !is_finite($duration) || $duration<0){exit(6);}
         $durations[]=$duration;
@@ -53,6 +73,8 @@ if($n!==120) exit(7);
 $percentile=static fn(float $q):float=>$durations[(int)ceil(($n-1)*$q)];
 $metrics=[
     'chunks'=>count($index['chunks']),
+    'packed_prototype'=>$packed,
+    'answer_signature'=>hash('sha256',implode(':',$answerDigests)),
     'query_samples'=>$n,
     'positive_queries'=>$positive,
     'peak_memory_mib'=>round(memory_get_peak_usage(true)/1048576,2),
@@ -62,5 +84,7 @@ $metrics=[
     'max_ms'=>round(end($durations),2)
 ];
 if($metrics['peak_memory_mib']>256)exit(8);
-echo 'RG2_046_OFFLINE_SEARCH_METRICS='.json_encode($metrics,JSON_THROW_ON_ERROR).PHP_EOL;
-echo 'RG2_046_OFFLINE_BM25=PASS WORDPRESS_CALLS=0 DATA_PRIVATE=1'.PHP_EOL;
+echo ($packed?'RG2_046_PACKED_SEARCH_METRICS=':'RG2_046_OFFLINE_SEARCH_METRICS=')
+    .json_encode($metrics,JSON_THROW_ON_ERROR).PHP_EOL;
+echo ($packed?'RG2_046_PACKED_PROTOTYPE=PASS':'RG2_046_OFFLINE_BM25=PASS')
+    .' WORDPRESS_CALLS=0 DATA_PRIVATE=1'.PHP_EOL;
