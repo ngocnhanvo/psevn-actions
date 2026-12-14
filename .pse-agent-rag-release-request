@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "f330d24af0ce32eb16a44ea94bb29314b613dcdf",
+  "php_sha": "ff02d0c7593340b813b12320750314d41a20aa05",
   "scope": "rag-only",
-  "objective": "Preserve complete bounded native PDF page/numeric column extraction and fail closed when text exceeds original private 180 KB transcript budget; queue SHA-verified offline OCR rather than silently index a truncated prefix.",
-  "release_note": "Three-page PDF with real xref, three ordered markers and two independently labeled fiscal numeric rows passed PHP source QA #49341469408 both jobs SUCCESS. PDF normalization no longer silently truncates. Existing guarded six-file PHP FTPS release only; no Astro build, no CMS content mutations. Real immutable fiscal index QA #49342023490 SUCCESS with three 2025/2026 source facts, exact corrected 2026 primary citation; negative ambiguity handled."
+  "objective": "Safely publish compact BM25 postings in PSE v7 immutable index, preserving identical ranked public sources, original-corrected financial fact sources, security, locale and rollback with lower PHP memory; no Astro build or WordPress editorial writes.",
+  "release_note": "RG2-046 original full 11,940-chunk copy benchmark #49343568979 SUCCESS same ranked answer signature across normal and packed, 256MiB peak 226.7->123.39 MiB. Actual PSE publisher compact generation regression #49343993792 PHP+Astro SUCCESS. Keep guarded FTP 6-file allowlist, remote SHA, private backup, rollback and history401. After release, do scoped one-owner Cron publish, verify real ready generation posting_format, FPM peak and independent source parity, no full 877 rebuild."
 }
