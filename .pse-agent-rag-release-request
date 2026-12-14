@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "9089ffbf28eb67d4e3d991923c051dcc22ab7440",
+  "php_sha": "f3855a3302c3304c06865f8e5a6be72b0019806a",
   "scope": "rag-only",
-  "objective": "Make current first-party WordPress factual evidence authoritative for unmistakable company founding/contact questions even when Planner selects an incorrect Skill; no new LLM and no premature direct model response. Preserve exact financial fact guards, chronology and customer privacy.",
-  "release_note": "Source PHP & Astro #49226757846 SUCCESS, PHP security latest rerun #49221663623 SUCCESS, guarded FTPS read-only latest rerun #49221663612 SUCCESS. Scope RAG local plugin + Core/Agent.php, 6-file allowlist, private backup and rollback, post-write hash verification, admin 77294 source proof, no WordPress editorial writes/Astro build."
+  "objective": "Scoped first-party outage-only current WordPress latest shareholder/news chronology and exact WooCommerce SKU pricing. Current PHP source QA #49291822343 SUCCESS; no new LLM, no WP editorial writes, no full RAG index build.",
+  "release_note": "Source PHP regression + Astro locale #49291822343 SUCCESS, 6-file guarded FTPS release, P0.3 source proof, exact PHP HEAD f3855a3302c3304c06865f8e5a6be72b0019806a. Preserve rollback and protected code SHA. Then rerun independent RG2-041 live public oracle #49289786173."
 }
