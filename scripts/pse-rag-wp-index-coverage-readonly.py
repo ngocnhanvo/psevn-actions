@@ -4,7 +4,7 @@
 No raw WP bodies, customer data, private OCR transcripts or secrets in logs.
 No full rebuild. Distinguishes current source inventory from index-time totals.
 """
-import collections, ftplib, gzip, io, json, os, re, ssl
+import collections, ftplib, gzip, hashlib, io, json, os, re, ssl
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -211,6 +211,7 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
     assert len(affected)<=len(owner_ids)<=1000,"Private source scan must stay within verified published ID set"
     classes=collections.Counter()
     failing_ids=[]
+    failure_by_owner={}
     for row in affected:
         owner=int(row["id"])
         if owner not in owner_ids: continue
@@ -225,10 +226,15 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
         if state != str(row.get("state","")):
             classes["owner:status_changed_during_audit"]+=1
         classes["state:"+state]+=1
+        checked_issues=[]
         for issue in record.get("failed_documents",[])[:32]:
             reason=str(issue.get("reason",""))
+            doc_id=str(issue.get("document_id",""))
             if re.fullmatch(r"[a-z_]{1,50}",reason):
                 classes["document:"+reason]+=1
+                if re.fullmatch(r"media-[0-9]+-(?:file-[a-f0-9]{20}|[0-9]+)",doc_id):
+                    checked_issues.append((doc_id,reason))
+        failure_by_owner[owner]=checked_issues
         if int(record.get("ocr_pending") or 0)>0:
             classes["owner:ocr_pending"]+=1
             classes["ocr_jobs"]+=int(record.get("ocr_pending") or 0)
@@ -290,8 +296,30 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
         "eligible_links_without_ocr":len(missing_without_ocr),
         "ocr_manifests_without_rest_body_link":len(pending_without_link),
     },sort_keys=True))
+    # Prove every unindexed, unqueued public owner+URL has either a
+    # precise per-document reason or stays explicitly UNRESOLVED. Never
+    # equate a failed owner with a specific URL without its stable identity.
+    gap_reasons=collections.Counter()
+    gap_unknown_owners=set()
+    for owner,url in sorted(missing_without_ocr):
+        stable="media-"+str(owner)+"-file-"+hashlib.sha256(url.encode("utf-8")).hexdigest()[:20]
+        exact=[reason for doc_id,reason in failure_by_owner.get(owner,[])
+               if doc_id==stable]
+        if len(exact)==1:
+            gap_reasons["exact:"+exact[0]]+=1
+        else:
+            # Media-library attachment IDs do not encode the URL; an owner
+            # failure with a different ID is not proof about THIS link.
+            gap_reasons["unresolved_link_or_attachment_identity"]+=1
+            gap_unknown_owners.add(owner)
+    assert sum(gap_reasons.values())==len(missing_without_ocr)
+    print("RG2_OCR_UNQUEUED_LINK_CLASSIFICATION="+json.dumps(
+        dict(gap_reasons),sort_keys=True))
+    print("RG2_OCR_UNRESOLVED_OWNER_SAMPLE="+json.dumps(sorted(gap_unknown_owners)[:12]))
     print("RG2_OCR_LINK_GAP_OWNER_SAMPLE="+json.dumps(
         sorted({x[0] for x in missing_without_ocr})[:12]))
+    print("RG2_DOCUMENT_LINK_EXPLAINED="+str(
+        not gap_unknown_owners and classes["owner:status_changed_during_audit"]==0).lower())
     print("RG2_OCR_INDEX_RECONCILIATION=OBSERVED read_only=1 "
           "source_status_snapshot_atomic="+str(classes["owner:status_changed_during_audit"]==0).lower()
           +" queued_not_automatically_processed=1")
