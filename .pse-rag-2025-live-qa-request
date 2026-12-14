@@ -1,11 +1,1 @@
-project=pse.vn
-source=original-2025-financial-pdf
-source_index_proof=49201666959
-parser_revision=3
-required=cross_statement_ytd9_2025_exact_pdf_and_live_json_sse
-cleanup_synthetic_sessions=true
-
-release_run=49202311019
-index_postdeploy=49202672946
-parser_revision=4
-required=2025_original_live_json_and_sse_and_cleanup
+PSE RAG v7 RG2-032 compare 2025 and 2026 cumulative pretax profit over live REST JSON and SSE with two real PDF citations and synthetic session cleanup. Source PHP 3cff561e5286b8a17c6f7bd59d52f3f2bc68fbd4. NO DEPLOY.

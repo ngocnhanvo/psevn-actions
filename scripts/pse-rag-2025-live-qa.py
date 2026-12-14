@@ -121,3 +121,69 @@ finally:
     print("RG2_2025_SSE_SYNTHETIC_HISTORY_CLEARED="+str(cleaned).lower())
     assert cleaned,"SSE synthetic conversation cleanup failed"
 print("RG2_2025_LIVE_JSON_SSE=PASS verified_pdf=1 amount_source_bound=1 no_astrowrite=1")
+
+# RG2-032: use two separate published PDF facts, not the correction's single
+# prior-year comparative column. These questions use fresh disposable sessions.
+question="So sánh lợi nhuận trước thuế lũy kế 9 tháng năm 2025 và 2026 của PSE, chênh lệch bao nhiêu?"
+
+def assert_comparison_reply(reply, transport):
+    assert isinstance(reply,str) and len(reply)<2400
+    for value in ("21.766.639.761","21.439.803.865","326.835.896"):
+        assert value in reply, "Missing independently verified comparison value"
+    assert "giảm" in reply.lower(), "Signed comparison must decrease"
+    links=re.findall(r"\]\((/wp-content/uploads/[^)\s]+\.pdf)\)",reply,re.I)
+    assert TARGET in links, "Original 2025 source PDF not cited"
+    assert any(re.match(r"^/wp-content/uploads/2026/11/20261104-[^?#\s]+\.pdf$",link,re.I)
+               for link in links), "Corrected 2026 source PDF not cited"
+    assert len(set(links))>=2, "Two different primary PDFs required"
+    assert "2011" not in reply and "example.com" not in reply, "Untrusted historical source"
+    print("RG2_032_"+transport+"_COMPARISON=PASS amounts=2 delta=1 cited_sources=2")
+
+session=str(uuid.uuid4())
+try:
+    with urlopen(request("/wp-json/esc-agent/v1/chat",session,"application/json"),timeout=110) as response:
+        assert response.status==200
+        data=json.loads(response.read(100000))
+    assert_comparison_reply(data.get("message") or data.get("reply"),"JSON")
+finally:
+    cleaned=clear_session(session)
+    print("RG2_032_JSON_SYNTHETIC_HISTORY_CLEARED="+str(cleaned).lower())
+    assert cleaned,"JSON synthetic comparison cleanup failed"
+
+session=str(uuid.uuid4())
+try:
+    final=None
+    names=[]
+    with urlopen(request("/wp-json/esc-agent/v1/chat-stream",session,"text/event-stream"),timeout=110) as response:
+        assert response.status==200 and "text/event-stream" in response.headers.get("Content-Type","")
+        event=""
+        data=""
+        total=0
+        for _ in range(500):
+            line=response.readline(24000)
+            if not line:
+                break
+            total+=len(line)
+            assert total<=350000,"SSE comparison response exceeded bounded budget"
+            line=line.decode("utf-8","replace").rstrip("\r\n")
+            if line.startswith("event:"):
+                event=line[6:].strip()
+            elif line.startswith("data:"):
+                data=line[5:].strip()
+            elif line=="":
+                if not event:
+                    continue
+                names.append(event)
+                if event=="error": raise AssertionError("SSE comparison reported error")
+                if event=="done":
+                    final=json.loads(data).get("reply")
+                    break
+                event=""
+                data=""
+    assert names.count("done")==1 and "error" not in names
+    assert_comparison_reply(final,"SSE")
+finally:
+    cleaned=clear_session(session)
+    print("RG2_032_SSE_SYNTHETIC_HISTORY_CLEARED="+str(cleaned).lower())
+    assert cleaned,"SSE synthetic comparison cleanup failed"
+print("RG2_032_LIVE_COMPARISON=PASS JSON=1 SSE=1 PDF_SOURCES=2 NO_CMS_WRITE=1 NO_ASTRO_BUILD=1")
