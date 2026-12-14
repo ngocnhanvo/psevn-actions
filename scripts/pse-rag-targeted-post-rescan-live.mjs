@@ -88,7 +88,7 @@ try{
       const cells=row.querySelectorAll("td");
       const kind=(cells[0]?.textContent||"").trim();
       const content=cells[1]?.textContent||"";
-      const match=content.match(/#(\\d+)/);
+      const match=content.match(/#(\d+)/);
       return kind==="Đồng bộ bài viết"&&match?Number(match[1]):0;
     }).filter(n=>n>0));
   const observed=IDS.filter(id=>queued.includes(id));
