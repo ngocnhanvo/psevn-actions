@@ -1,12 +1,13 @@
 /**
- * One-time scoped PSE published source recheck: 3 existing public PDF owner IDs.
+ * One-time scoped PSE large-PDF recheck: ONE existing published source owner.
  * Uses authenticated WP administrator form with nonce and capabilities.
  * Does not update post content, media, ACF, or rebuild the entire RAG index.
  */
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import {writeFileSync} from "node:fs";
 
-const IDS=[82410,82548,82777]; // #49301717804: three within-16MiB missing PDF owners
+const IDS=[82428]; // #49319689491: one previously missed 16-32 MiB PDF owner
 const env={};
 for(const line of String(process.env.ENV_FILE||"").split(/\r?\n/)){
   const m=line.trim().match(/^(?:export\s+)?([A-Za-z_]\w*)=(.*)$/);
@@ -17,7 +18,7 @@ assert.equal(origin.protocol,"https:");
 assert(["admin.pse.vn","admin-pse.webnvn.com"].includes(origin.hostname));
 assert(!origin.username&&!origin.password&&!origin.port&&!origin.search&&!origin.hash&&origin.pathname==="/");
 assert(process.env.WP_ADMIN_USERNAME && process.env.WP_ADMIN_PASSWORD);
-assert.deepEqual(IDS,[82410,82548,82777]);
+assert.deepEqual(IDS,[82428]);
 
 const browser=await chromium.launch({headless:true});
 const page=await browser.newPage({locale:"vi-VN",viewport:{width:1200,height:800}});
@@ -55,9 +56,10 @@ try{
   assert(/^[a-f0-9]{8,15}$/i.test(nonce),"Invalid WordPress requeue nonce");
   const before=await page.locator('h1').first().innerText();
   assert(before.includes("PSE RAG"),"Wrong WordPress management page");
-  // Direct browser-bound authenticated form submit; intentionally no model or
+  // Exactly one bounded owner; browser-bound authenticated submit, no model or
   // WP REST mutation endpoint. The source PHP validates all three owners
   // before scheduling any work and redirects only if accepted.
+  const requestAt=new Date().toISOString();
   const response=await page.request.post(origin.origin+"/wp-admin/admin-post.php",{
     form:{
       "action":"pse_rag_requeue_sources",
@@ -97,6 +99,7 @@ try{
     " requested=3 scheduled="+observed.length+
     " no_full_rebuild=1");
   assert.deepEqual(observed,IDS,"Redirect receipt did not prove three persisted source jobs");
+  writeFileSync("pse-rag-rescan-one-owner-proof.json",JSON.stringify({owner:82428,requested_at:requestAt}),{mode:0o600});
   console.log("RG2_001_SCOPED_SOURCE_RESCHEDULE=PASS owners="+IDS.join(",")+
     " receipt=3 no_wp_post_write=1 no_full_rebuild=1");
 }finally{
