@@ -88,6 +88,19 @@ try:
                       + str(bytes_found if isinstance(bytes_found, int) else "UNKNOWN"))
             except ftplib.all_errors:
                 print("PSE_FISCAL_PDF_" + name + "_" + source_name + "=NOT_PRESENT")
+    # Read only the WordPress wp-content control-file presence and public log
+    # metadata. Never print log text, any existing .htaccess text, or paths.
+    wp_content = roots["WORDPRESS"] + "/wp-content"
+    def file_state(item):
+        try:
+            size = ftp.size(wp_content + "/" + item)
+        except ftplib.all_errors:
+            return "NOT_PRESENT_OR_UNREADABLE"
+        if not isinstance(size,int) or size<0:
+            return "UNKNOWN"
+        return "EXISTS_ZERO_BYTES" if size==0 else "EXISTS_NONEMPTY"
+    print("PSE_HOST_WP_CONTENT_HTACCESS="+file_state(".htaccess"))
+    print("PSE_HOST_WP_CONTENT_DEBUG_LOG="+file_state("debug.log"))
     origin = "/domains/" + hosts["WC_URL"]
     indexroot = origin + "/.pse-rag-index"
     try:
