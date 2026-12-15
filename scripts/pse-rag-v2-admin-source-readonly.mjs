@@ -1,5 +1,7 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
 import { evaluateP03Proof } from "./pse-rag-v2-source-gate.mjs";
 
 const env = {};
@@ -11,7 +13,14 @@ const wp = new URL(env.WC_URL || "");
 assert.equal(wp.protocol, "https:");
 assert(["admin.pse.vn", "admin-pse.webnvn.com"].includes(wp.hostname));
 assert(process.env.WP_ADMIN_USERNAME && process.env.WP_ADMIN_PASSWORD);
+// GitHub runners can resolve IPv4 while Chromium stalls on an IPv6-first
+// resolver path. Pin only the already-allowlisted CMS hostname to its
+// freshly resolved IPv4 address; preserve HTTPS hostname/SNI and all P0.3
+// editor + publication + locale + PDF checks.
+const resolved = await lookup(wp.hostname, { family: 4 });
+assert.equal(isIP(resolved.address), 4, "Approved WP origin needs a valid IPv4 endpoint");
 const browser = await chromium.launch({
+  args: [`--host-resolver-rules=MAP ${wp.hostname} ${resolved.address}`],
   headless: true,
   ...(process.env.PSE_RAG_PW_BROWSER_CHANNEL === "chrome" ? { channel: "chrome" } : {}),
 });
