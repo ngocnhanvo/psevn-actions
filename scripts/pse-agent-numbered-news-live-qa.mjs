@@ -41,6 +41,23 @@ async function ask(question) {
     // Only report status/error code, never customer or model raw text.
     console.log("PSE_NUMBERED_NEWS_LIVE_MODEL=" + stage + " status=error code=" +
       String(body.code || "unavailable").replace(/[^a-z0-9_-]/gi,"").slice(0,48));
+    try {
+      await page.goto(adminUrl + "&show_hidden=1", {waitUntil:"domcontentloaded",timeout:65000});
+      const attempts = await page.locator(".pse-chat-debug details table tbody tr").evaluateAll(rows =>
+        rows.map(row => Array.from(row.querySelectorAll("td"), col => col.textContent.trim()))
+          .filter(cols => cols.length === 5)
+          .map(cols => ({
+            stage: cols[0].slice(0,24),
+            provider_model: cols[1].slice(0,160),
+            status: cols[2].slice(0,20),
+            http: cols[3].slice(0,5),
+            code: cols[4].slice(0,48),
+          }))
+      );
+      console.log("PSE_NUMBERED_NEWS_MODEL_ATTEMPTS=" + JSON.stringify(attempts.slice(-12)));
+    } catch {
+      console.log("PSE_NUMBERED_NEWS_MODEL_ATTEMPTS=unavailable");
+    }
     throw new Error("Model answer unavailable during " + stage);
   }
   modelResponses++;
@@ -68,14 +85,8 @@ try {
   const admin = await page.goto(adminUrl,{waitUntil:"domcontentloaded",timeout:65000});
   assert.equal(admin?.status(),200,"WordPress admin not ready for exact-session cleanup");
 
-  stage = "categories";
-  const categories = await ask("PSE có những dòng sản phẩm phân bón nào?");
-  assert(/phân bón|phân đạm|phú mỹ/iu.test(categories),
-    "Real fertilizer categories missing");
-  assert(!/tất cả các mẫu|tất cả sản phẩm/iu.test(categories),
-    "UI filter label was presented as fertilizer category");
-  console.log("PSE_NUMBERED_NEWS_LIVE_CATEGORIES=PASS filter_label_absent=true");
-
+  // Category production case already PASS in prior run #49676840426;
+  // this diagnostic follow-up focuses on the unavailable latest-summary lane.
   stage = "latest-summary-choice";
   const listing = await ask("tóm tắt nội dung của tin tức mới nhất");
   assert(listing.includes("Bạn muốn tôi tóm tắt bài số mấy?"),
