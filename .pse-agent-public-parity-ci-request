@@ -47,3 +47,8 @@ TESTS=pse-mandatory-llm2.php smoke, native stream synthesis, no grounded PHP res
 SOURCE_ONLY=true NO_DEPLOY=true
 
 2026-12-15 PUB-029 mandatory LLM2 post-deploy source acceptance recheck. PHP_HEAD=29b75662692df62ad4ecef6ea52e940f757be0d4. Regression revised to require LLM2 for all replies while retaining tenant isolation; verify source-level full parity. NO_DEPLOY / NO_API_KEY_READ / NO_ASTRO_BUILD.
+
+2026-12-15 PSE administrator conversation diagnostic live source CI
+PHP_MASTER_SHA=d3884e619d5fb3c7250ea14839fe3ca227d00bde
+CHECKS=Context soft hidden, ConversationAudit provider attempts, EscAgentLogger bound requests, 401/429 error, admin role, bulk/permanent cascade, no provider secrets.
+CI_ONLY=true NO_PRODUCTION_WRITES=true
