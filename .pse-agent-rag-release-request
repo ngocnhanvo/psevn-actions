@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "f82cd4987d5d91c981ad37440adf634c9d9ec0de",
+  "php_sha": "c501d8c074547f1cafbeeef907db71c517e391f9",
   "scope": "rag-only",
-  "objective": "Deploy administrator-only nonce-guarded READ-ONLY synthetic model-outage source acceptance probe, validating verified published PDF response, wrong-year rejection, source-first direct denial guard and unrelated model-failure safe abstention; no changes to LLM configs, chats, public API permissions, CMS content, RAG index, or Astro.",
-  "release_note": "Source PHP and Astro isolated CI #49436099097 both SUCCESS: RG2_055_PROVIDER_OUTAGE_SOURCE_FIXTURE=PASS four_gates=4 no_llm=1; fail-closed WordPress nonce+cap source guard. Guarded RAG-only 6-file FTPS release, expected 1 changed 5 matched, hash readback private rollback and unauth history 401. No full rebuild. Next explicit admin-only Chrome LIVE diagnostic and remove last TODO only with real admin readback."
+  "objective": "Harden already deployed admin-only PSE RAG synthetic provider-failure canary so invalid nonce is rejected at WordPress admin_init BEFORE any response headers; preserve all verified source evidence and no production public changes.",
+  "release_note": "Source CI #49437299088 PHP+Astro both SUCCESS, guarded synthetic outage fixture 4/4. Previous LIVE QA saw HTTP200 invalid nonce despite canary not exposed; php admin_init early capability+nonce guard fixes HTTP status. Guarded six-file FTP release only, expected one code file modified and five unchanged, private rollback, hash readback, unauthorized agent history 401. No WordPress editorial write or Astro build. Rerun final four source LIVE canary afterward."
 }
