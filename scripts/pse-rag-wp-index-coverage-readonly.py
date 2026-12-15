@@ -554,7 +554,9 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
         pid for kind in ids for pid in missing[kind]
         if source[pid].get("state")=="empty_body"
         and source[pid]["lang"] in ("vi","en")
-        and not source[pid].get("has_body")
+        # The rendered body can be empty despite nonempty raw HTML
+        # (published Page 79300); only independently verified effective
+        # empty_body is a safe exclusion, not a raw-html length heuristic.
         and not source[pid].get("has_table")
         and not source[pid].get("document_links")
     }
