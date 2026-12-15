@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "f8114930111f05c4354c895afe2a40aab4f00fb7",
+  "php_sha": "76f28c2b0172ab8aab5b22401e12a32f5e11212e",
   "scope": "rag-only",
-  "objective": "Release PSE's verified published WordPress history timeline response and final-answer missing-quantity guard. Preserve real dated PSE Page/ESC Table evidence, finance/locale/newest-source protections, and existing RAG v7 behavior. No CMS writes, no Astro build.",
-  "release_note": "2026-12-15 source regression adds missing-number guard and verifiedPublishedHistorySummary; first tenant-fix FTPS applied Agent.php with hash readback but unrelated old-host QA failed. Independent history live QA observed history summary lacked 2008/2011, prompting source-first published timeline resolver. Run existing six-file RAG FTPS release after full PHP regression and P0.3 WordPress source preflight; do not bypass protections."
+  "objective": "Repair source-grounded PSE company-history response: no 125-byte incomplete words, calculate actual operating/founding duration from published WordPress ESC Table dates, resolve elliptical followup using current chat context, prevent false quantitative claims. No CMS/index edits, no Astro build.",
+  "release_note": "2026-12-15 owner reported 07/08/2008 timeline summaries clipped mid-sentence and follow-up 'vậy là đã hoạt động bao nhiêu lâu' returned incomplete-number abstention. PHP master 76f28c2b0172ab8aab5b22401e12a32f5e11212e changes only pse-agent-rag.php + offline regression fixture (already-deployed Agent.php response guard unchanged). Six-file guarded FTPS source pin/check + P0.3 live source provenance, private rollback and hash readback. Separate three-turn live QA uses one disposable session/cleans history."
 }
