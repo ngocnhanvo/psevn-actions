@@ -38,8 +38,52 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as f:
     assert isinstance(generation,str) and re.fullmatch(r"\d{14}-[0-9a-f]{12}",generation)
     payload=read("generations/"+generation+"/search-vi.json.gz",15000000)
 with tempfile.TemporaryDirectory() as td:
-    index=Path(td)/"private-vi-index.gz"
-    index.write_bytes(payload)
+    # The *live* immutable generation may already be compact. Reconstruct
+    # the legacy posting map strictly on this disposable runner so that
+    # measured A/B baselines remain on the SAME source and chunks, not on
+    # unrelated production generations. Never write reconstructed data back.
+    decoded=gzip.decompress(payload)
+    assert len(decoded)<180*1024*1024, "Unexpected decompressed index expansion"
+    index_map=json.loads(decoded)
+    del decoded
+    postings=index_map.get("postings")
+    assert isinstance(postings,dict) and len(postings)>100
+    format_name=index_map.get("posting_format")
+    assert format_name in (None,"json_term_map_v1")
+    is_live_compact=format_name=="json_term_map_v1"
+    if is_live_compact:
+        assert all(isinstance(v,str) and 0<len(v)<=2*1024*1024
+                   for v in postings.values())
+        original_payload=payload
+        for term,encoded in list(postings.items()):
+            assert isinstance(term,str)
+            mapped=json.loads(encoded)
+            assert isinstance(mapped,dict) and mapped
+            postings[term]=mapped
+        index_map.pop("posting_format",None)
+        baseline_payload=gzip.compress(json.dumps(index_map,
+            ensure_ascii=False,separators=(",",":")).encode("utf-8"),compresslevel=6)
+    else:
+        assert all(isinstance(v,dict) and v for v in postings.values())
+        baseline_payload=payload
+        for term,frequencies in list(postings.items()):
+            assert isinstance(term,str)
+            postings[term]=json.dumps(frequencies,ensure_ascii=False,separators=(",",":"))
+        index_map["posting_format"]="json_term_map_v1"
+        original_payload=gzip.compress(json.dumps(index_map,
+            ensure_ascii=False,separators=(",",":")).encode("utf-8"),compresslevel=6)
+    del index_map,postings
+    assert 1000<len(baseline_payload)<15*1024*1024
+    assert 1000<len(original_payload)<15*1024*1024
+    index=Path(td)/"private-vi-legacy-index.gz"
+    index.write_bytes(baseline_payload)
+    index.chmod(0o600)
+    packed_index=Path(td)/"private-vi-compact-index.gz"
+    packed_index.write_bytes(original_payload)
+    packed_index.chmod(0o600)
+    print("RG2_046_ACTIVE_GENERATION_FORMAT="+
+          ("json_term_map_v1" if is_live_compact else "legacy_term_map")+
+          " corpus_a_b_same_original_generation=1 read_only=1")
     source=Path("source-php/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php")
     assert source.is_file()
     result=subprocess.run(
@@ -54,23 +98,10 @@ with tempfile.TemporaryDirectory() as td:
              s.startswith(("RG2_046_OFFLINE_SEARCH_METRICS=","RG2_046_OFFLINE_BM25="))]
     assert len(allowed)==2
     for line in allowed:print(line)
-    # Offline-only compact posting representation: JSON strings preserve each
-    # exact term -> chunk frequency map, but avoid decoding every map on query.
-    # This is a PROTOTYPE, not a published WordPress index generation.
+    # Reference is the reconstructed legacy posting shape with the SAME
+    # chunks; packed variant is the unchanged LIVE production bytes when
+    # the active generation has already switched to compact postings.
     reference=json.loads(allowed[0].split("=",1)[1])
-    copy=json.loads(gzip.decompress(payload))
-    postings=copy.get("postings")
-    assert isinstance(postings,dict) and len(postings)>100
-    for term, frequencies in list(postings.items()):
-        assert isinstance(term,str) and isinstance(frequencies,dict)
-        postings[term]=json.dumps(frequencies,ensure_ascii=False,separators=(",",":"))
-    packed_payload=gzip.compress(json.dumps(copy,ensure_ascii=False,
-        separators=(",",":")).encode("utf-8"),compresslevel=6)
-    del copy,postings
-    assert 0 < len(packed_payload) < 15000000
-    packed_index=Path(td)/"private-vi-packed-index.gz"
-    packed_index.write_bytes(packed_payload)
-    packed_index.chmod(0o600)
     tested=subprocess.run(["php","-d","memory_limit=256M",
         "scripts/pse-rag-bm25-offline-benchmark.php",str(packed_index),str(source),"packed"],
         text=True,capture_output=True,timeout=105,check=False)
@@ -108,6 +139,10 @@ with tempfile.TemporaryDirectory() as td:
         "php_limit_mib":256,
         "no_hosting_write":True
     },sort_keys=True))
+    print("RG2_046_SAME_GENERATION_COMPARISON=PASS live_compact="+
+          str(is_live_compact).lower()+" legacy_bytes="+str(len(baseline_payload))+
+          " compact_bytes="+str(len(original_payload))+
+          " ranked_answer_identity=1 no_hosting_write=1")
     print("RG2_046_PACKED_PROTOTYPE_COMPARE="+json.dumps({
         "same_corpus_chunks":metrics["chunks"],
         "identical_ranked_answers":True,
