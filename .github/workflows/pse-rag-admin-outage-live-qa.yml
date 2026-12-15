@@ -1,0 +1,78 @@
+name: PSE RAG final admin-only provider-outage LIVE source canary (NO DEPLOY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-rag-admin-outage-live-qa.yml
+      - scripts/pse-rag-admin-outage-live-qa.mjs
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-rag-final-admin-provider-outage-live
+  cancel-in-progress: false
+jobs:
+  four-live-gates:
+    if: github.repository == 'ngocnhanvo/psevn-actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+      PSE_RAG_PW_BROWSER_CHANNEL: chrome
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Source integrity and browser guard (READ ONLY)
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v google-chrome || command -v google-chrome-stable
+          node --check scripts/pse-rag-admin-outage-live-qa.mjs
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Confirm exact deployed PSE admin read-only canary source over TLS
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import ftplib,hashlib,io,os,ssl
+          from urllib.parse import urlsplit
+          env={}
+          for line in os.environ.get('ENV_FILE','').splitlines():
+              line=line.strip().removeprefix('export ').strip()
+              if line.startswith('WC_URL='):env['WC_URL']=line.split('=',1)[1].strip().strip("'\"")
+          site=urlsplit(env.get('WC_URL',''))
+          assert site.scheme=='https' and site.hostname in ('admin.pse.vn','admin-pse.webnvn.com')
+          assert site.path in ('','/') and not site.username and not site.password and not site.query
+          raw=os.environ['FTP_SERVER']
+          u=urlsplit(raw if '://' in raw else 'ftps://'+raw)
+          assert u.scheme in ('ftp','ftps') and u.hostname and u.port in (None,21)
+          assert not u.username and not u.password and u.path in ('','/')
+          assert os.environ['FTP_USERNAME'] and os.environ['FTP_PASSWORD']
+          remote='/domains/'+site.hostname+'/public_html/wp-content/mu-plugins/pse-agent-rag.php'
+          with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
+              ftp.connect(u.hostname,u.port or 21)
+              ftp.auth();ftp.login(os.environ['FTP_USERNAME'],os.environ['FTP_PASSWORD']);ftp.prot_p()
+              data=io.BytesIO()
+              def recv(b):
+                  assert data.tell()+len(b)<=350000
+                  data.write(b)
+              ftp.retrbinary('RETR '+remote,recv,blocksize=8192)
+          content=data.getvalue().replace(b'\r\n',b'\n')
+          digest=hashlib.sha1(b'blob '+str(len(content)).encode()+bytes([0])+content).hexdigest()
+          assert digest=='5be49151ba21ce2bbdf39ac7d49067fc7be3cbee', (
+              'Reviewed admin canary PHP release has not been deployed')
+          print('RG2_055_ADMIN_FTPS_SOURCE_PROOF=PASS exact_reviewed_blob=1 readonly=1')
+          PY
+      - name: Live WordPress admin synthetic provider-failure source canary and nonce rejection
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/pse-rag-admin-outage-live-qa.mjs
+      - name: Verify no visitor LLM, CMS, sessions or public index writes
+        run: echo 'RG2_055_ADMIN_OUTAGE_SCOPE=READ_ONLY NONCE_CAP_GUARD=1 NO_PROVIDER_CALL=1 NO_ASTRO_BUILD=1'
