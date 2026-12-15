@@ -88,7 +88,7 @@ jobs:
               if relative=='wp-content/mu-plugins/pse-agent-rag.php':
                   # Explicit one-shot reviewed PSE Planner source-only fallback candidate.
                   # Keep the audited pre-release legacy blob pin in the FTPS tool.
-                  reviewed='5be49151ba21ce2bbdf39ac7d49067fc7be3cbee'
+                  reviewed='7f3c7b0bd3fc602471baac2cd1b88c0914dbe54c'
                   assert digest==reviewed and expected_sha in script, relative
               elif relative=='wp-content/mu-plugins/pse-agent-rag-documents.php':
                   # Current reviewed source only extends bounded offline PDF
@@ -182,6 +182,8 @@ jobs:
           assert "RG2_055_PROVIDER_OUTAGE_SOURCE_FIXTURE=PASS" in fixture
           assert "public static function adminProviderOutageCanary(): array" in rag
           assert "has_filter(" in rag and "wp_verify_nonce(" in rag
+          assert "public static function guardAdminCanaryNonce(): void" in rag
+          assert "add_action('admin_init', ['PseAgentLocalRag', 'guardAdminCanaryNonce'], 0)" in rag
           assert "JSON_HEX_TAG | JSON_HEX_AMP" in rag
           assert "RG2_040_unknown_question_provider_failure_safe" in rag
           print('RG2_055_ADMIN_SOURCE_OUTAGE_CI_GUARD=PASS nonce_cap_readonly=1')
