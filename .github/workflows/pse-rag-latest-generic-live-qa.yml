@@ -28,5 +28,17 @@ jobs:
           set -euo pipefail
           python3 -m py_compile scripts/pse-rag-latest-generic-live-qa.py
           python3 scripts/pse-rag-latest-generic-live-qa.py
+      - name: Verify latest financial disclosure and same-quarter correction on deployed PHP
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-latest-financial-live-qa.py
+          python3 scripts/pse-rag-latest-financial-live-qa.py
+      - name: Verify current shareholder notices, news and WooCommerce price on deployed PHP
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-v7-latest-product-parity-live-qa.py
+          python3 scripts/pse-rag-v7-latest-product-parity-live-qa.py
       - name: Confirm narrow scope
         run: echo 'PSE_GENERIC_LATEST_LIVE_QA=NO_EDITORIAL_WRITE NO_INDEX_WRITE NO_ASTRO_BUILD SYNTHETIC_SESSION_CLEANUP'
