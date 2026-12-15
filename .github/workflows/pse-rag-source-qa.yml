@@ -88,7 +88,7 @@ jobs:
               if relative=='wp-content/mu-plugins/pse-agent-rag.php':
                   # Explicit one-shot reviewed PSE Planner source-only fallback candidate.
                   # Keep the audited pre-release legacy blob pin in the FTPS tool.
-                  reviewed='7f3c7b0bd3fc602471baac2cd1b88c0914dbe54c'
+                  reviewed='49fe56a35379388321c2ba6965dcc733e1289c9d'
                   assert digest==reviewed and expected_sha in script, relative
               elif relative=='wp-content/mu-plugins/pse-agent-rag-documents.php':
                   # Current reviewed source only extends bounded offline PDF
@@ -179,6 +179,11 @@ jobs:
           assert "RagIndex::compile($documents, $locale, true)" in rag
           assert "unset($index, $content, $facts, $factJson, $factCompressed, $compressed)" in rag
           assert "RG2_046_COMPACT_LIVE_PUBLISH_FIXTURE=PASS" in fixture
+          assert "RG2_043_ADMIN_SOURCE_COUNTS=PASS" in fixture
+          assert "'indexed_post_sources'=>0" in rag
+          assert "'empty_body_sources'=>0" in rag
+          assert "Không suy diễn số liệu từ lượt rebuild" in rag
+          print('RG2_043_ADMIN_INDEX_SOURCE_QA=PASS no_fake_rebuild=1')
           assert "RG2_055_PROVIDER_OUTAGE_SOURCE_FIXTURE=PASS" in fixture
           assert "public static function adminProviderOutageCanary(): array" in rag
           assert "has_filter(" in rag and "wp_verify_nonce(" in rag
