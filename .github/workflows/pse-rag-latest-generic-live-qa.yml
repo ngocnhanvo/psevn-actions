@@ -29,12 +29,14 @@ jobs:
           python3 -m py_compile scripts/pse-rag-latest-generic-live-qa.py
           python3 scripts/pse-rag-latest-generic-live-qa.py
       - name: Verify latest financial disclosure and same-quarter correction on deployed PHP
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           set -euo pipefail
           python3 -m py_compile scripts/pse-rag-latest-financial-live-qa.py
           python3 scripts/pse-rag-latest-financial-live-qa.py
       - name: Verify current shareholder notices, news and WooCommerce price on deployed PHP
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           set -euo pipefail
