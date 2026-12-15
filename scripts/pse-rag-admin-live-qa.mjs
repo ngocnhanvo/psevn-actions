@@ -101,6 +101,17 @@ try {
     ocrPending: Number(body.match(/PDF đang cần OCR:\\s*(\\d+)/)?.[1] || 0),
     pending,
   }));
+  // Private health log is inspected only through a narrowly redacted admin UI summary.
+  const unresolvedLine = body.match(/Lỗi chưa phục hồi:\s*([^\n]+)/u)?.[1] || "";
+  const safeOps = ["Đồng bộ bài viết", "Biên dịch chỉ mục", "Xây dựng theo lô",
+    "Lên lịch WP-Cron", "Tác vụ RAG"];
+  const safeOperation = safeOps.find(op => unresolvedLine.startsWith(op)) || "unknown";
+  const safeClass = unresolvedLine.match(/—\s*([A-Za-z_][A-Za-z0-9_\\]*)\s*—/u)?.[1] || "unknown";
+  const safeDate = unresolvedLine.match(/\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2}:\d{2}/u)?.[0] || "";
+  console.log("PSE_RAG_LAST_UNRESOLVED_SAFE=" + JSON.stringify({
+    present: Boolean(unresolvedLine), operation: safeOperation,
+    error_class: safeClass, last_at_local: safeDate,
+  }));
   console.log("PSE_RAG_MONITOR_ADMIN_QA=PASS " +
     JSON.stringify({ status: 200, pending, warning: body.includes("Cần kiểm tra"),
       authenticated: true, writes: 0, model_calls: 0 }));
