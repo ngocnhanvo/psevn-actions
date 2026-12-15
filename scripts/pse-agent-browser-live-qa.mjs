@@ -71,6 +71,27 @@ try {
   check((await panel.locator(".pse-agent-suggestions button").count()) === 3, "STARTER_PROMPTS");
   check((await panel.locator(".pse-agent-suggestions button").last().innerText()).trim() ===
     "Tài liệu mới nhất dành cho cổ đông", "INVESTOR_LATEST_DOCS_CTA");
+  // ESC reference: CTAs belong to the initial assistant bubble after Copy,
+  // not to a second footer toolbar above the composer.
+  const firstWelcome = panel.locator(".pse-agent-bot").first();
+  const nestedStarterLayout = async () => firstWelcome.evaluate(bubble => {
+    const copy = bubble.querySelector(".pse-agent-message-copy");
+    const group = bubble.querySelector(".pse-agent-suggestions");
+    if (!copy || !group || group.querySelectorAll("button").length !== 3) return false;
+    const c = copy.getBoundingClientRect(), g = group.getBoundingClientRect(),
+          b = bubble.getBoundingClientRect();
+    return g.top >= c.bottom - 2 && g.left >= b.left - 2 &&
+      g.right <= b.right + 2 && g.height > 0 &&
+      group.closest(".pse-agent-bot") === bubble;
+  });
+  check(await nestedStarterLayout() &&
+    (await panel.locator(".pse-agent-panel > .pse-agent-suggestions").count()) === 0,
+    "ESC_WELCOME_CTA_NESTED_DESKTOP");
+  await page.setViewportSize({width:390,height:844});
+  check(await nestedStarterLayout() &&
+    await firstWelcome.locator(".pse-agent-suggestions button").first().isVisible(),
+    "ESC_WELCOME_CTA_NESTED_MOBILE");
+  await page.setViewportSize({width:1366,height:900});
   check(await panel.locator(".pse-agent-resize-handle").isVisible(), "DESKTOP_RESIZE_HANDLE");
   const textInput = panel.locator("[data-pse-agent-input]");
   await textInput.fill("Thử");
@@ -419,6 +440,7 @@ try {
       await syntheticPanel.locator(".pse-agent-messages").getAttribute("aria-busy") === null &&
       !(await syntheticPanel.locator(".pse-agent-messages").innerText()).includes("Nội dung kiểm thử hội thoại 0") &&
       (await syntheticPanel.locator(".pse-agent-messages").innerText()).includes("Xin chào!") &&
+      (await syntheticPanel.locator(".pse-agent-bot .pse-agent-suggestions button").count()) === 3 &&
       (await syntheticPanel.locator(".pse-agent-suggestions button").last().innerText()).trim() ===
       "Tài liệu mới nhất dành cho cổ đông", "CLEAR_HISTORY_SUCCESS_RESETS_CTA");
   } finally {
