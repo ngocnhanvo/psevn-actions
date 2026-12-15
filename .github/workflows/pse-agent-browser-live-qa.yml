@@ -45,6 +45,7 @@ jobs:
           node scripts/pse-agent-latest-news-live-qa.mjs
           echo 'PSE_LATEST_NEWS_LIVE_QA=PASS; NO_CMS_CONTENT_WRITE=PASS; NO_DEPLOY=PASS' >> "$GITHUB_STEP_SUMMARY"
       - name: Check actual PSE chat on desktop/mobile and cross-route synthetic session
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           set -euo pipefail
