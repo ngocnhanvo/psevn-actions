@@ -36,6 +36,7 @@ parser.add_argument("--knowledge-audit-only", action="store_true", help="Publish
 parser.add_argument("--vi-locale-migration-only", action="store_true", help="Release only guarded PSE product_lang=vi one-time metadata migration")
 parser.add_argument("--native-stream-only", action="store_true", help="Publish only PSE six-file native model streaming WordPress route")
 parser.add_argument("--mandatory-llm2-only", action="store_true", help="Publish only PSE three-file mandatory response LLM code")
+parser.add_argument("--admin-chat-audit-only", action="store_true", help="Publish five-file PSE admin chat model diagnostics and visibility")
 args = parser.parse_args()
 
 source = Path("source-php")
@@ -254,8 +255,18 @@ def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
 
 
 assert len(files) == 6 and len(files) == len(set(files))
-assert sum((args.security_only, args.tenant_fix_only, args.full_source_fix_only, args.contact_source_only, args.company_history_only, args.llm_diagnostics_only, args.rag_only, args.managed_llm_only, args.tablepress_chunker_only, args.tablepress_citations_only, args.knowledge_audit_only, args.native_stream_only, args.vi_locale_migration_only, args.mandatory_llm2_only)) <= 1
-if args.mandatory_llm2_only:
+assert sum((args.security_only, args.tenant_fix_only, args.full_source_fix_only, args.contact_source_only, args.company_history_only, args.llm_diagnostics_only, args.rag_only, args.managed_llm_only, args.tablepress_chunker_only, args.tablepress_citations_only, args.knowledge_audit_only, args.native_stream_only, args.vi_locale_migration_only, args.mandatory_llm2_only, args.admin_chat_audit_only)) <= 1
+if args.admin_chat_audit_only:
+    # Source of truth: existing WordPress Agent/chat DB with no Astro rebuild.
+    # Load new class before Context/Logger and bootstrap last.
+    files = [
+        Path("wp-content/mu-plugins/esc-agent/src/Core/ConversationAudit.php"),
+        Path("wp-content/mu-plugins/esc-agent/src/Core/Context.php"),
+        Path("wp-content/mu-plugins/esc-agent/src/Core/EscAgentLogger.php"),
+        Path("wp-content/mu-plugins/esc-agent/src/Core/Agent.php"),
+        Path("wp-content/mu-plugins/esc-agent.php"),
+    ]
+elif args.mandatory_llm2_only:
     # Exactly the answer orchestration, safe RAG planner and stage-2 prompt.
     # No WordPress data/schema/index, unrelated plugins, or frontend builds.
     files = [
@@ -362,6 +373,8 @@ new_rag_files = {
     ({Path("wp-content/mu-plugins/pse-agent-knowledge-audit.php")}
      if args.knowledge_audit_only else set())
 )
+if args.admin_chat_audit_only:
+    new_rag_files = {Path("wp-content/mu-plugins/esc-agent/src/Core/ConversationAudit.php")}
 if args.vi_locale_migration_only:
     new_rag_files = {Path("wp-content/mu-plugins/pse-rag-product-lang-vi-migration.php")}
 assert all((source / p).is_file() and (source / p).stat().st_size > 0 for p in files)
@@ -492,6 +505,12 @@ try:
                   + " remote_lines=" + str(len(remote_lines))
                   + " reviewed_lines=" + str(len(source_lines))
                   + " similarity=" + format(ratio, ".6f"))
+            if not args.deploy and args.admin_chat_audit_only and str(rel) == "wp-content/mu-plugins/esc-agent/src/Core/EscAgentLogger.php":
+                canonical = remote.replace(b"\r\n", b"\n")
+                observed = hashlib.sha1(
+                    b"blob " + str(len(canonical)).encode("ascii") + bytes([0]) + canonical
+                ).hexdigest()
+                print("PSE_CHAT_AUDIT_LOGGER_REMOTE_BLOB=" + observed)
             if not args.deploy and args.native_stream_only and str(rel) == "wp-content/mu-plugins/esc-agent/src/Core/Agent.php":
                 canonical = remote.replace(b"\r\n", b"\n")
                 live_git_blob = hashlib.sha1(
