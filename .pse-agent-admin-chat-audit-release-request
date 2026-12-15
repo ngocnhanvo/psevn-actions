@@ -5,6 +5,6 @@
   "scope": "admin-chat-audit-five-files-only",
   "php_sha": "d3884e619d5fb3c7250ea14839fe3ca227d00bde",
   "ci_run_id": 49578608724,
-  "mode": "preflight",
-  "objective": "WordPress tools.php?page=pse-agent-conversations: hide visitor-cleared rows and fully cleared sessions by default, explicit show-hidden toggle; per-question model1/model2 actual provider attempts, HTTP/error metadata including no-answer; no API secrets. CI success, new metadata table, private deletion cascade. Read-only FTPS source drift check."
+  "mode": "deploy",
+  "objective": "PSE admin chat LLM1/LLM2 real provider/error trace and hidden-by-default parity. Source CI #49578608724 PASS, protected FTPS read-only preflight #49579280528 SUCCESS: 4 existing reviewed deltas all >=0.89 similarity and one new allowlisted audit class (5 exact files). Rollback/checksum readback required. No Astro build or WP content write."
 }
