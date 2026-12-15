@@ -35,6 +35,7 @@ parser.add_argument("--tablepress-citations-only", action="store_true", help="Re
 parser.add_argument("--knowledge-audit-only", action="store_true", help="Publish only PSE admin read-only knowledge audit diagnostic")
 parser.add_argument("--vi-locale-migration-only", action="store_true", help="Release only guarded PSE product_lang=vi one-time metadata migration")
 parser.add_argument("--native-stream-only", action="store_true", help="Publish only PSE six-file native model streaming WordPress route")
+parser.add_argument("--mandatory-llm2-only", action="store_true", help="Publish only PSE three-file mandatory response LLM code")
 args = parser.parse_args()
 
 source = Path("source-php")
@@ -235,8 +236,16 @@ def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
 
 
 assert len(files) == 6 and len(files) == len(set(files))
-assert sum((args.security_only, args.tenant_fix_only, args.full_source_fix_only, args.contact_source_only, args.company_history_only, args.llm_diagnostics_only, args.rag_only, args.managed_llm_only, args.tablepress_chunker_only, args.tablepress_citations_only, args.knowledge_audit_only, args.native_stream_only, args.vi_locale_migration_only)) <= 1
-if args.native_stream_only:
+assert sum((args.security_only, args.tenant_fix_only, args.full_source_fix_only, args.contact_source_only, args.company_history_only, args.llm_diagnostics_only, args.rag_only, args.managed_llm_only, args.tablepress_chunker_only, args.tablepress_citations_only, args.knowledge_audit_only, args.native_stream_only, args.vi_locale_migration_only, args.mandatory_llm2_only)) <= 1
+if args.mandatory_llm2_only:
+    # Exactly the answer orchestration, safe RAG planner and stage-2 prompt.
+    # No WordPress data/schema/index, unrelated plugins, or frontend builds.
+    files = [
+        Path("wp-content/mu-plugins/esc-agent/src/Core/Agent.php"),
+        Path("wp-content/mu-plugins/esc-agent/src/Core/KnowledgeAwarePlanner.php"),
+        Path("wp-content/mu-plugins/esc-agent/src/Core/AgentSynthesisPrompt.php"),
+    ]
+elif args.native_stream_only:
     # Dependency order: model decoders/transports/planner first, Agent next,
     # bootstrapping REST stream route last; no WordPress schema or CMS edits.
     files = [
