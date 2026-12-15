@@ -22,7 +22,7 @@ for line in os.environ.get("ENV_FILE", "").splitlines():
     if key in ("WC_URL", "WOO_KEY", "WOO_SECRET"):
         env[key] = val.strip().strip("'\"")
 origin = urlsplit(env.get("WC_URL", ""))
-assert (origin.scheme == "https:" and origin.hostname in ("admin.pse.vn", "admin-pse.webnvn.com")
+assert (origin.scheme == "https" and origin.hostname in ("admin.pse.vn", "admin-pse.webnvn.com")
         and origin.port in (None, 443) and origin.path in ("", "/")
         and not any((origin.username, origin.password, origin.query, origin.fragment)))
 assert env.get("WOO_KEY") and env.get("WOO_SECRET")
