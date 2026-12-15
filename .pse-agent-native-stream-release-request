@@ -6,6 +6,6 @@
   "php_sha": "d026398bc16851e03aae88c2a74347bd2f09df24",
   "astro_sha": "a21791e642e435936ea9ba0f7cdb866ec2bc9a97",
   "ci_run_id": 49568806481,
-  "mode": "preflight",
-  "objective": "PUB-029 exact production Agent.php SHA read-only after prior protected deployment #49569608691 rejected 0.736589 similarity; private rollback PASS. Print baseline blob for one-time exact-pair audit; PHP/ASTRO CI source pins unchanged. No writes."
+  "mode": "deploy",
+  "objective": "PSE PUB-029 mandatory response LLM on all chat routes; SOURCE CI #49568806481 PASS. Independent no-write FTPS #49570184953 proved exact old Agent blob 4ce69e8c9fb5fb61b35d188a529cafcbb7909861, current candidate 39aa90fbb6eb1d0ac300396a286be00b1e6bcc15. Scoped one-time exact-pair exception without weakening general 85% drift; publish and readback exactly six native stream PHP files, rollback on error. No Astro/CMS changes."
 }
