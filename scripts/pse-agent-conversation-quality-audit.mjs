@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { randomBytes, createCipheriv, publicEncrypt, constants } from "node:crypto";
 import { gzipSync } from "node:zlib";
 
-const PUBLIC_KEY = \`-----BEGIN PUBLIC KEY-----
+const PUBLIC_KEY = `-----BEGIN PUBLIC KEY-----
 MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEArClw6G3r0YjiB49uiQRX
 DYp4/UOkkR+ihh2kB3F72jz5+DpYJgLxvYydJWh4TXplquQiRxA/Y1/CRnosk3a2
 dec1OVvoKBTe0H+P4EL9PrTVmOsY5jVMFj0d0olRMX85e6HaQUpg92/Hf8V2fy+8
@@ -18,7 +18,7 @@ SjEDQtdTM5dZj0mGXy9iVn5wIbJxpqIjU1fZgxcZ8GUbqYS4QvO4LCsiX7Kxyi9Z
 wDL50OK19jXQrGSNMkHIDmckg4/mLQMwRzSaFUQm5/ZOLKT1NpwFZO/96t3WnFrN
 VT/8PmAeqvY6yZrQjuTilSzRPSbY6I9GlAWDi6E1Cd/nkk5H4IlmSsBXjdwYpSHp
 LbkbAMwSTZaXNt8ONrUFUtFWPkHjplzm2ieHx4P7LLVzAgMBAAE=
------END PUBLIC KEY-----\`;
+-----END PUBLIC KEY-----`;
 const kv = {};
 for (const line of String(process.env.ENV_FILE || "").split(/\r?\n/)) {
   const m = line.trim().match(/^(?:export\s+)?(WC_URL)\s*=\s*(.*)$/);
