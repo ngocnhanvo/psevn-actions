@@ -33,6 +33,22 @@ def inspect_slug(slug):
     page=pages[0] if pages else {}
     raw=str((page.get("content") or {}).get("rendered") or "") if isinstance(page,dict) else ""
     title=str((page.get("title") or {}).get("rendered") or "") if isinstance(page,dict) else ""
+    table_layout=[]
+    for table in re.findall(r"<table\b[^>]*>(.*?)</table\s*>",raw,re.I|re.S)[:4]:
+        row_layout=[]
+        for table_row in re.findall(r"<tr\b[^>]*>(.*?)</tr\s*>",table,re.I|re.S)[:18]:
+            cells=re.findall(r"<(?:td|th)\b[^>]*>(.*?)</(?:td|th)\s*>",table_row,re.I|re.S)
+            textcells=[re.sub(r"<[^>]*>"," ",cell) for cell in cells]
+            rowtext=" ".join(textcells)
+            row_layout.append({
+                "cells":len(cells),
+                "role_header":bool(re.search(r"chức\s*vụ|chức\s*danh",rowtext,re.I)),
+                "director_role":bool(re.search(r"giám\s*đốc",rowtext,re.I)),
+                "chair_role":bool(re.search(r"chủ\s*tịch",rowtext,re.I)),
+                "person_name":any(name in rowtext for name in ("Trịnh Văn Chương","Nguyễn Cao Khải","Phạm Hoài Hương")),
+            })
+        table_layout.append(row_layout)
+
     print("PSE_PERSONNEL_SOURCE_SHAPE="+json.dumps({
         "slug":slug,"http":code,"page_count":len(pages),
         "published":page.get("status")=="publish",
@@ -46,6 +62,7 @@ def inspect_slug(slug):
         "has_director_name":("Trịnh Văn Chương" in raw),
         "has_board_name":("Nguyễn Cao Khải" in raw),
         "has_supervisor_name":("Phạm Hoài Hương" in raw),
+        "table_layout":table_layout,
         "private_text_logged":False,
     },ensure_ascii=False))
 for slug in ("ban-giam-doc","hoi-dong-quan-tri","ban-kiem-soat"):
