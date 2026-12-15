@@ -254,6 +254,22 @@ jobs:
           assert not missing, 'Incomplete RAG recovery contract: '+repr(missing)
           rows=re.findall(r'^\| RG2-\d{3} \|.*?\| (?:TODO|CI_PASS|INDEX_PASS|LIVE_PASS) \|$',matrix,re.M)
           assert len(rows)==55, 'RAG acceptance rows must remain 55'
+          statuses=dict(re.findall(r'^\\| (RG2-\\d{3}) \\|.*?\\| (TODO|CI_PASS|INDEX_PASS|LIVE_PASS) \\|
+          assert 'NEXT_TASK WIP=1' in checkpoint
+          print('PSE_RAG_RUNBOOK_QA=PASS MUST_ROWS=55 NO_DEPLOY=PASS')
+          PY
+,matrix,re.M))
+          assert len(statuses)==55, 'Duplicate or missing RAG MUST ID'
+          assert 'TODO' not in statuses.values(), 'Final RAG v7 must not retain a TODO'
+          assert statuses['RG2-055']=='LIVE_PASS', 'Final multi-layer gate not accepted'
+          assert list(statuses.values()).count('LIVE_PASS')==14, 'Missing real production LIVE evidence'
+          assert list(statuses.values()).count('INDEX_PASS')==8, 'Missing independent index parity evidence'
+          assert list(statuses.values()).count('CI_PASS')==33, 'Missing deterministic source regression evidence'
+          assert '## LATEST — 2026-12-15 — DONE 55/55 MUST' in checkpoint[:1000]
+          assert 'NEXT_TASK WIP=0' in checkpoint[:1500]
+          assert 'RG2_055_PROVIDER_OUTAGE_LIVE_CANARY=PASS' in matrix, 'Missing admin nonce 403 LIVE proof'
+          assert '403/403 PDF' in matrix and '411/411' in matrix, 'Original WordPress link parity unproven'
+          print('RG2_055_FINAL_MATRIX=PASS must=55 todo=0 ci=33 index=8 live=14 no_astro_build=1')
           assert 'PRODUCTION v7 / FINANCIAL INDEX_PASS AND JSON+SSE LIVE_PASS' in entry
           assert 'NEXT_TASK WIP=1' in checkpoint
           print('PSE_RAG_RUNBOOK_QA=PASS MUST_ROWS=55 NO_DEPLOY=PASS')
