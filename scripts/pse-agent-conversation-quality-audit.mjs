@@ -71,7 +71,7 @@ function classify(q, a) {
   if (q.trim() && a.trim() === q.trim()) add("EXACT_ECHO", "medium");
   return rules;
 }
-const browser = await chromium.launch({ headless:true });
+const browser = await chromium.launch({ headless:true, channel:"chrome" });
 const page = await browser.newPage({ viewport:{width:1440,height:900},locale:"vi-VN" });
 const report={
   audit_date: new Date().toISOString(),
