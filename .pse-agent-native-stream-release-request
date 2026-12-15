@@ -6,6 +6,6 @@
   "php_sha": "d026398bc16851e03aae88c2a74347bd2f09df24",
   "astro_sha": "a21791e642e435936ea9ba0f7cdb866ec2bc9a97",
   "ci_run_id": 49568806481,
-  "mode": "preflight",
-  "objective": "PSE PUB-029 all business chat answers must use configured second response LLM; Agent.php + KnowledgeAwarePlanner.php current production delta, no model2-bypass PHP path. Source-only CI #49568806481 PASS, isolated mandatory stage2 regression PASS. Read-only FTPS preflight first."
+  "mode": "deploy",
+  "objective": "PSE PUB-029: production enforce response LLM stage for EVERY Agent answer; preflight #49569135213 PASS with 4/6 identical and exactly 2 scoped changed files Agent.php + KnowledgeAwarePlanner.php; source CI #49568806481 SUCCESS with mandatory LLM2 stage regression + SSE, failure-closed; guarded FTPS rollback/checksum only, no Astro/CMS writes."
 }
