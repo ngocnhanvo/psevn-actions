@@ -5,6 +5,7 @@ on:
     paths:
       - .github/workflows/pse-agent-admin-llm-trace-live-qa.yml
       - scripts/pse-agent-admin-llm-trace-live-qa.mjs
+      - scripts/pse-agent-numbered-news-live-qa.mjs
 permissions:
   contents: read
 concurrency:
@@ -35,3 +36,11 @@ jobs:
           node --check scripts/pse-agent-admin-llm-trace-live-qa.mjs
           node scripts/pse-agent-admin-llm-trace-live-qa.mjs
           echo 'PSE_CHAT_ADMIN_LIVE_QA=PASS synthetic_cleanup=PASS original_data_untouched=PASS'
+      - name: Verify PSE category filter and numbered-news content selection, purge synthetic session
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/pse-agent-numbered-news-live-qa.mjs
+          node scripts/pse-agent-numbered-news-live-qa.mjs
+          echo 'PSE_NUMBERED_NEWS_LIVE=PASS exact_session_cleanup=PASS' >> "$GITHUB_STEP_SUMMARY"
