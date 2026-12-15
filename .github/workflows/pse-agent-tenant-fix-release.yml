@@ -31,6 +31,8 @@ jobs:
           php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/Agent.php
           php -l source-php/wp-content/mu-plugins/esc-agent/src/Skills/CompanySkill.php
           php source-php/wp-content/mu-plugins/esc-agent/tests/pse-tenant-company-profile-contract.php
+          php -l source-php/wp-content/mu-plugins/esc-agent/tests/pse-history-esc-table-source.php
+          php source-php/wp-content/mu-plugins/esc-agent/tests/pse-history-esc-table-source.php
       - name: Checked FTPS rollout of ONLY CompanySkill and Agent with rollback
         shell: bash
         env:
@@ -53,3 +55,4 @@ jobs:
           # Regression for the owner's exact question; one synthetic session,
           # with automatic history cleanup. No full 10-question quota-heavy QA.
           python3 scripts/pse-agent-history-founding-live-qa.py --only-identity
+          python3 scripts/pse-agent-history-founding-live-qa.py --only-history-summary
