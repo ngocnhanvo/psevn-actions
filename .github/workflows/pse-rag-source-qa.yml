@@ -86,9 +86,9 @@ jobs:
               content=blob.read_bytes().replace(b'\r\n',b'\n')
               digest=hashlib.sha1(b'blob '+str(len(content)).encode()+b'\x00'+content).hexdigest()
               if relative=='wp-content/mu-plugins/pse-agent-rag.php':
-                  # Explicit one-shot reviewed PSE Planner source-only fallback candidate.
+                  # Reviewed PSE latest financial report source-only fallback candidate.
                   # Keep the audited pre-release legacy blob pin in the FTPS tool.
-                  reviewed='49fe56a35379388321c2ba6965dcc733e1289c9d'
+                  reviewed='cff12a16f8c3207d6cd53504e3e224c66879c450'
                   assert digest==reviewed and expected_sha in script, relative
               elif relative=='wp-content/mu-plugins/pse-agent-rag-documents.php':
                   # Current reviewed source only extends bounded offline PDF
@@ -196,7 +196,8 @@ jobs:
           print('RG2_014_PLAIN_PDF_SOURCE_QA=PASS real_three_pages=1 fail_closed_size=1')
           print('RG2_037_SOURCE_STATUS_CI_GUARD=PASS exact_public_id=1 source_locale=1 no_secret_logs=1')
 
-          print('RG2_041_SOURCE_PROVENANCE_QA=PASS read_only=1 no_extra_llm=1')
+          assert 'RG2_041_LATEST_FINANCIAL_REPORT=PASS' in fixture
+          print('RG2_041_SOURCE_PROVENANCE_QA=PASS read_only=1 no_extra_llm=1 latest_report=1')
           assert 'if ratio < 0.85 and (args.deploy or args.rag_only):' in script
           assert 'PSE_RAG_PREFLIGHT_DRIFT_ALLOWED' in script
           assert 'needs: verify-p03' in release
