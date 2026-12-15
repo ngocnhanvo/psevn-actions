@@ -1,3 +1,5 @@
 2026-12-15 PSE RAG v7 RG2-043 administrator LIVE read-only source counter acceptance.
 PHP source ngocnhanvo/psevn-php@master d32e185646d7c79ee0fb49f01d48dbf12d7779a1; guarded release #49438667111 SUCCESS (1 installed, 5 matched, remote SHA readback, 401 anonymous history). Verify real authenticated WordPress Tools/RAG journal indexed/empty/other figures reconcile, no invented first rebuild totals; current index and accepted 55/55 remain intact.
 QA must only read; NO CMS writes, NO rebuilt index, NO external LLM, NO Astro build.
+
+Read-only failure diagnosis after LIVE RG2-043 counters passed but historical monitor label check failed in #49439118245. Log only nonsecret field-presence flags to determine whether production page omitted the monitor section or legacy test made an invalid assertion. No CMS/index writes.
