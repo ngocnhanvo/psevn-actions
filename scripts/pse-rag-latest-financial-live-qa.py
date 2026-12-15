@@ -86,10 +86,21 @@ try:
         "correction_same_period": oracle["correction"] in reply,
         "original_date": "19/10/2026" in reply,
         "legacy_2020_blocked": not bool(re.search(r"2020\.04\.15|quý\s*1\s*năm\s*2020", reply, re.I)),
-        "source_bound": dtype == "verified_published_chronology",
+        # On reception-provider failure the same source-verified chronology
+        # is returned with the fail-closed navigation classification.
+        "source_bound": dtype == "verified_published_chronology" or (
+            dtype == "published_source_references"
+            and " mới nhất PSE (theo " in reply
+            and oracle["primary"] in reply
+            and oracle["correction"] in reply
+        ),
         "no_unsourced_figures": not bool(re.search(r"\d[\d.,]{5,}\s*(?:đồng|vnd)", reply, re.I)),
         "no_legacy_tenant": not bool(re.search(r"blue[\s-]?sea|xuongmunonbaohiem", reply, re.I)),
     }
+    print("PSE_LATEST_FINANCIAL_CLASSIFICATION=" + json.dumps({
+        "type": str(dtype)[:70], "status": str(response.get("status") or "")[:20],
+        "verified_chronology_marker": " mới nhất PSE (theo " in reply,
+    }, sort_keys=True))
     print("PSE_LATEST_FINANCIAL_LIVE_FLAGS=" + json.dumps(conditions, sort_keys=True))
     assert all(conditions.values()), "LIVE PSE latest finance chronology mismatch"
     print("PSE_LATEST_FINANCIAL_LIVE=PASS report=Q3_2026 correction=1 2020_rejected=1")
