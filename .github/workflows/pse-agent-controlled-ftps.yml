@@ -72,6 +72,26 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/pse-agent-ftps-release.py --admin-chat-audit-only --check-only
+      - name: Publish exact five admin audit files with FTPS rollback and hash readback
+        if: "startsWith(github.event.head_commit.message, 'release(pse-admin-chat-audit): deploy')"
+        shell: bash
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          x=json.loads(Path('.pse-agent-admin-chat-audit-release-request').read_text())
+          assert x['mode']=='deploy','Write requires reviewed mode=deploy'
+          PY
+          python3 scripts/pse-agent-ftps-release.py --admin-chat-audit-only --deploy
+          python3 scripts/pse-agent-ftps-release.py --admin-chat-audit-only --check-only | tee /tmp/pse-chat-audit-readback.txt
+          grep -q 'PSE_AGENT_FTPS_PREFLIGHT=PASS matched=5 mismatched_or_missing=0 missing=0 writes=0' /tmp/pse-chat-audit-readback.txt
+          echo 'PSE_ADMIN_AUDIT_FTPS=PASS hash_readback=5/5 NO_ASTRO_BUILD=1' >> "$GITHUB_STEP_SUMMARY"
       - name: Verify target, preview remote Agent delta, then publish ONLY Agent files
         if: "!startsWith(github.event.head_commit.message, 'release(pse-admin-chat-audit):')"
         shell: bash
