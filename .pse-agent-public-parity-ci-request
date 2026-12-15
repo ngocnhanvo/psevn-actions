@@ -40,3 +40,8 @@ TESTS=pse-planner-stream-integration.php + pse-mandatory-llm2.php via isolated c
 NO_DEPLOY=true
 NO_ASTRO_BUILD=true
 NO_CMS_WRITES=true
+
+2026-12-15 PSE PUB-029 mandatory response gate CI retry corrected isolated test fixture
+PHP_MASTER_SHA=d026398bc16851e03aae88c2a74347bd2f09df24
+TESTS=pse-mandatory-llm2.php smoke, native stream synthesis, no grounded PHP response fallback
+SOURCE_ONLY=true NO_DEPLOY=true
