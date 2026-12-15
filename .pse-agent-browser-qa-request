@@ -76,3 +76,11 @@ EXPECTED=three_CTA_descendants_first_welcome_after_copy_desktop_mobile + hidden_
 WORKFLOW=pse-agent-browser-live-qa.yml
 NO_ASTRO_BUILD=true
 NO_CMS_CONTENT_WRITES=true
+
+2026-12-15 PSE PUB-025 independent chatbox geometry/desktop-mobile QA retry
+CAUSE=shareholder_content_check_failed_before_chatbox_in_49454903626
+EXPECTED=chatbox_step_runs_even_on_unrelated_investor_failure
+SOURCE_ASTRO_SHA=5a6121ddeb85ac12dd6d9c213de2b96473ba05ae
+BUILD_REQUEST=49454776235
+NO_CMS_WRITE=true
+NO_BUILD=true
