@@ -14,6 +14,7 @@ parser.add_argument("--audit-only",action="store_true")
 parser.add_argument("--only-founding-date",action="store_true")
 parser.add_argument("--only-identity",action="store_true")
 parser.add_argument("--only-history-summary",action="store_true")
+parser.add_argument("--only-history-followup",action="store_true")
 args=parser.parse_args()
 config={}
 for line in os.environ.get("ENV_FILE","").splitlines():
@@ -38,6 +39,51 @@ def request(path,method="GET",payload=None):
     try:
         with urlopen(req,timeout=65) as resp:return resp.status,resp.read(140000)
     except HTTPError as err:return err.code,err.read(3000)
+
+if args.only_history_followup:
+    session=str(uuid.uuid4())
+    issues=[]
+    try:
+        def ask(message):
+            status,body=request("/wp-json/esc-agent/v1/chat","POST",
+                                {"sessionId":session,"message":message})
+            if status!=200:
+                issues.append("http_"+str(status))
+                return ""
+            return str(json.loads(body.decode("utf8")).get("message") or "")
+        # Actual same anonymous WordPress session. No mock response/provider.
+        history=ask("Hãy tóm tắt quá trình hình thành và phát triển của PSE")
+        year_dates=all(marker in history for marker in (
+            "07/08/2008","01/09/2008","22/12/2010","12/01/2011","30/01/2011","01/02/2011"))
+        clipped=bool(re.search(r"(?:được thành|Hóa c|Phân|Thành phố)\.\s*(?:\n|$)",history,re.I))
+        if not year_dates or clipped:issues.append("history_truncated_or_incomplete")
+        age=ask("vậy là đã hoạt động bao nhiêu lâu")
+        age_years=bool(re.search(r"\b18\s+năm\b",age))
+        age_source=("01/09/2008" in age)
+        age_missing=bool(re.search(r"chưa\s+thể\s+xác\s+minh|khoảng\s+năm\s+tính\s+từ\s+năm",age,re.I))
+        if not age_years or not age_source or age_missing:issues.append("age_followup_not_grounded")
+        # Maintain same subject/date in a third elliptical turn.
+        again=ask("thế hiện nay đã được mấy năm rồi?")
+        third_years=bool(re.search(r"\b18\s+năm\b",again)) and "01/09/2008" in again
+        if not third_years:issues.append("third_turn_context_lost")
+        print("PSE_HISTORY_THREE_TURN_LIVE_QA="+json.dumps({
+            "chronology_all_six":year_dates,"history_clipped":clipped,
+            "followup_18_years":age_years,"followup_start_01_09_2008":age_source,
+            "third_turn_context":third_years,"history_chars":len(history),
+            "followup_chars":len(age),"third_chars":len(again),
+            "raw_text_logged":False},ensure_ascii=False))
+    except (ValueError,UnicodeError) as exc:
+        issues.append("parse_"+type(exc).__name__)
+    finally:
+        try:
+            cleared,_=request("/wp-json/esc/v1/clear-chat-history?session_id="+session,"POST",{})
+            if cleared!=200:issues.append("cleanup_"+str(cleared))
+        except Exception as exc:
+            issues.append("cleanup_"+type(exc).__name__)
+    print("PSE_HISTORY_THREE_TURN_RESULT="+("PASS" if not issues else "FAIL")+
+          " failed="+",".join(issues))
+    if issues and not args.audit_only:raise SystemExit(1)
+    raise SystemExit(0)
 
 questions=[
     ("duration","pse thành lập bao lâu rồi"),
