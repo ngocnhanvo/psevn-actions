@@ -25,6 +25,10 @@ const headers = {
   "Content-Type": "application/json",
   Accept: "application/json",
   "X-ESC-Locale": "vi",
+  "X-ESC-Debug": "regression",
+  "X-ESC-Run-Id": "pse-news-cta-20261216",
+  "X-ESC-Test-Case": "news-choice",
+  "X-ESC-Test-Turn": "1",
 };
 const browser = await chromium.launch({headless: true});
 const page = await browser.newPage({locale:"vi-VN",viewport:{width:1400,height:960}});
@@ -39,6 +43,8 @@ async function ask(question) {
   assert(body && ["success","error"].includes(body.status),"Unrecognized Agent reply envelope");
   if (body.status !== "success") {
     // Only report status/error code, never customer or model raw text.
+    const events = Array.isArray(body.diagnostics?.events) ? body.diagnostics.events : [];
+    console.log("PSE_NUMBERED_NEWS_SAFETY_EVENTS=" + JSON.stringify(events.slice(-30)));
     console.log("PSE_NUMBERED_NEWS_LIVE_MODEL=" + stage + " status=error code=" +
       String(body.code || "unavailable").replace(/[^a-z0-9_-]/gi,"").slice(0,48));
     try {
