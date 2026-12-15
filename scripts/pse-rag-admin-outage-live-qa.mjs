@@ -67,7 +67,19 @@ try {
   console.log("RG2_055_INVALID_NONCE_HTTP="+String(refused.status())+
     " original_host="+String(new URL(refused.url()).hostname===origin.hostname)+
     " redirects_disallowed=1");
-  console.log("RG2_055_ADMIN_INVALID_NONCE_HTTP="+String(refused.status()));
+  const unauthorizedMarkup=(await refused.text()).slice(0,160000);
+  const unauthorizedSignals={
+    has_canary_json:/id=["']pse-rag-outage-canary["']/.test(unauthorizedMarkup),
+    has_admin_heading:/PSE RAG — Local Knowledge Search/.test(unauthorizedMarkup),
+    unauthorized_diagnostic:/Unauthorized diagnostic request/.test(unauthorizedMarkup),
+    login_form:/id=["']loginform["']/.test(unauthorizedMarkup),
+    challenge:/cf-chl-|captcha|just a moment|access denied/i.test(unauthorizedMarkup),
+    has_nonce_link:/id=["']pse-rag-outage-canary-link["']/.test(unauthorizedMarkup),
+  };
+  console.log("RG2_055_ADMIN_INVALID_NONCE_HTTP="+String(refused.status())+
+    " body_flags="+JSON.stringify(unauthorizedSignals));
+  assert(!unauthorizedSignals.has_canary_json,
+    "Invalid nonce exposed privileged canary results");
   assert.equal(refused.status(),403,"Invalid nonce was not rejected");
   console.log("RG2_055_ADMIN_NONCE_GUARD=PASS invalid_nonce_http=403");
   const response=await page.goto(target.toString(),{
