@@ -73,8 +73,12 @@ try {
     page_text_length: body.length,
     fields: Object.fromEntries(fieldLabels.map(label => [label, body.includes(label)])),
   }));
+  // The existing PHP monitor shows an explicit warning INSTEAD of "Trạng thái"
+  // when health requires attention; both are valid and must remain visible.
+  assert(body.includes("Trạng thái:") || body.includes("Cần kiểm tra:"),
+    "Missing both normal RAG state and actionable health warning");
   for (const phrase of [
-    "Theo dõi đồng bộ tự động", "Trạng thái:", "Tác vụ chờ:",
+    "Theo dõi đồng bộ tự động", "Phân loại sức khỏe:", "Tác vụ chờ:",
     "Lần xử lý gần nhất:", "Làm mới trạng thái",
   ]) assert(body.includes(phrase), "Missing live RAG monitoring field: " + phrase);
   assert.equal(await page.locator('input[name="action"][value="pse_rag_rebuild"]').count(), 1);
