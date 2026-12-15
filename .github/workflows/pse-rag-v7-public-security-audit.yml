@@ -1,4 +1,5 @@
 name: PSE RAG v7 anonymous public security surface (NO DEPLOY)
+# RG2-055 final public-private boundary verification after active compact index.
 on:
   push:
     branches: [main]
