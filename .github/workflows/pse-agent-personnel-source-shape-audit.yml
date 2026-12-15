@@ -1,0 +1,27 @@
+name: PSE personnel published source shape audit (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/pse-agent-personnel-source-shape-audit.py
+      - .github/workflows/pse-agent-personnel-source-shape-audit.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Inspect exact public WordPress personnel pages without logging text
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-agent-personnel-source-shape-audit.py
+          python3 scripts/pse-agent-personnel-source-shape-audit.py
