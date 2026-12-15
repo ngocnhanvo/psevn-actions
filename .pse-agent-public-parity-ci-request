@@ -19,3 +19,10 @@ NO_CMS_CONTENT_WRITE=true
 PHP_MASTER_SHA=0cf86112d6cdbce39b0fdcf85b5dd5420b8530d0
 RECHECK=legacy_EN_news_locale + new_shareholder_citation_guards
 NO_DEPLOY=true
+
+2026-12-15 PSE PUB-025 welcome CTA relocation source regression
+ASTRO_MASTER_SHA=05290f8fe73440acfb78476634bd222cbbd10d2d
+EXPECT=starter_CTA_nested_inside_welcome_message_under_copy + no_footer_strip + hidden_on_submit + restore_after_clear + mobile
+CI_ONLY=true
+NO_CMS_WRITES=true
+NO_ASTRO_BUILD=true
