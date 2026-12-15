@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "0e1ee4b2218aed1b7b53f9167f9fecf49e2ae4b8",
+  "php_sha": "279a0e6ebabe88c96b703044c45acae2e56a1925",
   "scope": "rag-only",
-  "objective": "Fix 'Báo cáo tài chính mới nhất' returning 2020 despite published 2026 Q3 statement; select real published Vietnamese WordPress financial-report category by original notice dates and pair appropriate Q3/2026 correction. Preserve exact-year financial facts, localized source isolation, v7 55/55 acceptance, OCR index and API safeguards.",
-  "release_note": "Source CI #49448319780 attempt 2 SUCCESS PHP+Astro; RG2_041_LATEST_FINANCIAL_REPORT=PASS (Q3/2026 + correction, 2020 false recency blocked, draft/EN excluded). Guarded existing RAG-only FTPS six-file release, one PHP change expected, atomic backup and SHA readback. Do not rebuild RAG index, alter editorial posts or trigger Astro build. Verify admin chatbot LIVE after release, no model-call tests without safeguards."
+  "objective": "Release one generalized verified latest-source resolver for PSE WordPress financial and annual reports, investor/news categories, WooCommerce products and future matching WordPress categories. Preserve original report disclosure dates/periods, source-only published links, exact ACF product_lang=vi, hidden/draft exclusion, finance and price guards. No CMS content/index writes, no Astro rebuild.",
+  "release_note": "Source+Astro regression #49450101297 SUCCESS: RG2_GENERIC_LATEST=PASS annual/dynamic_category/product/locale/price guard, RG2_041_LATEST_FINANCIAL_REPORT=PASS. Previous live Q3 correction #49448847520 SUCCESS. Use existing atomic six-file FTPS scoped release with production readback and rollback; QA on real WordPress after deploy."
 }
