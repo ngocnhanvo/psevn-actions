@@ -51,6 +51,18 @@ try {
   assert.equal(await page.locator("#loginform").count(), 0);
   assert((await page.locator(".wrap h1").first().innerText()).includes("PSE RAG"));
   const body = await page.locator(".wrap").innerText();
+  // RG2-043: verify the new admin-only, honest incremental source counters.
+  // These are last-sync journal observations, not an invented full-rebuild total.
+  const journalCounts = body.match(
+    /Kiểm kê nguồn theo nhật ký đồng bộ gần nhất:\s*(\d+)\s*bản ghi quan sát;\s*Có nội dung:\s*(\d+)\s*;\s*Trống, loại trừ hợp lệ:\s*(\d+)\s*;\s*Trạng thái khác\/cần xác minh:\s*(\d+)\s*\./u,
+  );
+  assert(journalCounts, "Production admin is missing the new incremental source counters");
+  const [observed, indexed, empty, other] = journalCounts.slice(1).map(Number);
+  assert(observed > 0, "Expected real last-sync journal observations on production");
+  assert.equal(observed, indexed + empty + other, "Source status counts do not reconcile");
+  assert(body.includes("không phải tổng số xuất bản"), "Admin source counts falsely imply a full-rebuild census");
+  console.log("RG2_043_ADMIN_SOURCE_COUNTS_LIVE=PASS " +
+    JSON.stringify({ observed, indexed, empty, other, read_only: true, fake_rebuild: false }));
   for (const phrase of [
     "Theo dõi đồng bộ tự động", "Trạng thái:", "Tác vụ chờ:",
     "Lần xử lý gần nhất:", "Làm mới trạng thái",
