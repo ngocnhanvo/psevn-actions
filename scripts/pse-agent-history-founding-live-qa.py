@@ -13,6 +13,7 @@ parser=argparse.ArgumentParser()
 parser.add_argument("--audit-only",action="store_true")
 parser.add_argument("--only-founding-date",action="store_true")
 parser.add_argument("--only-identity",action="store_true")
+parser.add_argument("--only-history-summary",action="store_true")
 args=parser.parse_args()
 config={}
 for line in os.environ.get("ENV_FILE","").splitlines():
@@ -44,6 +45,7 @@ questions=[
 ]
 if args.only_founding_date:questions=[item for item in questions if item[0]=="founding_date"]
 if args.only_identity:questions=[("identity","PSE là viết tắt của tên công ty nào?")]
+if args.only_history_summary:questions=[("history_summary","Hãy tóm tắt quá trình hình thành và phát triển của PSE")]
 failures=[]
 for label,question in questions:
     session=str(uuid.uuid4())
@@ -79,6 +81,15 @@ for label,question in questions:
             no_domain_identity=("doanh nghiep: pse.vn" not in normalized)
             print("PSE_COMPANY_IDENTITY_QA="+json.dumps({"http":code,"grounded_legal_name":grounded,"no_site_title_as_company":no_domain_identity,"legacy":old,"actions":actions},ensure_ascii=False))
             if bad or old or not grounded or not no_domain_identity:failures.append(label+":wrong_answer")
+        elif label=="history_summary":
+            # This must be an actual backend synthesis, not a mocked browser reply.
+            malformed=bool(re.search(r"(?:khoảng|gần|hơn|xấp xỉ)\s+năm\b(?!\s*\d)|(?:tính\s+từ|từ)\s+năm\s*(?:[.!?]|$)",reply,re.I))
+            chronology=("2008" in reply and "2011" in reply)
+            print("PSE_HISTORY_SUMMARY_GUARD_QA="+json.dumps({
+                "chronology_2008_2011":chronology,"has_missing_quantities":malformed,
+                "reply_nonempty":bool(reply.strip()),"legacy":old
+            },ensure_ascii=False))
+            if bad or old or malformed or not chronology:failures.append(label+":ungrounded_or_malformed")
         elif bad or old or not (founded or age) or (label=="founding_date" and not date):
             failures.append(label+":ungrounded")
     except (ValueError,UnicodeError) as exc:
