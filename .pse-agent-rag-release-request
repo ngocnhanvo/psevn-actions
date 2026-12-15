@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "c501d8c074547f1cafbeeef907db71c517e391f9",
+  "php_sha": "d32e185646d7c79ee0fb49f01d48dbf12d7779a1",
   "scope": "rag-only",
-  "objective": "Harden already deployed admin-only PSE RAG synthetic provider-failure canary so invalid nonce is rejected at WordPress admin_init BEFORE any response headers; preserve all verified source evidence and no production public changes.",
-  "release_note": "Source CI #49437299088 PHP+Astro both SUCCESS, guarded synthetic outage fixture 4/4. Previous LIVE QA saw HTTP200 invalid nonce despite canary not exposed; php admin_init early capability+nonce guard fixes HTTP status. Guarded six-file FTP release only, expected one code file modified and five unchanged, private rollback, hash readback, unauthorized agent history 401. No WordPress editorial write or Astro build. Rerun final four source LIVE canary afterward."
+  "objective": "Bring PSE Tools/RAG admin diagnostics into parity with current incremental RAG v7 source statuses, showing indexed, rendered-empty and other source count without inventing unavailable first-time rebuild totals. Preserve the accepted current 55-row RAG matrix, 403/403 PDF index, nonce 403 guard, no model changes.",
+  "release_note": "CI #49438423636 both PHP and Astro SUCCESS, RG2_043_ADMIN_SOURCE_COUNTS=PASS and RG2_043_ADMIN_INDEX_SOURCE_QA=PASS plus RG2_055_FINAL_MATRIX=PASS 55/55. Guarded RAG-only FTPS to existing 6 file allowlist: expected one installed, five matched, private backup and SHA readback, unauthorized history HTTP401. No Astro build, no WordPress editorial content/index rebuild. Following this release run administrator LIVE nonce+source metrics checks pinned to new PHP blob."
 }
