@@ -37,6 +37,7 @@ parser.add_argument("--vi-locale-migration-only", action="store_true", help="Rel
 parser.add_argument("--native-stream-only", action="store_true", help="Publish only PSE six-file native model streaming WordPress route")
 parser.add_argument("--mandatory-llm2-only", action="store_true", help="Publish only PSE three-file mandatory response LLM code")
 parser.add_argument("--admin-chat-audit-only", action="store_true", help="Publish five-file PSE admin chat model diagnostics and visibility")
+parser.add_argument("--news-followup-only", action="store_true", help="Publish only four PSE news follow-up and category presentation files")
 args = parser.parse_args()
 
 source = Path("source-php")
@@ -255,8 +256,17 @@ def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
 
 
 assert len(files) == 6 and len(files) == len(set(files))
-assert sum((args.security_only, args.tenant_fix_only, args.full_source_fix_only, args.contact_source_only, args.company_history_only, args.llm_diagnostics_only, args.rag_only, args.managed_llm_only, args.tablepress_chunker_only, args.tablepress_citations_only, args.knowledge_audit_only, args.native_stream_only, args.vi_locale_migration_only, args.mandatory_llm2_only, args.admin_chat_audit_only)) <= 1
-if args.admin_chat_audit_only:
+assert sum((args.security_only, args.tenant_fix_only, args.full_source_fix_only, args.contact_source_only, args.company_history_only, args.llm_diagnostics_only, args.rag_only, args.managed_llm_only, args.tablepress_chunker_only, args.tablepress_citations_only, args.knowledge_audit_only, args.native_stream_only, args.vi_locale_migration_only, args.mandatory_llm2_only, args.admin_chat_audit_only, args.news_followup_only)) <= 1
+if args.news_followup_only:
+    # PSE public news selection and category presentation; no data/index writes.
+    # Deploy exact four source files, retaining the existing rollback gate.
+    files = [
+        Path("wp-content/mu-plugins/esc-agent/src/Core/Context.php"),
+        Path("wp-content/mu-plugins/esc-agent/src/Core/AgentSynthesisPrompt.php"),
+        Path("wp-content/mu-plugins/esc-agent/src/Core/KnowledgeAwarePlanner.php"),
+        Path("wp-content/mu-plugins/esc-agent/src/Skills/ProductSkill.php"),
+    ]
+elif args.admin_chat_audit_only:
     # Source of truth: existing WordPress Agent/chat DB with no Astro rebuild.
     # Load new class before Context/Logger and bootstrap last.
     files = [
@@ -533,7 +543,7 @@ try:
             # For the RAG scope, read-only preflight must enforce the same
             # exact pinned drift gate as --deploy; a successful connection
             # alone is not evidence that the candidate can safely be released.
-            if ratio < 0.85 and (args.deploy or args.rag_only):
+            if ratio < 0.85 and (args.deploy or args.rag_only or args.news_followup_only):
                 approved = approved_audited_drift(rel, remote, ours)
                 if args.rag_only and not args.deploy:
                     print("PSE_RAG_PREFLIGHT_DRIFT_ALLOWED file=" + str(rel)
