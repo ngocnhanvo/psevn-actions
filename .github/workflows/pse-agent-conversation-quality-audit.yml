@@ -1,0 +1,35 @@
+name: PSE private conversation answer-quality inventory (SEALED READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-agent-conversation-quality-audit.yml
+      - scripts/pse-agent-conversation-quality-audit.mjs
+permissions:
+  contents: read
+concurrency:
+  group: pse-conversation-quality-audit-readonly
+  cancel-in-progress: false
+jobs:
+  history-audit:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Use runner Chrome without new browser download
+        run: command -v google-chrome && google-chrome --version
+      - name: Install matching Playwright package
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Inspect authenticated PSE chat history, output encrypted only
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/pse-agent-conversation-quality-audit.mjs
+          node scripts/pse-agent-conversation-quality-audit.mjs
