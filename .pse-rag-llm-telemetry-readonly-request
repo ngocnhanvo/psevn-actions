@@ -1,1 +1,3 @@
 PSE RG2 2026-12-14 after v7 reindex. Authorized privacy-safe READ-ONLY telemetry audit for last 3h: current aggregated Planner/synthesis provider availability/cooldowns/failover, actual request p50/p90 and Skill duration, to diagnose live synthetic multi-topic provider error and RG2-039/045/046. Do not log raw prompts, responses, keys, paths or session identifiers. NO CMS, FTPS or model API writes.
+
+2026-12-15 mandatory LLM2 postrelease provider health audit: stage2 Cloudflare/Groq/Gemini request errors, quota/cooldown, read-only bounded safe aggregates without prompts/answers/session IDs.
