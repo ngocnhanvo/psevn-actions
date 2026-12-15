@@ -10,3 +10,5 @@ cleanup_synthetic_sessions=true
 release_run_revision4=49202311019
 index_postdeploy=49202672946
 required=2026_corrected_live_json_and_sse_and_cleanup
+
+rg2_055_current_compact_403_parity=2026-12-15 verified_finance_json_and_sse_real_release
