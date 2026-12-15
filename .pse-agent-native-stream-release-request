@@ -6,6 +6,6 @@
   "php_sha": "d026398bc16851e03aae88c2a74347bd2f09df24",
   "astro_sha": "a21791e642e435936ea9ba0f7cdb866ec2bc9a97",
   "ci_run_id": 49568806481,
-  "mode": "deploy",
-  "objective": "PSE PUB-029: production enforce response LLM stage for EVERY Agent answer; preflight #49569135213 PASS with 4/6 identical and exactly 2 scoped changed files Agent.php + KnowledgeAwarePlanner.php; source CI #49568806481 SUCCESS with mandatory LLM2 stage regression + SSE, failure-closed; guarded FTPS rollback/checksum only, no Astro/CMS writes. Explicit guarded deploy commit marker required by existing workflow; prior #49569322663 failed safely with zero writes (publish skipped), keeping source pin unchanged."
+  "mode": "preflight",
+  "objective": "PUB-029 exact production Agent.php SHA read-only after prior protected deployment #49569608691 rejected 0.736589 similarity; private rollback PASS. Print baseline blob for one-time exact-pair audit; PHP/ASTRO CI source pins unchanged. No writes."
 }
