@@ -32,3 +32,11 @@ ASTRO_MASTER_SHA=5a6121ddeb85ac12dd6d9c213de2b96473ba05ae
 VERIFY=all_PSE_Agent_Vitest_and_TypeScript + welcome_nested_CTA
 CI_ONLY=true
 NO_ASTRO_BUILD=true
+
+2026-12-15 PSE PUB-029 mandatory second LLM response source CI
+PHP_MASTER_SHA=80f3ca1e481e4384ad093382cd5413b701922571
+ASTRO_MASTER_SHA=a21791e642e435936ea9ba0f7cdb866ec2bc9a97
+TESTS=pse-planner-stream-integration.php + pse-mandatory-llm2.php via isolated child; every answer route, provider exhausted, no PHP fallback
+NO_DEPLOY=true
+NO_ASTRO_BUILD=true
+NO_CMS_WRITES=true
