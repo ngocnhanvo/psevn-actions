@@ -65,7 +65,7 @@ jobs:
               ftp.retrbinary('RETR '+remote,recv,blocksize=8192)
           content=data.getvalue().replace(b'\r\n',b'\n')
           digest=hashlib.sha1(b'blob '+str(len(content)).encode()+bytes([0])+content).hexdigest()
-          assert digest=='5be49151ba21ce2bbdf39ac7d49067fc7be3cbee', (
+          assert digest=='7f3c7b0bd3fc602471baac2cd1b88c0914dbe54c', (
               'Reviewed admin canary PHP release has not been deployed')
           print('RG2_055_ADMIN_FTPS_SOURCE_PROOF=PASS exact_reviewed_blob=1 readonly=1')
           PY
