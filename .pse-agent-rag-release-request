@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "f3282961d843166d209a49dae5c068d57c4f2db1",
+  "php_sha": "13b3f7cfad6099f51829a3b1730b4463d76702ce",
   "scope": "rag-only",
-  "objective": "Repair source-grounded PSE company-history response: no 125-byte incomplete words, calculate actual operating/founding duration from published WordPress ESC Table dates, resolve elliptical followup using current chat context, prevent false quantitative claims. No CMS/index edits, no Astro build.",
-  "release_note": "2026-12-15 owner reported 07/08/2008 timeline summaries clipped mid-sentence and follow-up 'vậy là đã hoạt động bao nhiêu lâu' returned incomplete-number abstention. PHP master 76f28c2b0172ab8aab5b22401e12a32f5e11212e changes only pse-agent-rag.php + offline regression fixture (already-deployed Agent.php response guard unchanged). Six-file guarded FTPS source pin/check + P0.3 live source provenance, private rollback and hash readback. Separate three-turn live QA uses one disposable session/cleans history. Initial guarded run #49551453551 stopped before FTPS (no writes) on isolated test stub wp_date() requiring a mandatory timestamp; WordPress supports optional timestamp. Corrected fixture signature in PHP master f3282961d843166d209a49dae5c068d57c4f2db1. Re-run full source and FTPS gate with no guard bypass."
+  "objective": "PSE answer relevance P0: published leadership and role titles from exact current personnel Pages/ESC Table links, no cross-topic company/product overview fallback, distinguish Giám đốc from unverified Tổng giám đốc, preserve RAG v7 behavior and source provenance. No WordPress content edits/index rebuild/Astro build.",
+  "release_note": "Owner reports after verified company history/age flow, question 'bây giờ ai là tổng giám đốc' returned 'Doanh nghiệp: pse.vn' plus product groups. PHP master 13b3f7cfad6099f51829a3b1730b4463d76702ce source-first dynamic page/role resolver with exact role, missing-source fail closed, locale and tenant guards; Agent accepts verified_published_personnel_fact; RAG regression adds management/board/supervision fixtures. Existing six-file PSE RAG FTPS release requires P0.3 source QA, PHP regression, guarded private rollback and readback. After deploy run independent live same-session multi-domain QA."
 }
