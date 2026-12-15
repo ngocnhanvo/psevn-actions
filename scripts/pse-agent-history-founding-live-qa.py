@@ -15,6 +15,7 @@ parser.add_argument("--only-founding-date",action="store_true")
 parser.add_argument("--only-identity",action="store_true")
 parser.add_argument("--only-history-summary",action="store_true")
 parser.add_argument("--only-history-followup",action="store_true")
+parser.add_argument("--only-personnel-cross-topic",action="store_true")
 args=parser.parse_args()
 config={}
 for line in os.environ.get("ENV_FILE","").splitlines():
@@ -39,6 +40,51 @@ def request(path,method="GET",payload=None):
     try:
         with urlopen(req,timeout=65) as resp:return resp.status,resp.read(140000)
     except HTTPError as err:return err.code,err.read(3000)
+
+if args.only_personnel_cross_topic:
+    # Real WordPress REST: a single new synthetic session with an explicit
+    # topic switch, not three isolated prompts and not mocked LLM responses.
+    session=str(uuid.uuid4())
+    problems=[]
+    checks={}
+    try:
+        def ask(message):
+            status,body=request("/wp-json/esc-agent/v1/chat","POST",
+                                {"sessionId":session,"message":message})
+            if status!=200:
+                problems.append("http_"+str(status))
+                return "",None
+            result=json.loads(body.decode("utf8"))
+            return str(result.get("message") or ""),result.get("data")
+        history,_=ask("Hãy tóm tắt quá trình hình thành và phát triển của PSE")
+        checks["history_source"]=("07/08/2008" in history and "01/02/2011" in history)
+        age,_=ask("VẬY đã hoạt động bao lâu rồi")
+        checks["age_source"]=("01/09/2008" in age and bool(re.search(r"\b18\s+năm\b",age)))
+        role,source=ask("bây giờ ai là tổng giám đốc")
+        checks["no_product_fallback"]=not bool(re.search(
+            r"các nhóm sản phẩm|doanh nghiệp:\s*\*?\*?pse\.vn|danh mục sản phẩm",role,re.I))
+        checks["published_director"]=("Trịnh Văn Chương" in role and "Giám đốc" in role)
+        checks["role_not_inferred"]=("chưa xác minh được" in role.lower() and "Tổng giám đốc" in role)
+        checks["personnel_source"]=("/ban-giam-doc" in role and
+            isinstance(source,dict) and source.get("type")=="verified_published_personnel_fact")
+        chair,_=ask("hiện nay ai là chủ tịch hội đồng quản trị PSE?")
+        checks["board_source"]=("Nguyễn Cao Khải" in chair and "/hoi-dong-quan-tri" in chair)
+        if not all(checks.values()):problems.append("grounding_or_topic_mismatch")
+        print("PSE_PERSONNEL_CROSS_TOPIC_LIVE_QA="+json.dumps({
+            **checks,"turns":4,"no_raw_conversation_logging":True
+        },ensure_ascii=False))
+    except (ValueError,UnicodeError) as exc:
+        problems.append("parse_"+type(exc).__name__)
+    finally:
+        try:
+            cleared,_=request("/wp-json/esc/v1/clear-chat-history?session_id="+session,"POST",{})
+            if cleared!=200:problems.append("cleanup_"+str(cleared))
+        except Exception as exc:
+            problems.append("cleanup_"+type(exc).__name__)
+    print("PSE_PERSONNEL_CROSS_TOPIC_RESULT="+("PASS" if not problems else "FAIL")+
+          " failures="+",".join(problems))
+    if problems and not args.audit_only:raise SystemExit(1)
+    raise SystemExit(0)
 
 if args.only_history_followup:
     session=str(uuid.uuid4())
