@@ -5,6 +5,7 @@ Loads a bounded compressed index over validated PSE FTPS. Never emits source
 text/FTPS credentials. This does NOT claim production PHP-FPM p95 or rebuild time.
 """
 import ftplib
+import gzip
 import io
 import json
 import os
@@ -60,6 +61,17 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
     rel="generations/"+generation+"/search-vi.json.gz"
     compressed=read(ftp,rel,25*1024*1024)
     assert len(compressed)>=1000 and compressed.startswith(b"\x1f\x8b")
+    # Existing pre-compact RagIndex baseline cannot read string postings.
+    # Compare only the current production binary for load/search p95; a
+    # separate same-generation legacy-vs-packed benchmark tests the A/B.
+    raw=gzip.decompress(compressed)
+    assert 10000<len(raw)<180*1024*1024
+    head=json.loads(raw)
+    fmt=head.get("posting_format")
+    assert fmt in (None,"json_term_map_v1"), "Unreviewed posting format"
+    active_compact=fmt=="json_term_map_v1"
+    del raw,head
+
     with tempfile.TemporaryDirectory(prefix="pse-rag-private-benchmark-") as tmp:
         rootdir=Path(tmp)
         (rootdir/"ready.json").write_bytes(ready_raw)
@@ -104,28 +116,35 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
             assert metric.get("not_full_wordpress_build_time") is True
             assert metric.get("php_memory_limit_mib")==256
             return metric
-        old=run_variant("baseline",
-            "source-php-before/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php")
         current=run_variant("optimized",
             "source-php/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php")
-        assert old["index_chunks"]==current["index_chunks"],"A/B corpus drift"
-        assert old["nonempty_synthetic_queries"]==current["nonempty_synthetic_queries"]
-        assert old["source_search_samples"]==current["source_search_samples"]==24
-        # Aggregate-only; no real search queries, citations or source text
-        # are printed. Never conflate copied PHP CLI memory with production FPM.
-        improvement=round(old["peak_real_mib"]-current["peak_real_mib"],2)
+        assert current["source_search_samples"]==24
+        # Aggregate-only. A legacy-only A/B is meaningful while the active
+        # generation is legacy; after compact cutover, source-php-before is
+        # no longer compatible. Never misreport its absent search hits.
         print("RG2_046_RUNNER_COPY_PROBE="+json.dumps(current,separators=(",",":")))
-        print("RG2_046_SAME_CORPUS_AB="+json.dumps({
-            "index_chunks":current["index_chunks"],
-            "before_peak_mib":old["peak_real_mib"],
-            "after_peak_mib":current["peak_real_mib"],
-            "memory_saved_mib":improvement,
-            "before_load_search_p95_ms":old["load_plus_search_p95_ms"],
-            "after_load_search_p95_ms":current["load_plus_search_p95_ms"],
-            "is_same_immutable_index_generation":True,
-            "not_production_php_fpm":True,
-            "no_host_writes":True,
-        },sort_keys=True,separators=(",",":")))
+        if active_compact:
+            print("RG2_046_CURRENT_COMPACT_COPY=PASS active_immutable=1"+
+                  " 256MiB_limit=1 source_search_samples=24"+
+                  " no_production_FPM_p95_claim=1")
+        else:
+            old=run_variant("baseline",
+                "source-php-before/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php")
+            assert old["index_chunks"]==current["index_chunks"],"A/B corpus drift"
+            assert old["nonempty_synthetic_queries"]==current["nonempty_synthetic_queries"]
+            assert old["source_search_samples"]==current["source_search_samples"]==24
+            improvement=round(old["peak_real_mib"]-current["peak_real_mib"],2)
+            print("RG2_046_SAME_CORPUS_AB="+json.dumps({
+                "index_chunks":current["index_chunks"],
+                "before_peak_mib":old["peak_real_mib"],
+                "after_peak_mib":current["peak_real_mib"],
+                "memory_saved_mib":improvement,
+                "before_load_search_p95_ms":old["load_plus_search_p95_ms"],
+                "after_load_search_p95_ms":current["load_plus_search_p95_ms"],
+                "is_same_immutable_index_generation":True,
+                "not_production_php_fpm":True,
+                "no_host_writes":True,
+            },sort_keys=True,separators=(",",":")))
         print("RG2_046_PRIVATE_BENCHMARK=PASS no_source_content_logged=1 no_live_cms_write=1")
         print("RG2_046_SOURCE_COPY_BOUNDS=PASS version=7 private_index_bytes="+
               str(len(compressed))+" no_content_leak=1 ftps_writes=0")
