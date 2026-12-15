@@ -19,6 +19,8 @@ base=wp.geturl().rstrip("/")
 def request(path,method="GET",payload=None):
     headers={"Accept":"application/json","User-Agent":"PSE-Contact-Synthetic-QA",
        "Authorization":"Bearer "+env["WOO_SECRET"],"X-ESC-Woo-Key":env["WOO_KEY"]}
+    if path.endswith("/chat") and method=="POST":
+        headers.update({"X-ESC-Debug":"regression","X-ESC-Run-Id":"llm2-diagnostic","X-ESC-Test-Case":"contact","X-ESC-Test-Turn":"1"})
     data=None
     if payload is not None:
         data=json.dumps(payload,ensure_ascii=False).encode("utf-8")
@@ -43,6 +45,8 @@ for label,question in [
         steps=row.get("data") or {}
         data=json.dumps(steps,ensure_ascii=False,default=str)
         names=[str(x.get("skill"))+":"+str(x.get("action")) for x in steps.values() if isinstance(x,dict)] if isinstance(steps,dict) else []
+        events=(row.get("diagnostics") or {}).get("events") or []
+        print("PSE_LLM2_CONTACT_PROVIDER_TRACE="+json.dumps({"label":label,"code":row.get("code"),"calls":[{"event":e.get("event"),"stage":e.get("stage"),"result":e.get("result"),"error_type":e.get("error_type"),"reason":e.get("reason")} for e in events if isinstance(e,dict) and e.get("event") in ("llm_request","llm_response","synthesis_failed","llm_failover")][:14]},ensure_ascii=False))
         flags={"reply_chars":len(reply),"response_status":str(row.get("status",""))[:25],
            "has_official_email_in_reply":("info@pse.vn" in reply),
            "has_contact_page_in_reply":("/lien-he" in reply),
