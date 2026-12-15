@@ -63,6 +63,16 @@ try {
   assert(body.includes("không phải tổng số xuất bản"), "Admin source counts falsely imply a full-rebuild census");
   console.log("RG2_043_ADMIN_SOURCE_COUNTS_LIVE=PASS " +
     JSON.stringify({ observed, indexed, empty, other, read_only: true, fake_rebuild: false }));
+  // Safe, label-only diagnostic: no admin text, cookies or credentials in logs.
+  const fieldLabels = [
+    "Theo dõi đồng bộ tự động", "PDF đang cần OCR:",
+    "Phân loại sức khỏe:", "Trạng thái:", "Tác vụ chờ:",
+    "Lần xử lý gần nhất:", "Làm mới trạng thái",
+  ];
+  console.log("RG2_043_ADMIN_MONITOR_FIELD_FLAGS=" + JSON.stringify({
+    page_text_length: body.length,
+    fields: Object.fromEntries(fieldLabels.map(label => [label, body.includes(label)])),
+  }));
   for (const phrase of [
     "Theo dõi đồng bộ tự động", "Trạng thái:", "Tác vụ chờ:",
     "Lần xử lý gần nhất:", "Làm mới trạng thái",
