@@ -127,6 +127,11 @@ for label,question,expected_paths in cases:
             "not_raw_backend_error":not bool(re.search(r"wp-config\.php|stack.trace|/home/|api[_ -]?key",message,re.I)),
             "not_legacy_tenant":not bool(re.search(r"blue[\s-]?sea|xuongmunonbaohiem",message,re.I)),
         }
+        # Log only response classification, never the answer, token, or session ID.
+        print("PSE_GENERIC_"+label+"_CLASSIFICATION="+json.dumps({
+            "type":str(dtype)[:70], "status":str(reply.get("status") or "")[:20],
+            "answer_present":bool(message), "verified_chronology_marker":" mới nhất PSE (theo " in message,
+        },sort_keys=True))
         print("PSE_GENERIC_"+label+"_LIVE_FLAGS="+json.dumps(flags,sort_keys=True))
         if not all(flags.values()):
             failures.append(label+":source_mismatch")
