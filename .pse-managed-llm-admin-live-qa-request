@@ -1,3 +1,5 @@
 PSE managed LLM production read-only readback after authenticated encrypted legacy import run #49031474209: expect active true, two nonempty priority queues, model profiles with masked keys, no CMS/model calls.
 
 2026-12-15 PSE mandatory response LLM 2 postdeploy read-only admin queue validation: Groq 429 + Gemini 401 diagnosed on independent regression; verify managed lanes and profile count without keys or writes.
+
+2026-12-15 Read-only reconfirm three lanes (two public, one admin), masked providers and keys. No WordPress writes.
