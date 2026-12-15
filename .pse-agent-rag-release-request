@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "279a0e6ebabe88c96b703044c45acae2e56a1925",
+  "php_sha": "f8114930111f05c4354c895afe2a40aab4f00fb7",
   "scope": "rag-only",
-  "objective": "Release one generalized verified latest-source resolver for PSE WordPress financial and annual reports, investor/news categories, WooCommerce products and future matching WordPress categories. Preserve original report disclosure dates/periods, source-only published links, exact ACF product_lang=vi, hidden/draft exclusion, finance and price guards. No CMS content/index writes, no Astro rebuild.",
-  "release_note": "Source+Astro regression #49450101297 SUCCESS: RG2_GENERIC_LATEST=PASS annual/dynamic_category/product/locale/price guard, RG2_041_LATEST_FINANCIAL_REPORT=PASS. Previous live Q3 correction #49448847520 SUCCESS. Use existing atomic six-file FTPS scoped release with production readback and rollback; QA on real WordPress after deploy. Original run #49450217507 blocked before deploy by browser wp-login timeout. Independent IPv4/IPv6 diagnostic #49450604880 confirms admin.pse.vn/wp-login.php HTTP 200 via IPv4 and no IPv6 DNS; browser provenance gate now resolves the allowlisted host over IPv4 while retaining all authenticated P0.3 assertions. Recheck fresh source SHA and proceed only when gate passes."
+  "objective": "Release PSE's verified published WordPress history timeline response and final-answer missing-quantity guard. Preserve real dated PSE Page/ESC Table evidence, finance/locale/newest-source protections, and existing RAG v7 behavior. No CMS writes, no Astro build.",
+  "release_note": "2026-12-15 source regression adds missing-number guard and verifiedPublishedHistorySummary; first tenant-fix FTPS applied Agent.php with hash readback but unrelated old-host QA failed. Independent history live QA observed history summary lacked 2008/2011, prompting source-first published timeline resolver. Run existing six-file RAG FTPS release after full PHP regression and P0.3 WordPress source preflight; do not bypass protections."
 }
