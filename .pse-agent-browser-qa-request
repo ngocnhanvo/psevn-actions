@@ -67,3 +67,12 @@ NO_ASTRO_BUILD=true
 2026-12-13 POST_FIX shareholder language field native WordPress writer PASS run=49025203214 repaired_ids=82508,82480,82558; verify exact first six public archive parity and existing Agent tests; STRICT_READONLY_QA=true.
 2026-12-13 PSE LOCAL_RAG_ESC_PARITY postdeploy regression. PHP_SHA=bb23347a226625fad3de12c585671d05eec8d785; verify news/shareholder chronological guarantees, real PSE chat/history/cookies/desktop/mobile, read-only content and no Astro deploy.
 2026-12-13 PSE local RAG production FULL_AGENT_QA RETRY ONCE after live run #49027860760 timeout at unmodified first company-answer wait 35s; investor and latest news PASS. Need independent outcome; source SHA bb23347a226625fad3de12c585671d05eec8d785 unchanged. No CMS write/deploy.
+
+2026-12-15 PUB-025 PSE welcome CTA ESC-placement post-WordPress-build browser QA
+ASTRO_SOURCE=5a6121ddeb85ac12dd6d9c213de2b96473ba05ae
+SOURCE_CI_RUN=49454657043_SUCCESS
+WP_BUILD_REQUEST_RUN=49454776235_SUCCESS_ACCEPTED
+EXPECTED=three_CTA_descendants_first_welcome_after_copy_desktop_mobile + hidden_on_send + restored_after_clear + existing_browser_regressions
+WORKFLOW=pse-agent-browser-live-qa.yml
+NO_ASTRO_BUILD=true
+NO_CMS_CONTENT_WRITES=true
