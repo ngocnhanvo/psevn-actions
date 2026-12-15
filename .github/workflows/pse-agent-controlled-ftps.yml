@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [.pse-agent-live-release-request]
+    paths: [.pse-agent-live-release-request, .pse-agent-admin-chat-audit-release-request]
 permissions:
   contents: read
 concurrency:
@@ -36,6 +36,7 @@ jobs:
           php -l source-php/wp-content/mu-plugins/esc-agent.php
           echo 'PSE_AGENT_PHP_SOURCE_LINT=PASS'
       - name: Verify target, preview remote Agent delta, then publish ONLY Agent files
+        if: "!startsWith(github.event.head_commit.message, 'release(pse-admin-chat-audit):')"
         shell: bash
         env:
           ENV_FILE: ${{ secrets.ENV_FILE }}
