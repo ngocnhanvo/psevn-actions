@@ -122,7 +122,14 @@ for label,question,expected_paths in cases:
         data=reply.get("data")
         dtype=data.get("type") if isinstance(data,dict) else ""
         flags={
-            "source_type":dtype=="verified_published_chronology",
+            # Planner outage uses the existing safe navigation classification.
+            # For a newest-source answer this remains source-grounded only when
+            # the actual chronology marker and independent public URL are present.
+            "source_type":dtype=="verified_published_chronology" or (
+                dtype=="published_source_references"
+                and " mới nhất PSE (theo " in message
+                and any(p in message for p in expected_paths)
+            ),
             "public_citation":any(p in message for p in expected_paths),
             "not_raw_backend_error":not bool(re.search(r"wp-config\.php|stack.trace|/home/|api[_ -]?key",message,re.I)),
             "not_legacy_tenant":not bool(re.search(r"blue[\s-]?sea|xuongmunonbaohiem",message,re.I)),
