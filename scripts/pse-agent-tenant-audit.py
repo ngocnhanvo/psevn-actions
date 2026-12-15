@@ -14,7 +14,7 @@ for line in os.environ.get("ENV_FILE","").splitlines():
     k,v=line.split("=",1)
     if k in {"WC_URL","WOO_KEY","WOO_SECRET"}: vals[k]=v.strip().strip("\\\"'")
 wp=urlsplit(vals.get("WC_URL",""))
-assert wp.scheme=="https" and wp.hostname=="admin-pse.webnvn.com" and wp.port in (None,443) and wp.path in ("","/") and not wp.username and not wp.password
+assert wp.scheme=="https" and wp.hostname in ("admin-pse.webnvn.com","admin.pse.vn") and wp.port in (None,443) and wp.path in ("","/") and not wp.username and not wp.password
 assert vals.get("WOO_KEY") and vals.get("WOO_SECRET")
 base=wp.geturl().rstrip("/")
 def request(path, method="GET", data=None, auth=False):
