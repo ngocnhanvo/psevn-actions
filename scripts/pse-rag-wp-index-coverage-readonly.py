@@ -546,4 +546,50 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=35) as ftp:
           "source_status_snapshot_atomic="+str(classes["owner:status_changed_during_audit"]==0).lower()
           +" queued_not_automatically_processed=1")
     print("RG2_SOURCE_SKIP_CLASS_DIAGNOSTIC=PASS no_public_private_data=1 FTPS_WRITES=0")
-    print("RG2_WP_INDEX_INVENTORY=OBSERVED READ_ONLY=PASS full_document_link_parity=NOT_YET_VERIFIED")
+    # Final P0 acceptance is an explicit all-source/all-original-link gate,
+    # NOT the success of a read-only script or a completed OCR queue run.
+    # A public post with empty effective content is a classified exclusion;
+    # a stale parent, orphan link, missing source or untrusted OCR is not.
+    empty_exclusions={
+        pid for kind in ids for pid in missing[kind]
+        if source[pid].get("state")=="empty_body"
+        and source[pid]["lang"] in ("vi","en")
+        and not source[pid].get("has_body")
+        and not source[pid].get("has_table")
+        and not source[pid].get("document_links")
+    }
+    all_absent={pid for kind in ids for pid in missing[kind]}
+    proof=(
+        total>0
+        and all(source[pid]["lang"] in ("vi","en")
+                for kind in ids for pid in ids[kind])
+        and all(not stale[kind] for kind in ids)
+        and all_absent==empty_exclusions
+        and len(missing_link_pairs)==0
+        and not any(missing_file_formats.values())
+        and not ocr_items and not pending_without_link
+        and not queue_drift and not affected
+        and classes["owner:status_changed_during_audit"]==0
+        and not gap_unknown_owners and not missing_without_ocr
+        and not (table_ref_ids-table_owners)
+    )
+    summary={
+        "published":total,
+        "indexed_parent":total-len(all_absent),
+        "classified_empty_parent":len(empty_exclusions),
+        "public_link_pairs":len(linked_by_owner),
+        "published_pdf_links":published_file_formats["pdf"],
+        "indexed_pdf_links":published_file_formats["pdf"]-missing_file_formats["pdf"],
+        "published_doc_links":published_file_formats["doc"],
+        "indexed_doc_links":published_file_formats["doc"]-missing_file_formats["doc"],
+        "pending_ocr":len(ocr_items),
+        "stale_parent":sum(len(stale[k]) for k in ids),
+        "partial_status":len(affected),
+        "source_snapshot_atomic":not classes["owner:status_changed_during_audit"],
+        "read_only":True,
+    }
+    print("RG2_001_FULL_SOURCE_INDEX_PARITY="+
+          ("PASS " if proof else "NOT_YET_VERIFIED ")+
+          json.dumps(summary,sort_keys=True))
+    print("RG2_WP_INDEX_INVENTORY=OBSERVED READ_ONLY=PASS full_document_link_parity="+
+          ("PASS" if proof else "NOT_YET_VERIFIED"))
