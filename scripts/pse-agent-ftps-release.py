@@ -99,7 +99,7 @@ def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
         return (
             git_blob(live) == "7fdec0a15c311ecca13465576b9e76fcfc440845"
             and git_blob(candidate) == "6a1df2a2f7d7bcee05faac4c532354e47a0ad456"
-            and b"B\xe1\xba\xaet BU\xe1\xbb\x98C LLM PH\xe1\xba\xa2N H\xe1\xbb\x92I" in candidate
+            and "BẮT BUỘC LLM PHẢN HỒI".encode("utf-8") in candidate
             and "Bạn muốn tôi tóm tắt bài số mấy?".encode("utf-8") in candidate
         )
     # ONE reviewed PSE LLM2 migration, never an arbitrary drift override.
