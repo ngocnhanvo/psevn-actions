@@ -1,0 +1,10 @@
+{
+  "project": "pse.vn",
+  "repo": "ngocnhanvo/psevn-php",
+  "branch": "master",
+  "scope": "admin-chat-audit-five-files-only",
+  "php_sha": "d3884e619d5fb3c7250ea14839fe3ca227d00bde",
+  "ci_run_id": 49578608724,
+  "mode": "preflight",
+  "objective": "WordPress tools.php?page=pse-agent-conversations: hide visitor-cleared rows and fully cleared sessions by default, explicit show-hidden toggle; per-question model1/model2 actual provider attempts, HTTP/error metadata including no-answer; no API secrets. CI success, new metadata table, private deletion cascade. Read-only FTPS source drift check."
+}
