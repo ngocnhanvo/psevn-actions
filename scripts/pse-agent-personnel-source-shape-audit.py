@@ -46,6 +46,15 @@ def inspect_slug(slug):
                 "director_role":bool(re.search(r"giám\s*đốc",rowtext,re.I)),
                 "chair_role":bool(re.search(r"chủ\s*tịch",rowtext,re.I)),
                 "person_name":any(name in rowtext for name in ("Trịnh Văn Chương","Nguyễn Cao Khải","Phạm Hoài Hương")),
+                "cell_shapes":[{
+                    "has_header":bool(re.search(r"chức\s*vụ",textcell,re.I)),
+                    "has_person":any(name in textcell for name in ("Trịnh Văn Chương","Nguyễn Cao Khải","Phạm Hoài Hương")),
+                    "has_role":bool(re.search(r"giám\s*đốc|chủ\s*tịch|trưởng\s*ban\s*kiểm\s*soát",textcell,re.I)),
+                    "breaks":len(re.findall(r"<br\b",cell,re.I)),
+                    "paragraphs":len(re.findall(r"<p\b",cell,re.I)),
+                    "tags":re.findall(r"<([a-z][a-z0-9]*)\b",cell,re.I)[:12],
+                } for cell,textcell in zip(cells,textcells)],
+
             })
         table_layout.append(row_layout)
 
