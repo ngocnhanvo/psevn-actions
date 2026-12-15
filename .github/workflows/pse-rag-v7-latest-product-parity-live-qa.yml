@@ -1,4 +1,5 @@
 name: PSE RAG v7 dated disclosures and live WooCommerce price parity (NO DEPLOY)
+# RG2-055 final live source chronology and WooCommerce parity after 403/403 PDF ingestion.
 on:
   push:
     branches: [main]
