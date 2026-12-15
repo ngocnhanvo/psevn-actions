@@ -17,10 +17,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for site in admin.pse.vn pse.vn; do
+          for target in admin.pse.vn/wp-login.php admin-pse.webnvn.com/wp-login.php admin.pse.vn/wp-json/ pse.vn/; do
+            site=${target%%/*}
             for family in -4 -6; do
-              out=$(curl "$family" --http1.1 --connect-timeout 5 --max-time 11                 --silent --show-error --output /dev/null                 --write-out 'http=%{http_code} connect=%{time_connect} tls=%{time_appconnect} total=%{time_total}'                 --user-agent 'Mozilla/5.0 PSE-ReadOnly-Source-Diagnostic'                 "https://$site/" 2>&1) && status=pass || status=blocked
-              echo "RG2_PROBE site=$site ip=$family result=$status $out"
+              out=$(curl "$family" --http1.1 --connect-timeout 5 --max-time 11                 --silent --show-error --output /dev/null                 --write-out 'http=%{http_code} connect=%{time_connect} tls=%{time_appconnect} total=%{time_total}'                 --user-agent 'Mozilla/5.0 PSE-ReadOnly-Source-Diagnostic'                 "https://$target" 2>&1) && status=pass || status=blocked
+              echo "RG2_PROBE target=$target ip=$family result=$status $out"
             done
           done
           echo 'RG2_IP_FAMILY_PROBE=COMPLETED NO_AUTH=1 NO_WRITE=1'
