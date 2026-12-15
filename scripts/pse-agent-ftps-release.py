@@ -84,6 +84,24 @@ assert all(re.fullmatch(r"[0-9a-f]{40}", digest) for digest in audited_live_blob
 
 
 def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
+    # Exact PSE published-news prompt lineage: the live WordPress file is
+    # identical to psevn-php@c501d8c (7fdec0...), confirmed by read-only
+    # FTPS run #49676049739. Candidate 6a1df2... only adds the reviewed
+    # mandatory-LLM2/source guards and the owner-requested numbered news CTA.
+    # This exception is scoped to four-file news mode, one file, exact two
+    # immutable Git blobs. Do not relax the 85% guard globally.
+    if args.news_followup_only and str(rel) == "wp-content/mu-plugins/esc-agent/src/Core/AgentSynthesisPrompt.php":
+        def git_blob(raw: bytes) -> str:
+            canonical = raw.replace(b"\r\n", b"\n")
+            return hashlib.sha1(
+                b"blob " + str(len(canonical)).encode("ascii") + bytes([0]) + canonical
+            ).hexdigest()
+        return (
+            git_blob(live) == "7fdec0a15c311ecca13465576b9e76fcfc440845"
+            and git_blob(candidate) == "6a1df2a2f7d7bcee05faac4c532354e47a0ad456"
+            and b"B\xe1\xba\xaet BU\xe1\xbb\x98C LLM PH\xe1\xba\xa2N H\xe1\xbb\x92I" in candidate
+            and "Bạn muốn tôi tóm tắt bài số mấy?".encode("utf-8") in candidate
+        )
     # ONE reviewed PSE LLM2 migration, never an arbitrary drift override.
     # Independent READ-ONLY production FTPS #49570184953 confirmed the
     # exact remote Agent.php Git blob 4ce69e8..., while PSE PHP master
