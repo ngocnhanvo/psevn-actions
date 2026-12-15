@@ -7,5 +7,5 @@
   "ci_run_id": 49578608724,
   "ci_job_id": 153011422496,
   "mode": "preflight",
-  "objective": "Read-only preflight for exact four-file PSE Agent category-label and numbered news follow-up change. Existing FTPS rollback, no WordPress content or Astro build."
+  "objective": "Recheck exact four-file guarded FTPS read-only preflight. The previous preflight #49676049739 proved remote AgentSynthesisPrompt Git blob 7fdec0a... equals reviewed psevn-php@c501d8c; reviewed new source blob 6a1df2... only adds LLM2 protections and requested news CTA. No FTP writes, keep 85% guard except this exact one-file two-blob lineage."
 }
