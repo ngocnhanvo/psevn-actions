@@ -73,8 +73,9 @@ try{
     {type:"page",paths:["pages"]},
     {type:"product",paths:["product","products"]},
   ]){
-    const admin=await adminSnapshot(source.type);
-    assert(admin.pages>0&&admin.pages<=400,"Unbounded published admin pagination: "+source.type);
+    // Prefer bounded authenticated REST for source IDs. It has already been
+    // reconciled to the separate SQL-backed admin audit. Avoid a slow WP
+    // list view for 877 records when REST itself is complete and authorized.
     const seen=new Set();
     let restComplete=false;
     let apiStatus=0;
@@ -118,6 +119,9 @@ try{
       }
     }
     if(!restComplete){
+      const admin=await adminSnapshot(source.type);
+      assert(admin.pages>0&&admin.pages<=400,
+        "Unbounded published admin pagination: "+source.type);
       // Product CPT commonly disables wp/v2 listing. Use authenticated
       // WordPress post-list table IDs rather than an unproven public API.
       for(const id of admin.rows)seen.add(id);
