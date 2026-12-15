@@ -128,6 +128,14 @@ jobs:
           php -l php/wp-content/mu-plugins/esc-agent/tests/pse-provider-sse-transport.php
           php php/wp-content/mu-plugins/esc-agent/tests/pse-provider-sse-transport.php
           php -l php/wp-content/mu-plugins/esc-agent/src/Core/Agent.php
+          php -l php/wp-content/mu-plugins/esc-agent/src/Core/Context.php
+          php -l php/wp-content/mu-plugins/esc-agent/src/Core/EscAgentLogger.php
+          php -l php/wp-content/mu-plugins/esc-agent/src/Core/ConversationAudit.php
+          php -l php/wp-content/mu-plugins/esc-agent/tests/pse-chat-admin-llm-audit.php
+          php php/wp-content/mu-plugins/esc-agent/tests/pse-chat-admin-llm-audit.php
+          php php/wp-content/mu-plugins/esc-agent/tests/pse-chat-soft-clear.php
+          php php/wp-content/mu-plugins/esc-agent/tests/pse-chat-admin-bulk-delete.php
+          php php/wp-content/mu-plugins/esc-agent/tests/pse-chat-admin-permanent-delete.php
           php -l php/wp-content/mu-plugins/esc-agent/src/Core/TelemetryPlanner.php
           php -l php/wp-content/mu-plugins/esc-agent/src/Core/KnowledgeAwarePlanner.php
           php -l php/wp-content/mu-plugins/esc-agent/tests/pse-global-cross-topic-contract.php
