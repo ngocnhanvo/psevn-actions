@@ -1,0 +1,11 @@
+{
+  "project": "pse.vn",
+  "repo": "ngocnhanvo/psevn-php",
+  "branch": "master",
+  "scope": "news-followup-four-files-only",
+  "php_sha": "7e16b0178cbe7aac7f79b838ee21dddc7c03afb7",
+  "ci_run_id": 49578608724,
+  "ci_job_id": 153011422496,
+  "mode": "preflight",
+  "objective": "Read-only preflight for exact four-file PSE Agent category-label and numbered news follow-up change. Existing FTPS rollback, no WordPress content or Astro build."
+}
