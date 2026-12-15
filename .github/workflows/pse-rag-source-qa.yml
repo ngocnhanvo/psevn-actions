@@ -88,7 +88,7 @@ jobs:
               if relative=='wp-content/mu-plugins/pse-agent-rag.php':
                   # Reviewed PSE generalized newest-source resolver with financial, annual, catalog and taxonomy source guards.
                   # Keep the audited pre-release legacy blob pin in the FTPS tool.
-                  reviewed='f624fe31ee26568c9b99bb2c5ae5d7c69183addb'
+                  reviewed='88be6537ca5638cf8241ddc332a9a7d5db7d4794'
                   assert digest==reviewed and expected_sha in script, relative
               elif relative=='wp-content/mu-plugins/pse-agent-rag-documents.php':
                   # Current reviewed source only extends bounded offline PDF
