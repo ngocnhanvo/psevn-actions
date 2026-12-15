@@ -23,7 +23,10 @@ const samples = [
     pathPrefix:"/wp-content/uploads/2026/11/20261104-",
   },
 ];
-const browser = await chromium.launch({headless:true});
+const browser = await chromium.launch({
+  headless:true,
+  ...(process.env.PSE_RAG_PW_BROWSER_CHANNEL==="chrome" ? {channel:"chrome"} : {}),
+});
 try {
   for (const sample of samples) {
     const context=await browser.newContext({viewport:sample.viewport,locale:"vi-VN"});

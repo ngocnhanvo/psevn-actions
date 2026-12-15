@@ -17,15 +17,18 @@ jobs:
     if: github.repository == 'ngocnhanvo/psevn-actions' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 12
-    container:
-      image: mcr.microsoft.com/playwright:v1.64.0-noble
-      options: --ipc=host
     env:
       ENV_FILE: ${{ secrets.ENV_FILE }}
       FTP_SERVER: ${{ secrets.FTP_SERVER }}
       FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
       FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+      PSE_RAG_PW_BROWSER_CHANNEL: chrome
     steps:
+      - name: Verify installed Chrome without initializing a Docker container
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v google-chrome || command -v google-chrome-stable
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
