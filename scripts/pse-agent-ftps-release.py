@@ -82,6 +82,24 @@ assert all(re.fullmatch(r"[0-9a-f]{40}", digest) for digest in audited_live_blob
 
 
 def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
+    # ONE reviewed PSE LLM2 migration, never an arbitrary drift override.
+    # Independent READ-ONLY production FTPS #49570184953 confirmed the
+    # exact remote Agent.php Git blob 4ce69e8..., while PSE PHP master
+    # d026398b with source-only CI #49568806481 has candidate 39aa90....
+    # The global 85% rule remains unchanged for every other file/revision.
+    if args.native_stream_only and str(rel) == "wp-content/mu-plugins/esc-agent/src/Core/Agent.php":
+        def exact_blob(raw: bytes) -> str:
+            data = raw.replace(b"\r\n", b"\n")
+            return hashlib.sha1(
+                b"blob " + str(len(data)).encode("ascii") + bytes([0]) + data
+            ).hexdigest()
+        return (
+            exact_blob(live) == "4ce69e8c9fb5fb61b35d188a529cafcbb7909861"
+            and exact_blob(candidate) == "39aa90fbb6eb1d0ac300396a286be00b1e6bcc15"
+            and b"private function mandatorySecondModel(" in candidate
+            and b"private function synthesizeVerifiedEvidence(" in candidate
+            and b"'status'=>'error','code'=>'synthesis_failed'" in candidate
+        )
     # PSE sticky-quota Router adds lazy selection and durable cooldown.
     # Only the exact old production source blob -> reviewed CI-passing source
     # blob may cross the 85% textual drift threshold (one-time release).
