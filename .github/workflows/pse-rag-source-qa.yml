@@ -86,9 +86,9 @@ jobs:
               content=blob.read_bytes().replace(b'\r\n',b'\n')
               digest=hashlib.sha1(b'blob '+str(len(content)).encode()+b'\x00'+content).hexdigest()
               if relative=='wp-content/mu-plugins/pse-agent-rag.php':
-                  # Reviewed PSE latest financial report source-only fallback candidate.
+                  # Reviewed PSE generalized newest-source resolver with financial, annual, catalog and taxonomy source guards.
                   # Keep the audited pre-release legacy blob pin in the FTPS tool.
-                  reviewed='cff12a16f8c3207d6cd53504e3e224c66879c450'
+                  reviewed='f624fe31ee26568c9b99bb2c5ae5d7c69183addb'
                   assert digest==reviewed and expected_sha in script, relative
               elif relative=='wp-content/mu-plugins/pse-agent-rag-documents.php':
                   # Current reviewed source only extends bounded offline PDF
