@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "ff02d0c7593340b813b12320750314d41a20aa05",
+  "php_sha": "f82cd4987d5d91c981ad37440adf634c9d9ec0de",
   "scope": "rag-only",
-  "objective": "Safely publish compact BM25 postings in PSE v7 immutable index, preserving identical ranked public sources, original-corrected financial fact sources, security, locale and rollback with lower PHP memory; no Astro build or WordPress editorial writes.",
-  "release_note": "RG2-046 original full 11,940-chunk copy benchmark #49343568979 SUCCESS same ranked answer signature across normal and packed, 256MiB peak 226.7->123.39 MiB. Actual PSE publisher compact generation regression #49343993792 PHP+Astro SUCCESS. Keep guarded FTP 6-file allowlist, remote SHA, private backup, rollback and history401. After release, do scoped one-owner Cron publish, verify real ready generation posting_format, FPM peak and independent source parity, no full 877 rebuild. RERUN_REQUIRED: prior verify-p03 job #151847882887 stuck in Docker Initialize containers. Existing one-pipeline source gate now uses preinstalled Chrome runner at Actions commit 5d14feb; same nonce/auth source oracle, exact six-file FTP hash+rollback. Concurrency retains one writer. Existing request not a success claim."
+  "objective": "Deploy administrator-only nonce-guarded READ-ONLY synthetic model-outage source acceptance probe, validating verified published PDF response, wrong-year rejection, source-first direct denial guard and unrelated model-failure safe abstention; no changes to LLM configs, chats, public API permissions, CMS content, RAG index, or Astro.",
+  "release_note": "Source PHP and Astro isolated CI #49436099097 both SUCCESS: RG2_055_PROVIDER_OUTAGE_SOURCE_FIXTURE=PASS four_gates=4 no_llm=1; fail-closed WordPress nonce+cap source guard. Guarded RAG-only 6-file FTPS release, expected 1 changed 5 matched, hash readback private rollback and unauth history 401. No full rebuild. Next explicit admin-only Chrome LIVE diagnostic and remove last TODO only with real admin readback."
 }
