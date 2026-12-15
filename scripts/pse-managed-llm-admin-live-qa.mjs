@@ -38,9 +38,9 @@ try{
  const title=(await page.locator(".wrap h1").first().innerText()).trim();
  assert.equal(title,"PSE Agent — Cấu hình LLM");
  const lanes=await page.locator("#pse-llm-queues .pse-llm-list").count();
- assert.equal(lanes,2,"Must have exactly two live Agent lanes");
+ assert.equal(lanes,3,"Two public LLM lanes plus isolated admin lane must be present");
  const phases=await page.locator("#pse-llm-queues .pse-llm-list").evaluateAll(nodes=>nodes.map(n=>n.dataset.phase));
- assert.deepEqual(phases,["reception","response"],"Two lanes must remain independently configurable");
+ assert.deepEqual(phases,["reception","response","admin"],"Public stages remain independent of admin lane");
  const modelLabels=await page.locator("#pse-llm-queues h2").allInnerTexts();
  assert(modelLabels.includes("Tiếp nhận")&&modelLabels.includes("Phản hồi"),"Missing real model stage UI");
  const notice=await page.locator(".wrap .notice-info,.wrap .notice-success").allInnerTexts();
@@ -53,9 +53,22 @@ try{
  const visible=await page.locator(".wrap").innerText();
  assert(!/(?:sk-[a-zA-Z0-9]{18,}|gsk_[a-zA-Z0-9]{18,}|AIza[a-zA-Z0-9_-]{20,})/.test(visible),
   "Credential leaked in visible UI");
+ const queues=await page.locator("#pse-llm-queues .pse-llm-list").evaluateAll(nodes=>
+   nodes.map(list=>({phase:list.dataset.phase,models:[...list.querySelectorAll("li select")].map(s=>{
+     const selected=s.selectedOptions?.[0];
+     const label=selected?.textContent||"";
+     const m=label.match(/\((openai|groq|gemini|cloudflare|cerebras|cohere|openrouter)\s*\/\s*([^)]+)\)/i);
+     return m ? {provider:m[1].toLowerCase(),model:m[2].trim()} : {provider:"unknown",model:"unreadable"};
+   })})));
+ const safeProfiles=await page.locator(".wrap details > summary").evaluateAll(nodes=>
+   nodes.map(node=>{
+     const txt=node.textContent||"";
+     const m=txt.match(/\b(openai|groq|gemini|cloudflare|cerebras|cohere|openrouter)\s*\/\s*([^)]+)\)/i);
+     return m?{provider:m[1].toLowerCase(),model:m[2].trim(),keyRegistered:txt.includes("Đã có khóa")} : null;
+   }).filter(Boolean));
  const available=await page.locator('.wrap details > summary').count();
  const imported=await page.locator('input[name="operation"][value="import"]').count();
- console.log("PSE_MANAGED_LLM_LIVE_ADMIN="+JSON.stringify({http:200,title,lanes,phases,legacy,active,profiles:Math.max(available-1,0),importButton:imported>0}));
+ console.log("PSE_MANAGED_LLM_LIVE_ADMIN="+JSON.stringify({http:200,title,lanes,phases,legacy,active,profiles:Math.max(available-1,0),queues,safeProfiles,importButton:imported>0}));
  console.log("PSE_MANAGED_LLM_ADMIN_QA=PASS authorized=true no_secret_readback=true CMS_WRITE=false");
 }finally{
  await page.close();await browser.close();
