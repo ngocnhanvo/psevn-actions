@@ -1,2 +1,4 @@
 PSE RG2-046 opt-in compact postings source regression against PHP master 8e0d2c83cce0915dd6a6a4fe0a0c64bb0eef55bd. Verify backward-compatible classic BM25 (default), per-term JSON packed retrieval and ranked citations, corrupt packed index refusal, locale separation; no production deploy, CMS writes, or full build. 256MiB benchmark read-only proof #49314393035; in-place PHP pack proof pending.
 RG2-055 current PHP master c340fa02fd86aa97f5e5e8c7cf93695cd84e0c53: validate admin-only nonce canary, production-fact source first, safe forced model failure, 55-matrix unchanged; no deploy.
+
+RG2-055 verify isolated WP wp_nonce_url stub source PHP f82cd4987d5d91c981ad37440adf634c9d9ec0de; exact admin canary four gate proofs, no production write.
