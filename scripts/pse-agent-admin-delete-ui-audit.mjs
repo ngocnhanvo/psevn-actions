@@ -57,7 +57,7 @@ try {
 
   const title = (await page.locator("h1").first().innerText()).trim();
   assert.equal(title, "Hội thoại AI PSE");
-  const intro = await page.locator(".wrap > p").first().innerText();
+  const intro = (await page.locator(".wrap > p").allInnerTexts()).join(" ");
   assert.match(intro, /xóa vĩnh viễn/i);
 
   const headers = await page.locator("table.widefat thead th").allInnerTexts();
