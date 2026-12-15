@@ -46,7 +46,7 @@ for label,question in [
         data=json.dumps(steps,ensure_ascii=False,default=str)
         names=[str(x.get("skill"))+":"+str(x.get("action")) for x in steps.values() if isinstance(x,dict)] if isinstance(steps,dict) else []
         events=(row.get("diagnostics") or {}).get("events") or []
-        print("PSE_LLM2_CONTACT_PROVIDER_TRACE="+json.dumps({"label":label,"code":row.get("code"),"calls":[{"event":e.get("event"),"stage":e.get("stage"),"result":e.get("result"),"error_type":e.get("error_type"),"reason":e.get("reason")} for e in events if isinstance(e,dict) and e.get("event") in ("llm_request","llm_response","synthesis_failed","llm_failover")][:14]},ensure_ascii=False))
+        print("PSE_LLM2_CONTACT_PROVIDER_TRACE="+json.dumps({"label":label,"code":row.get("code"),"calls":[{"event":e.get("event"),"stage":e.get("stage"),"provider":e.get("provider"),"model":e.get("model"),"http_status":e.get("http_status"),"result":e.get("result"),"error_type":e.get("error_type"),"reason":e.get("reason")} for e in events if isinstance(e,dict) and e.get("event") in ("llm_request","llm_response","synthesis_failed","llm_failover")][:14]},ensure_ascii=False))
         flags={"reply_chars":len(reply),"response_status":str(row.get("status",""))[:25],
            "has_official_email_in_reply":("info@pse.vn" in reply),
            "has_contact_page_in_reply":("/lien-he" in reply),
