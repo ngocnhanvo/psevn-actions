@@ -29,9 +29,16 @@ assert (wp.scheme=="https" and wp.hostname in ("admin-pse.webnvn.com","admin.pse
         and not wp.query and not wp.fragment)
 assert config.get("WOO_KEY") and config.get("WOO_SECRET")
 base=wp.geturl().rstrip("/")
-def request(path,method="GET",payload=None):
+def request(path,method="GET",payload=None,debug=False):
     h={"User-Agent":"PSE-Agent-History-Evidence-QA/1.0","Accept":"application/json",
        "Authorization":"Bearer "+config["WOO_SECRET"],"X-ESC-Woo-Key":config["WOO_KEY"]}
+    if debug:
+        h.update({
+            "X-Esc-Debug":"regression",
+            "X-Esc-Run-Id":"pse-mandatory-llm2-live",
+            "X-Esc-Test-Case":"topic-switch",
+            "X-Esc-Test-Turn":"1",
+        })
     data=None
     if payload is not None:
         data=json.dumps(payload,ensure_ascii=False).encode("utf8")
@@ -47,14 +54,21 @@ if args.only_personnel_cross_topic:
     session=str(uuid.uuid4())
     problems=[]
     checks={}
+    model_stages=[]
     try:
         def ask(message):
             status,body=request("/wp-json/esc-agent/v1/chat","POST",
-                                {"sessionId":session,"message":message})
+                                {"sessionId":session,"message":message},debug=True)
             if status!=200:
                 problems.append("http_"+str(status))
                 return "",None
             result=json.loads(body.decode("utf8"))
+            if result.get("status")!="success":
+                problems.append("agent_status_"+str(result.get("code","unknown")))
+            events=(result.get("diagnostics") or {}).get("events") or []
+            stages={str(item.get("stage") or "") for item in events
+                if isinstance(item,dict) and item.get("event")=="llm_request"}
+            model_stages.append(stages)
             return str(result.get("message") or ""),result.get("data")
         history,_=ask("Hãy tóm tắt quá trình hình thành và phát triển của PSE")
         checks["history_source"]=("07/08/2008" in history and "01/02/2011" in history)
@@ -71,7 +85,9 @@ if args.only_personnel_cross_topic:
         source_type_present=(isinstance(source,dict) and source.get("type")=="verified_published_personnel_fact")
         chair,_=ask("hiện nay ai là chủ tịch hội đồng quản trị PSE?")
         checks["board_source"]=("Nguyễn Cao Khải" in chair and "/hoi-dong-quan-tri" in chair)
-        if not all(checks.values()):problems.append("grounding_or_topic_mismatch")
+        checks["both_models_all_four_turns"]=(len(model_stages)==4 and
+            all("planner" in stages and "synthesis" in stages for stages in model_stages))
+        if not all(checks.values()):problems.append("grounding_or_model2_mismatch")
         print("PSE_PERSONNEL_CROSS_TOPIC_LIVE_QA="+json.dumps({
             **checks,"internal_source_type_optional":source_type_present,
             "turns":4,"no_raw_conversation_logging":True
