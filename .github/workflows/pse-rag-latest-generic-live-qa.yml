@@ -1,0 +1,32 @@
+name: PSE generic latest-source LIVE parity (NO DEPLOY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-rag-latest-generic-live-qa.yml
+      - scripts/pse-rag-latest-generic-live-qa.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-generic-latest-source-live-qa
+  cancel-in-progress: false
+jobs:
+  latest-source-parity:
+    if: github.repository == 'ngocnhanvo/psevn-actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Independently verify annual reports and newest WooCommerce source answers
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-latest-generic-live-qa.py
+          python3 scripts/pse-rag-latest-generic-live-qa.py
+      - name: Confirm narrow scope
+        run: echo 'PSE_GENERIC_LATEST_LIVE_QA=NO_EDITORIAL_WRITE NO_INDEX_WRITE NO_ASTRO_BUILD SYNTHETIC_SESSION_CLEANUP'
