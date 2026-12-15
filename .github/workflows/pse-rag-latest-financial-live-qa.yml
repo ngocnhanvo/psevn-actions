@@ -1,0 +1,32 @@
+name: PSE latest financial report LIVE source parity (NO DEPLOY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-rag-latest-financial-live-qa.yml
+      - scripts/pse-rag-latest-financial-live-qa.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-rag-latest-financial-source-live
+  cancel-in-progress: false
+jobs:
+  live-finance-chronology:
+    if: github.repository == 'ngocnhanvo/psevn-actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compare real published WordPress financial-report source to one synthetic Agent answer
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-rag-latest-financial-live-qa.py
+          python3 scripts/pse-rag-latest-financial-live-qa.py
+      - name: Confirm scoped smoke test has no CMS, index, Astro or source writes
+        run: echo 'PSE_FINANCIAL_LIVE_QA=NO_CMS_SOURCE_WRITE NO_INDEX_WRITE NO_ASTRO_BUILD SYNTHETIC_SESSION_CLEANUP'
