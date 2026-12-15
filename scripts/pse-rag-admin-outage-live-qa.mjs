@@ -67,6 +67,7 @@ try {
   console.log("RG2_055_INVALID_NONCE_HTTP="+String(refused.status())+
     " original_host="+String(new URL(refused.url()).hostname===origin.hostname)+
     " redirects_disallowed=1");
+  console.log("RG2_055_ADMIN_INVALID_NONCE_HTTP="+String(refused.status()));
   assert.equal(refused.status(),403,"Invalid nonce was not rejected");
   console.log("RG2_055_ADMIN_NONCE_GUARD=PASS invalid_nonce_http=403");
   const response=await page.goto(target.toString(),{
