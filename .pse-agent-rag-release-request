@@ -2,8 +2,8 @@
   "project": "pse.vn",
   "source_repo": "ngocnhanvo/psevn-php",
   "source_branch": "master",
-  "php_sha": "76f28c2b0172ab8aab5b22401e12a32f5e11212e",
+  "php_sha": "f3282961d843166d209a49dae5c068d57c4f2db1",
   "scope": "rag-only",
   "objective": "Repair source-grounded PSE company-history response: no 125-byte incomplete words, calculate actual operating/founding duration from published WordPress ESC Table dates, resolve elliptical followup using current chat context, prevent false quantitative claims. No CMS/index edits, no Astro build.",
-  "release_note": "2026-12-15 owner reported 07/08/2008 timeline summaries clipped mid-sentence and follow-up 'vậy là đã hoạt động bao nhiêu lâu' returned incomplete-number abstention. PHP master 76f28c2b0172ab8aab5b22401e12a32f5e11212e changes only pse-agent-rag.php + offline regression fixture (already-deployed Agent.php response guard unchanged). Six-file guarded FTPS source pin/check + P0.3 live source provenance, private rollback and hash readback. Separate three-turn live QA uses one disposable session/cleans history."
+  "release_note": "2026-12-15 owner reported 07/08/2008 timeline summaries clipped mid-sentence and follow-up 'vậy là đã hoạt động bao nhiêu lâu' returned incomplete-number abstention. PHP master 76f28c2b0172ab8aab5b22401e12a32f5e11212e changes only pse-agent-rag.php + offline regression fixture (already-deployed Agent.php response guard unchanged). Six-file guarded FTPS source pin/check + P0.3 live source provenance, private rollback and hash readback. Separate three-turn live QA uses one disposable session/cleans history. Initial guarded run #49551453551 stopped before FTPS (no writes) on isolated test stub wp_date() requiring a mandatory timestamp; WordPress supports optional timestamp. Corrected fixture signature in PHP master f3282961d843166d209a49dae5c068d57c4f2db1. Re-run full source and FTPS gate with no guard bypass."
 }
