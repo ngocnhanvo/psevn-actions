@@ -66,3 +66,4 @@ jobs:
           python3 scripts/pse-agent-history-founding-live-qa.py --only-founding-date
           python3 scripts/pse-agent-history-founding-live-qa.py --only-history-summary
           python3 scripts/pse-agent-history-founding-live-qa.py --only-history-followup
+          python3 scripts/pse-agent-history-founding-live-qa.py --only-personnel-cross-topic
