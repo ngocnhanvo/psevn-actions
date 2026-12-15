@@ -26,3 +26,9 @@ EXPECT=starter_CTA_nested_inside_welcome_message_under_copy + no_footer_strip + 
 CI_ONLY=true
 NO_CMS_WRITES=true
 NO_ASTRO_BUILD=true
+
+2026-12-15 PUB-025 accessibility fixture follows async empty-history welcome
+ASTRO_MASTER_SHA=5a6121ddeb85ac12dd6d9c213de2b96473ba05ae
+VERIFY=all_PSE_Agent_Vitest_and_TypeScript + welcome_nested_CTA
+CI_ONLY=true
+NO_ASTRO_BUILD=true
