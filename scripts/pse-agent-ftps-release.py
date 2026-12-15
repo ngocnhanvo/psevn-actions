@@ -474,6 +474,12 @@ try:
                   + " remote_lines=" + str(len(remote_lines))
                   + " reviewed_lines=" + str(len(source_lines))
                   + " similarity=" + format(ratio, ".6f"))
+            if not args.deploy and args.native_stream_only and str(rel) == "wp-content/mu-plugins/esc-agent/src/Core/Agent.php":
+                canonical = remote.replace(b"\r\n", b"\n")
+                live_git_blob = hashlib.sha1(
+                    b"blob " + str(len(canonical)).encode("ascii") + bytes([0]) + canonical
+                ).hexdigest()
+                print("PSE_AGENT_MANDATORY_LLM2_REMOTE_BASELINE_BLOB=" + live_git_blob)
             if not args.deploy and str(rel) in audited_live_blobs:
                 expected = audited_live_blobs[str(rel)]
                 canonical = remote.replace(b"\r\n", b"\n")
