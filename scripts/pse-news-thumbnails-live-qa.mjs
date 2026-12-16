@@ -29,6 +29,38 @@ const browser = await chromium.launch({ headless: true });
 await mkdir('artifacts/pse-news-thumbnails', {recursive:true});
 const results = [];
 try {
+  // Read-only image selection diagnosis on the actual WordPress-built homepage.
+  // Capture the browser's selected candidate, not just the original <img src>.
+  for (const viewport of [{ width: 1760, height: 900, dpr: 1 }, { width: 390, height: 844, dpr: 2 }]) {
+    const home = await browser.newPage({
+      viewport: { width: viewport.width, height: viewport.height },
+      deviceScaleFactor: viewport.dpr,
+    });
+    try {
+      const response = await home.goto(frontend + '/trang-chu', {
+        waitUntil: 'domcontentloaded', timeout: 60000,
+      });
+      if (response?.status() !== 200) throw Error('Homepage HTTP ' + response?.status());
+      const featured = home.locator('.pse-news__panel:not([hidden]) .pse-news__photo-img').first();
+      await featured.scrollIntoViewIfNeeded({timeout: 20000});
+      await featured.evaluate(async img => { try { await img.decode(); } catch {} });
+      const info = await featured.evaluate(img => ({
+        src: img.getAttribute('src') || '',
+        srcset: img.getAttribute('srcset') || '',
+        sizes: img.getAttribute('sizes') || '',
+        currentSrc: img.currentSrc || '',
+        naturalWidth: img.naturalWidth,
+        naturalHeight: img.naturalHeight,
+        renderedWidth: Math.round(img.getBoundingClientRect().width),
+        renderedHeight: Math.round(img.getBoundingClientRect().height),
+        title: img.closest('article')?.querySelector('h2')?.textContent?.trim() || '',
+      }));
+      const diagnostic = { viewport, ...info, effectivePixelRatio:
+        info.renderedWidth ? Number((info.naturalWidth / info.renderedWidth).toFixed(2)) : 0 };
+      console.log('PSE_HOME_FEATURED_IMAGE_DIAG=' + JSON.stringify(diagnostic));
+      if (!info.currentSrc) throw Error('Homepage featured image has no currentSrc');
+    } finally { await home.close(); }
+  }
   for (const slug of categories) {
     const cats = await wpJson('/wp-json/wp/v2/categories?slug=' + encodeURIComponent(slug) + '&_fields=id,slug');
     if (cats.length !== 1) throw Error('Category not uniquely resolved: ' + slug);
