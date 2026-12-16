@@ -1,0 +1,45 @@
+name: PSE 2026 conference five photos prevent upscale (CMS-only)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .pse-2026-hoi-nghi-photo-sizing-request
+permissions:
+  contents: read
+concurrency:
+  group: pse-2026-conference-native-post-one-writer
+  cancel-in-progress: false
+jobs:
+  update:
+    if: >-
+      github.repository == 'ngocnhanvo/psevn-actions' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.head_commit.message == 'cms(pse): prevent upscaling five conference photos'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - run: node --check scripts/pse-2026-hoi-nghi-no-upscale.mjs
+      - name: Create fresh Updraft database backup before exact Post patch
+        run: |
+          node --check scripts/pse-template-updraft-backup.mjs
+          node scripts/pse-template-updraft-backup.mjs
+      - name: Update exactly Post 84439 image display size without touching image bytes
+        run: node scripts/pse-2026-hoi-nghi-no-upscale.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pse-2026-no-upscale-five-photos
+          path: artifacts/pse-conference-no-upscale/report.json
+          retention-days: 20
+          if-no-files-found: warn
