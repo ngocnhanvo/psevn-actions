@@ -30,8 +30,8 @@ try{
  const originPayload=await originRes.json().catch(()=>null);
  const originString=JSON.stringify(originPayload?.cur||{});
  console.log("PSE_CONFERENCE_WP_CONTENT_LAYER="+JSON.stringify({
-   nativePostStatus:p.status(),nativePostJpegCount:(content.match(/pse-hoi-nghi-tong-ket-2026-[a-z-]+\\.jpeg/g)||[]).length,
-   nativePostWebpCount:(content.match(/pse-hoi-nghi-tong-ket-2026-[a-z-]+\\.webp/g)||[]).length,
+   nativePostStatus:p.status(),nativePostJpegCount:content.split(".jpeg").length-1,
+   nativePostWebpCount:content.split(".webp").length-1,
    customStatus:originRes.status(),customRecordId:originPayload?.cur?.id||null,
    customHasJpeg:originString.includes("pse-hoi-nghi-tong-ket-2026-toan-canh.jpeg"),
    customHasWebp:originString.includes("pse-hoi-nghi-tong-ket-2026-toan-canh.webp")
