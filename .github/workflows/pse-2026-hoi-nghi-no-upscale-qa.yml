@@ -1,0 +1,33 @@
+name: PSE conference five photos desktop mobile live QA (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths: [.pse-2026-hoi-nghi-photo-sizing-qa-request]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-conference-no-upscale-live-qa
+  cancel-in-progress: false
+jobs:
+  visual-qa:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Check native-width photos on both viewports and capture screenshots
+        run: node --check scripts/pse-2026-hoi-nghi-no-upscale-qa.mjs && node scripts/pse-2026-hoi-nghi-no-upscale-qa.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pse-2026-conference-no-upscale-desktop-mobile
+          path: artifacts/pse-conference-no-upscale/live
+          retention-days: 21
+          if-no-files-found: warn
