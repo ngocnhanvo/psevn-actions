@@ -1,0 +1,48 @@
+name: PSE owner 2026 conference native news publication (NO ASTRO BUILD)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .pse-2026-hoi-nghi-publish-request
+permissions:
+  contents: read
+concurrency:
+  group: pse-2026-conference-native-post-one-writer
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: >-
+      github.repository == 'ngocnhanvo/psevn-actions' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.head_commit.message == 'cms(pse): publish 2026 conference news with five original photos'
+    runs-on: ubuntu-latest
+    timeout-minutes: 26
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Playwright driver (container already has Chromium)
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Check exact guarded source publisher
+        run: node --check scripts/pse-2026-hoi-nghi-publish.mjs
+      - name: Create fresh Updraft database backup before CMS writes
+        run: |
+          node --check scripts/pse-template-updraft-backup.mjs
+          node scripts/pse-template-updraft-backup.mjs
+          echo "PSE_HOI_NGHI_DB_BACKUP=yes" >> "$GITHUB_ENV"
+      - name: Publish one verified Post and five original Word pictures
+        run: node scripts/pse-2026-hoi-nghi-publish.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pse-2026-conference-post-and-five-photos
+          path: artifacts/pse-2026-hoi-nghi/publish-report.json
+          retention-days: 30
+          if-no-files-found: warn
