@@ -29,7 +29,9 @@ const images=[];
 for(const spec of manifest.images){
   if(!/^pse-hoi-nghi-tong-ket-2026-[a-z-]+\.webp$/.test(spec.file))
     throw Error("IMAGE_FILENAME_INVALID");
-  const base64=(await readFile("requests/pse-2026-hoi-nghi-photos/"+spec.file+".b64","utf8")).trim();
+  let base64="";
+  try{base64=(await readFile("requests/pse-2026-hoi-nghi-photos/"+spec.file+".b64","utf8")).trim();}
+  catch(e){if(e?.code!=="ENOENT")throw e;images.push({...spec,bytes:null,sha256:null});continue;}
   if(!/^[a-zA-Z0-9+/=\r\n]+$/.test(base64))throw Error("PHOTO_PAYLOAD_FORMAT_INVALID");
   const bytes=Buffer.from(base64.replace(/\s+/g,""),"base64");
   if(bytes.length<2000||bytes.length>250000||
@@ -122,6 +124,7 @@ try{
     return exact[0]||null;
   };
   for(const img of images){
+    if(!img.bytes){console.warn('PSE_CONFERENCE_PHOTO_PENDING='+img.file);continue;}
     let media=await mediaFind(img.file);
     if(!media){
       let sent;
@@ -168,7 +171,8 @@ try{
     else if(b.t==="li"){if(!openList){html.push("<ul>");openList=true}html.push("<li>"+escaped(b.v)+"</li>")}
     else if(b.t==="img"){
       const i=images[b.n];
-      if(!i?.src)throw Error("IMAGE_REFERENCE_NOT_RESOLVED "+b.n);
+      if(!i)throw Error("IMAGE_REFERENCE_NOT_RESOLVED "+b.n);
+      if(!i.src)continue;
       html.push('<figure class="wp-block-image"><img src="'+escaped(i.src)+'" alt="'+
         escaped(i.alt)+'" loading="lazy" decoding="async" /><figcaption>'+
         escaped(i.caption)+"</figcaption></figure>");
@@ -176,7 +180,7 @@ try{
   }
   if(openList)html.push("</ul>");
   const body=html.join("\n");
-  const featured=images[0].id;
+  const featured=images[0].id||0;
   const excerpt=manifest.blocks.filter(b=>b.t==="p").slice(0,2).map(b=>b.v).join(" ");
   let id=Number(prior?.id||0);
   if(prior){
@@ -224,10 +228,12 @@ try{
     normalized(after.data?.title?.raw||after.data?.title?.rendered)!==normalized(manifest.title)||
     !after.data?.categories?.includes(1746)||
     !after.data?.categories?.includes(1742)||
-    images.some(i=>!after.data?.content?.raw?.includes(i.src)))
+    images.filter(i=>i.src).some(i=>!after.data?.content?.raw?.includes(i.src)))
     throw Error("PSE_CONFERENCE_PUBLISHED_POST_READBACK_FAILED");
-  report.status="PASS";report.phase="NATIVE_POST_PUBLISHED";report.postId=id;
-  report.post={id,status:after.data.status,url:after.data.link,images:images.length,featured};
+  report.photosPending=images.filter(i=>!i.src).map(i=>i.file);
+  report.status=report.photosPending.length?"POST_PUBLISHED_PHOTOS_PENDING":"PASS";
+  report.phase="NATIVE_POST_PUBLISHED";report.postId=id;
+  report.post={id,status:after.data.status,url:after.data.link,images:images.length-report.photosPending.length,featured};
   console.log("PSE_CONFERENCE_NATIVE_PUBLISH_PASS="+JSON.stringify(report));
 }catch(e){
   report.status="FAIL";report.error=String(e?.message||e).slice(0,500);
