@@ -115,23 +115,25 @@ try{
  if(p.slug===newSlug && currentTitle!==title)throw Error("NEW_SLUG_POST_TITLE_MISMATCH");
  report.before={slug:p.slug,title:currentTitle,featured:p.featured_media,categories:p.categories,lang:acfLang(p),chars:existingBody.length,seo:p.pse_seo_description||"",date:p.date};
  const imageProof=[];
+ // Original JPEG identity is proven byte-for-byte by SHA-256 on exact upload
+ // paths, independent of WordPress attachment search/indexing behavior.
  for(let n=0;n<names.length;n++){
-  const path="/wp-json/wp/v2/media?search="+encodeURIComponent(mediaNames[n].replace(".jpeg",""))+"&per_page=40&_fields=id,source_url,media_details,mime_type";
-  const medias=await api(path);
-  const candidates=Array.isArray(medias.data)?medias.data.filter(x=>String(x.media_details?.file||"").split("/").at(-1)===mediaNames[n]):[];
-  console.log("PSE_CONF_MEDIA_IDENTITY="+JSON.stringify({name:names[n],http:medias.status,found:medias.data?.length,
-   exact:candidates.map(x=>({id:x.id,mime:x.mime_type,file:x.media_details?.file,width:x.media_details?.width,height:x.media_details?.height})),
-   sample:Array.isArray(medias.data)?medias.data.slice(0,4).map(x=>({id:x.id,file:x.media_details?.file,mime:x.mime_type})):[]}));
-  if(medias.status!==200||candidates.length!==1||candidates[0].mime_type!=="image/jpeg"||
-    +candidates[0].media_details?.width!==size[n][0]||+candidates[0].media_details?.height!==size[n][1])throw Error("ORIGINAL_JPEG_MEDIA_NOT_VERIFIED_"+names[n]);
-  const url=new URL(candidates[0].source_url,wp);
-  if(url.origin!==wp||!url.pathname.startsWith("/wp-content/uploads/"))throw Error("ORIGINAL_JPEG_UNTRUSTED_URL");
-  const res=await http.get(url.href,{failOnStatusCode:false});
-  if(res.status()!==200||createHash("sha256").update(await res.body()).digest("hex")!==sha[n])throw Error("ORIGINAL_JPEG_BYTE_HASH_MISMATCH_"+names[n]);
-  imageProof.push({id:candidates[0].id,name:names[n],sha256:sha[n].slice(0,12)});
+  const original=wp+"/wp-content/uploads/2026/12/"+mediaNames[n];
+  const res=await http.get(original,{failOnStatusCode:false});
+  if(res.status()!==200)throw Error("ORIGINAL_JPEG_UPLOAD_MISSING_"+names[n]+"_HTTP_"+res.status());
+  const rawBytes=await res.body();
+  if(createHash("sha256").update(rawBytes).digest("hex")!==sha[n])
+     throw Error("ORIGINAL_JPEG_BYTE_HASH_MISMATCH_"+names[n]);
+  imageProof.push({name:names[n],sha256:sha[n].slice(0,12),bytes:rawBytes.length});
  }
- if(Number(p.featured_media)!==imageProof[0].id)throw Error("FEATURED_IS_NOT_WORD_TOP_PHOTO");
+ const featuredInfo=await api("/wp-json/wp/v2/media/"+p.featured_media+"?context=edit&_fields=id,source_url,media_details,mime_type");
+ const fm=featuredInfo.data;
+ if(featuredInfo.status!==200||fm?.id!==p.featured_media||
+    fm?.mime_type!=="image/jpeg"||!String(fm?.source_url||"").endsWith("/"+mediaNames[0])||
+    +fm?.media_details?.width!==size[0][0]||+fm?.media_details?.height!==size[0][1])
+     throw Error("FEATURED_IS_NOT_WORD_TOP_PHOTO");
  report.images=imageProof;
+
  // Read existing exact redirects (bounded pages) to prevent double route creation.
  const redirectPath="/wp-json/wp/v2/chuyen-huong-link?context=edit&status=any&per_page=100&_fields=id,status,acf";
  const first=await api(redirectPath);
