@@ -86,7 +86,7 @@ try{
   await page.locator("#user_pass").fill(process.env.WP_ADMIN_PASSWORD);
   const t=(await page.locator("#loginform").innerText()).slice(0,800);
   const m=t.match(/(\d+)\s*([+\-x×*])\s*(\d+)\s*(?:=|\?)/)||t.match(/(\d+)\s*([+\-x×*])\s*(\d+)/);
-  if(m){const a=+m[1],b=+m[3],v=m[2]==="+"?a+b:m[2]==="-"?a-b;
+  if(m){const a=+m[1],b=+m[3],v=m[2]==="+"?a+b:m[2]==="-"?a-b:a*b;
     const field=page.locator('#loginform input[name*="captcha" i],#loginform input[name*="math" i],#loginform input[type="number"]').first();
     if(!await field.count())throw Error("WP_LOGIN_CAPTCHA_UNSUPPORTED");
     await field.fill(String(v));
@@ -143,8 +143,7 @@ try{
   if(!same){
     const update=await api("/wp-json/wp/v2/posts/"+id,"POST",{
       title,slug:newSlug,content:body,featured_media:p.featured_media,
-      pse_seo_description:description,
-      acf:{...p.acf,product_lang:"vi",action:"PostDetails",key:"ssr-post"}
+      pse_seo_description:description
     });
     if(update.status!==200||update.data?.id!==id||update.data?.slug!==newSlug)throw Error("WORDPRESS_POST_UPDATE_FAILED_"+update.status);
     report.postUpdated=true;
