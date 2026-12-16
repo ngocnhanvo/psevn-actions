@@ -32,7 +32,7 @@ const headers = {
 };
 const browser = await chromium.launch({headless: true});
 const page = await browser.newPage({locale:"vi-VN",viewport:{width:1400,height:960}});
-let attempted = false, cleaned = false, modelResponses = 0, stage = "init";
+let attempted = false, cleaned = false, modelResponses = 0, stage = "init", lastChatData = null;
 async function ask(question) {
   attempted = true;
   const res = await page.request.post(origin.origin + "/wp-json/esc-agent/v1/chat", {
@@ -75,6 +75,7 @@ async function ask(question) {
     throw new Error("Model answer unavailable during " + stage);
   }
   modelResponses++;
+  lastChatData = body.data ?? null;
   return String(body.message || "");
 }
 try {
@@ -99,8 +100,13 @@ try {
   const admin = await page.goto(adminUrl,{waitUntil:"domcontentloaded",timeout:65000});
   assert.equal(admin?.status(),200,"WordPress admin not ready for exact-session cleanup");
 
-  // Category production case already PASS in prior run #49676840426;
-  // this diagnostic follow-up focuses on the unavailable latest-summary lane.
+  stage = "categories";
+  const categories = await ask("PSE có những dòng sản phẩm phân bón nào?");
+  assert(/phân bón|phân đạm|phú mỹ/iu.test(categories), "Published fertilizer categories missing");
+  assert(!/tất cả các mẫu|tất cả sản phẩm/iu.test(categories),
+    "Catalog UI filter label presented as a fertilizer category");
+  console.log("PSE_NUMBERED_NEWS_LIVE_CATEGORIES=PASS filter_label_absent=true");
+
   stage = "latest-summary-choice";
   const listing = await ask("tóm tắt nội dung của tin tức mới nhất");
   assert(listing.includes("Bạn muốn tôi tóm tắt bài số mấy?"),
@@ -114,6 +120,16 @@ try {
 
   stage = "article-two";
   const summary = await ask("2");
+  const selectedPath = numbered[1][3];
+  const retrieved = Object.values(lastChatData || {})
+    .filter(step => step?.skill === "knowledge" && step?.data?.type === "knowledge_search")
+    .flatMap(step => Array.isArray(step.data.results) ? step.data.results : []);
+  assert(retrieved.length === 1 && retrieved[0]?.source_type === "post"
+    && retrieved[0]?.url === selectedPath
+    && String(retrieved[0]?.excerpt || "").length >= 90,
+    "Exactly one matching, published WordPress article body must be fed to LLM2");
+  console.log("PSE_NUMBERED_NEWS_LIVE_EXACT_SOURCE=PASS selected=2"
+    + " published_body=true source_count=1");
   assert(summary.length >= 100,
     "Selected article must contain a substantive summary, not a bare title");
   assert(!/bạn muốn tôi tóm tắt bài số mấy/iu.test(summary),
