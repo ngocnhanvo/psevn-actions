@@ -1,0 +1,6 @@
+2026-12-16 PSE live Classic Editor caption alignment verify, READ ONLY
+PHP_RELEASE_RUN=49798593564
+PHP_SOURCE_SHA=b1b831fb21eaaea91f28e5cc8adbf4c45b431811
+POST_ID=84439
+ASSERT=caption_text_left_center_right_and_photo_src_unchanged
+NO_CMS_WRITE=1
