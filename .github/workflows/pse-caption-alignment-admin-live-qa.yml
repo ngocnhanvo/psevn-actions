@@ -1,0 +1,38 @@
+name: PSE caption alignment Classic Editor live QA (READ ONLY)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .pse-caption-alignment-admin-qa-request
+      - .github/workflows/pse-caption-alignment-admin-live-qa.yml
+      - scripts/pse-caption-alignment-admin-live-qa.mjs
+
+permissions:
+  contents: read
+jobs:
+  admin-readonly:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Playwright JS driver without downloading browsers
+        shell: bash
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Inspect native TinyMCE control, all three alignments and image preservation
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/pse-caption-alignment-admin-live-qa.mjs
+          node scripts/pse-caption-alignment-admin-live-qa.mjs
+          echo "PSE_CAPTION_ADMIN_READONLY=PASS; NO_CMS_WRITE=PASS; NO_ASTRO_BUILD=PASS"
