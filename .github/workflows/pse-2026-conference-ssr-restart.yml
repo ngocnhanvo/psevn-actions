@@ -1,0 +1,29 @@
+name: PSE SSR restart marker after verified JPEG release (NO BUILD)
+on:
+  push:
+    branches: [main]
+    paths: [.pse-2026-conference-ssr-restart-request]
+permissions:
+  contents: read
+concurrency:
+  group: pse-ssr-exact-restart-after-original-media
+  cancel-in-progress: false
+jobs:
+  restart-marker:
+    if: >-
+      github.repository == 'ngocnhanvo/psevn-actions' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.head_commit.message == 'ops(pse): refresh existing SSR restart marker after JPEG release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Verify source and touch only existing SSR restart marker on same PSE hosting
+        run: |
+          python3 -m py_compile scripts/pse-2026-conference-ssr-restart.py
+          python3 scripts/pse-2026-conference-ssr-restart.py
