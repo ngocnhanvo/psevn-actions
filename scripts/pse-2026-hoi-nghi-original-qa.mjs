@@ -40,7 +40,7 @@ try{
   if(media.mime_type!=="image/jpeg"||
    Number(media.media_details?.width)!==width||Number(media.media_details?.height)!==height)
    throw Error("MEDIA_DIMENSION_OR_FORMAT_CHANGED_"+name);
-  const src=new URL(media.source_url);
+  const src=new URL(String(media.source_url||""),wp);
   if(src.origin!==wp||!src.pathname.startsWith("/wp-content/uploads/"))
    throw Error("MEDIA_ORIGIN_NOT_NATIVE_"+name);
   const raw=await http.get(src.href,{failOnStatusCode:false});
