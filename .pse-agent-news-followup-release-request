@@ -2,11 +2,11 @@
   "project": "pse.vn",
   "repo": "ngocnhanvo/psevn-php",
   "branch": "master",
-  "scope": "news-followup-four-files-only",
-  "php_sha": "7e16b0178cbe7aac7f79b838ee21dddc7c03afb7",
+  "scope": "news-followup-six-files-only",
+  "php_sha": "1da666c6d1111fa11d654e6eae47f3ed35a5f709",
   "ci_run_id": 49578608724,
-  "ci_job_id": 153011422496,
-  "mode": "deploy",
-  "objective": "Deploy exact four PSE news/category Agent files after read-only FTPS #49676288423 PASS: source pin, tests, identity, remote four-file drift, single prompt exact canonical lineage, HTTP401. Existing private rollback and 4/4 checksum readback. No Astro build/CMS/index changes.",
+  "ci_job_id": 153077484039,
+  "mode": "preflight",
+  "objective": "Read-only six-file scoped preflight: exact WordPress article source lookup for numbered news, verified LLM2 ordinal guard, existing category label fix. PHP regression PASS; verify production remote blobs/drift and private rollback feasibility BEFORE any write. No Astro/CMS/RAG index write.",
   "preflight_run_id": 49676288423
 }
