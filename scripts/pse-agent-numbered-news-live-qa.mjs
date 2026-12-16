@@ -61,6 +61,14 @@ async function ask(question) {
           }))
       );
       console.log("PSE_NUMBERED_NEWS_MODEL_ATTEMPTS=" + JSON.stringify(attempts.slice(-12)));
+      const debug = await page.locator(".pse-chat-debug").last().innerText();
+      const reason = debug.includes("không bảo toàn dữ liệu") ? "source_integrity"
+        : debug.includes("vượt quota") ? "quota_exceeded"
+        : debug.includes("từ chối xác thực") ? "unauthorized"
+        : debug.includes("Không ghi nhận LLM Phản hồi") ? "missing_llm2"
+        : debug.includes("LLM Phản hồi không hoàn tất") ? "llm2_failed"
+        : debug.includes("Lượt xử lý lỗi") ? "other_agent_failure" : "admin_trace_missing";
+      console.log("PSE_NUMBERED_NEWS_AGENT_POLICY=" + reason);
     } catch {
       console.log("PSE_NUMBERED_NEWS_MODEL_ATTEMPTS=unavailable");
     }
