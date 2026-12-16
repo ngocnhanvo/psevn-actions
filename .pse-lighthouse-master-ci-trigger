@@ -1,7 +1,7 @@
-2026-12-16 PSE WordPress image caption text alignment source CI
-ASTRO_SHA=354788ac0bcdc08214091d511c7977b0168fe2e7
-PHP_SOURCE_QA_RUN=49798298188
-CHECK=WordPress shortcode class pse-caption-text-left center right survives edit and native render
-CHECK=Astro PostDetails post.css recognizes saved caption class independent from image placement
-CHECK=full PSE production-master Vitest suite and node tests
+2026-12-16 PSE native Word document Post title punctuation source regression CI
+ASTRO_SHA=13b5d9795023f1ce11ebb493880371d8799b0cbb
+PHP_SHA=1e9cc86455f03122a49d71051d914476459a38a2
+CHECK=Native WordPress Post title must preserve original ASCII hyphens in DOCX filename
+CHECK=Published Joomla source title remains unchanged
+CHECK=Non-Post Pages retain WordPress rendered title
 NO_ASTRO_BUILD=1
