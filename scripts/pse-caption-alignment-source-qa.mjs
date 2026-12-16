@@ -26,17 +26,29 @@ assert.equal(typeof register, 'function');
 const wrapper = { className: 'wp-caption aligncenter', tagName: 'DL' };
 const desc = { className: 'wp-caption-dd', tagName: 'DD' };
 const image = { className: 'wp-image-12', src: '/wp-content/uploads/2026/12/large.jpg' };
+const figureImage = {
+  nodeName: 'FIGURE',
+  className: 'wp-block-image',
+  querySelector(selector) { return selector === 'img' ? image : null; },
+};
+const figureCaption = {
+  nodeName: 'FIGCAPTION',
+  className: '',
+  style: {},
+};
 let current = desc, undoCount = 0, nodeChange = 0, unexpectedAlerts = 0, buttons = {};
 const editor = {
   selection: { getNode() { return current; } },
   dom: {
     getParent(node, selector) {
       if (node === desc && selector === '.wp-caption') return wrapper;
+      if (node === figureCaption && selector === 'figure') return figureImage;
       return null;
     },
     hasClass(node, cls) { return node.className.split(/\s+/).includes(cls); },
     addClass(node, cls) { node.className += ' ' + cls; },
     removeClass(node, cls) { node.className = node.className.split(/\s+/).filter(x => x !== cls).join(' '); },
+    setStyle(node, name, value) { node.style[name] = value; },
   },
   undoManager: { transact(fn) { undoCount++; fn(); } },
   nodeChanged() { nodeChange++; },
@@ -53,9 +65,22 @@ for (const [index, cls] of ['left', 'center', 'right'].entries()) {
     assert.ok(!wrapper.className.includes('pse-caption-text-' + other));
   assert.ok(wrapper.className.includes('aligncenter'));
 }
+// Actual PSE Word-imported posts use <figure class=wp-block-image><figcaption>.
+// The same menu must edit that text without touching the original image.
+current = figureCaption;
+for (const [index, direction] of ['left','center','right'].entries()) {
+  buttons.pse_caption_align.menu[index].onclick();
+  assert.ok(figureCaption.className.split(/\s+/).includes('pse-caption-text-'+direction));
+  assert.equal(figureCaption.style['text-align'], direction);
+  assert.equal(figureImage.className, 'wp-block-image');
+  assert.equal(image.src, '/wp-content/uploads/2026/12/large.jpg');
+}
+assert.equal(undoCount, 6);
+assert.equal(nodeChange, 6);
+
 assert.equal(image.src, '/wp-content/uploads/2026/12/large.jpg');
-assert.equal(undoCount, 3);
-assert.equal(nodeChange, 3);
+assert.equal(undoCount, 6);
+assert.equal(nodeChange, 6);
 assert.equal(unexpectedAlerts, 0);
 
 // Clicking an ordinary paragraph cannot unintentionally alter any image.
@@ -67,6 +92,7 @@ assert.ok(wrapper.className.includes('pse-caption-text-right'));
 
 for(const side of ['left','center','right']){
   assert.ok(editorCss.includes('pse-caption-text-'+side));
+  assert.ok(editorCss.includes('figcaption.pse-caption-text-'+side));
   assert.ok(astroCss.includes('pse-caption-text-'+side));
 }
 assert.match(astroCss, /\.article-content-post \.wp-caption\.pse-caption-text-center/);
