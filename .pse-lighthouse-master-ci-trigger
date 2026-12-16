@@ -1,6 +1,8 @@
 2026-12-16 PSE homepage featured news image resolution regression source validation
-ASTRO_SHA=011f821bdd6251ea0edd0eeb51cd5e8322e556c0
+ASTRO_SHA=d683d814903f66c8cb562e7ef3046468641bab47
 CHECK=Tiny Yoast social thumbnail 158px yields existing 768w editorial cover instead of stretched thumb
 CHECK=Homepage featured img uses responsive sizes and preserves sharp 768w asset
 CHECK=Full PSE Astro master Vitest suite and Node archive tests
 NO_ASTRO_BUILD=1
+
+CHECK=Retain valid featured upload without explicit small-image metadata
