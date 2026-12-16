@@ -1,0 +1,35 @@
+name: PSE 2026 conference corrected Word article production QA (read-only)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .pse-2026-conference-word-parity-live-qa-request
+permissions:
+  contents: read
+concurrency:
+  group: pse-2026-conference-word-parity-live-qa
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'ngocnhanvo/psevn-actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Check source and inspect real PSE webpage
+        run: |
+          node --check scripts/pse-2026-conference-word-parity-live-qa.mjs
+          node scripts/pse-2026-conference-word-parity-live-qa.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pse-2026-conference-word-parity-live-report
+          path: artifacts/pse-2026-conference-word-parity-live/
+          if-no-files-found: warn
+          retention-days: 14
