@@ -29,6 +29,22 @@ try{
    {failOnStatusCode:false});
  const originPayload=await originRes.json().catch(()=>null);
  const originString=JSON.stringify(originPayload?.cur||{});
+ const customPlain=await http.get(wp+"/wp-json/custom/v1/related-posts-by-slug?slug="+encodeURIComponent(slug),{
+   failOnStatusCode:false});
+ const customPlainData=await customPlain.json().catch(()=>null);
+ const customPlainText=JSON.stringify(customPlainData?.cur||{});
+ const customPlainHeader=customPlain.headers();
+ const customNoCache=await http.get(wp+"/wp-json/custom/v1/related-posts-by-slug?slug="+encodeURIComponent(slug),{
+   failOnStatusCode:false,headers:{"Cache-Control":"no-cache",Pragma:"no-cache"}});
+ const customNoCacheText=JSON.stringify((await customNoCache.json().catch(()=>null))?.cur||{});
+ console.log("PSE_CONFERENCE_WP_CUSTOM_CACHE_VARIANTS="+JSON.stringify({
+   plainStatus:customPlain.status(),plainJpeg:customPlainText.includes("pse-hoi-nghi-tong-ket-2026-toan-canh.jpeg"),
+   plainWebp:customPlainText.includes("pse-hoi-nghi-tong-ket-2026-toan-canh.webp"),
+   withProbeJpeg:originString.includes("pse-hoi-nghi-tong-ket-2026-toan-canh.jpeg"),
+   noCacheJpeg:customNoCacheText.includes("pse-hoi-nghi-tong-ket-2026-toan-canh.jpeg"),
+   age:customPlainHeader.age||"",cache:customPlainHeader["cf-cache-status"]||customPlainHeader["x-cache"]||"",
+   cacheControl:customPlainHeader["cache-control"]||""
+ }));
  console.log("PSE_CONFERENCE_WP_CONTENT_LAYER="+JSON.stringify({
    nativePostStatus:p.status(),nativePostJpegCount:content.split(".jpeg").length-1,
    nativePostWebpCount:content.split(".webp").length-1,
@@ -67,6 +83,22 @@ try{
   images:report.media.map(m=>({name:m.name,width:m.width,height:m.height,sha256:m.sha256.slice(0,12)})),
   featured_media:post.featured_media}));
  const articleUrl=site+"/"+slug;
+ for(const probe of [
+   ["canonical",articleUrl],
+   ["query",articleUrl+"?pse_photo_probe=20261216-original"],
+   ["direct_ssr",site+"/ssr/posts/"+slug+"/detail"]
+ ]){
+   const r=await http.get(probe[1],{timeout:55000,failOnStatusCode:false});
+   const raw=await r.text();
+   const h=r.headers();
+   console.log("PSE_CONFERENCE_ASTRO_RESPONSE_VARIANT="+JSON.stringify({
+      name:probe[0],status:r.status(),
+      jpeg:raw.includes("pse-hoi-nghi-tong-ket-2026-toan-canh.jpeg"),
+      webp:raw.includes("pse-hoi-nghi-tong-ket-2026-toan-canh.webp"),
+      age:h.age||"",cache:h["cf-cache-status"]||h["x-cache"]||"",
+      cacheControl:h["cache-control"]||"",server:h.server||""
+   }));
+ }
  for(const viewport of [{name:"desktop",width:1440,height:900},{name:"mobile",width:390,height:844}]){
   const page=await browser.newPage({viewport:{width:viewport.width,height:viewport.height},deviceScaleFactor:1});
   const response=await page.goto(articleUrl,{waitUntil:"domcontentloaded",timeout:65000});
