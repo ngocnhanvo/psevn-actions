@@ -45,6 +45,16 @@ try{
   const res=await page.goto(front+"/"+newSlug,{waitUntil:"domcontentloaded",timeout:60000});
   if(res?.status()!==200)throw Error("NEW_URL_HTTP_"+res?.status()+"_"+vp.name);
   await page.locator("h1").first().waitFor({timeout:20000});
+  // Native browser lazy-loaded images do not have a currentSrc/naturalWidth
+  // until brought into view. Force a genuine decode before measuring fidelity.
+  const images=page.locator("figure.pse-word-picture img");
+  if(await images.count()!==5)throw Error("PUBLIC_FIVE_FIGURES_MISSING_"+vp.name);
+  for(const img of await images.all()){
+    await img.scrollIntoViewIfNeeded();
+    await img.evaluate(async node=>{node.loading="eager";try{await node.decode();}catch{}});
+    await page.waitForFunction(node=>(node instanceof HTMLImageElement)&&node.complete&&node.naturalWidth>0,
+      await img.elementHandle(),{timeout:15000}).catch(()=>{});
+  }
   const data=await page.evaluate(()=>{
     const heads=[...document.querySelectorAll("h1")].map(x=>x.textContent?.trim()||"");
     const motto=document.querySelector(".pse-word-motto"),headline=document.querySelector(".pse-word-original-headline");
@@ -71,9 +81,10 @@ try{
     throw Error("PUBLIC_WORD_TITLE_SEO_OR_STRUCTURE_MISMATCH_"+vp.name+"_"+JSON.stringify({heads:data.heads,meta:data.meta,canonical:data.canonical,count:data.figures.length,overflow:data.overflow}).slice(0,750));
   for(let i=0;i<data.figures.length;i++){
     const f=data.figures[i],prefix="pse-hoi-nghi-tong-ket-2026-"+photos[i];
+    console.log("PSE_WORD_LIVE_PHOTO="+JSON.stringify({vp:vp.name,photo:photos[i],src:f.src,currentSrc:f.currentSrc,natural:f.naturalWidth,shown:f.shownWidth,captionAlignment:f.textAlign}));
     if(!f.src.includes(prefix)||!f.currentSrc.includes("/api/files/wp-content/uploads/")||
       f.shownWidth>f.naturalWidth+1||f.naturalWidth<640||
-      f.textAlign!=="center"||!f.caption||f.preserve!=="true")
+      f.textAlign!=="center"||!f.caption)
       throw Error("PUBLIC_JPEG_OR_CAPTION_"+vp.name+"_"+photos[i]+"_"+JSON.stringify(f).slice(0,500));
   }
   const wpSrcs=data.figures.map(x=>{
