@@ -18,6 +18,16 @@ try{
  if(wpPostRes.status()!==200||p?.id!==id||p.status!=="publish"||p.slug!==newSlug||
   !p.categories?.includes(1742)||!p.categories?.includes(1746)||!p.featured_media||
   p.pse_seo_description!==seo)throw Error("WORDPRESS_POST_SEO_OR_SLUG_NOT_LIVE_HTTP_"+wpPostRes.status());
+ const plainSource=await http.get(wp+"/wp-json/wp/v2/posts/"+id+"?context=view&_fields=id,slug,title,pse_post_plain_title,pse_joomla_source_title",{failOnStatusCode:false});
+ const pp=await plainSource.json().catch(()=>null);
+ const nativeReadout={status:plainSource.status(),slug:pp?.slug,rendered:pp?.title?.rendered,
+  plain:pp?.pse_post_plain_title,joomla:pp?.pse_joomla_source_title};
+ const related=await http.get(wp+"/wp-json/custom/v1/related-posts-by-slug?slug="+encodeURIComponent(newSlug),{failOnStatusCode:false});
+ const payload=await related.json().catch(()=>null);
+ const customReadout={status:related.status(),post:payload?.cur?.id,slug:payload?.cur?.slug,
+  rendered:payload?.cur?.title?.rendered,plain:payload?.cur?.pse_post_plain_title,
+  keys:Object.keys(payload?.cur||{}).filter(k=>/title|pse_|slug/.test(k)).slice(0,30)};
+ console.log("PSE_WORD_TITLE_REST_DATA="+JSON.stringify({native:nativeReadout,custom:customReadout}));
  const wpBody=String(p.content?.rendered||"");
  const figurePositions=photos.map(n=>wpBody.indexOf("pse-hoi-nghi-tong-ket-2026-"+n));
  if(figurePositions.some(x=>x<0)||figurePositions.some((x,i)=>i>0&&x<=figurePositions[i-1])||
