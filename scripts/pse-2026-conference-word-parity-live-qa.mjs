@@ -1,0 +1,98 @@
+/** Read-only production acceptance for DOCX title/layout/SEO/JPEG/redirect, post 84439. */
+import {chromium,request} from "playwright";
+import {createHash} from "node:crypto";
+import {mkdir,writeFile} from "node:fs/promises";
+const front="https://pse.vn",wp="https://admin.pse.vn",id=84439;
+const oldSlug="phu-my-dong-nam-bo-hoi-nghi-tong-ket-2026-trien-khai-2027";
+const newSlug="diem-tin-hn-tong-ket-2026-pse";
+const title="Điểm tin - HN tổng kết 2026 - PSE";
+const seo="Phú Mỹ – Đông Nam Bộ tổng kết công tác Đảng, hoạt động kinh doanh năm 2026, triển khai nhiệm vụ 2027 và tổ chức Hội nghị Người lao động năm 2027.";
+const photos=["toan-canh","nguyen-cao-khai","vo-ngoc-phuong","khen-thuong","phat-dong"];
+const report={schema:"pse-conference-word-parity-live-qa-v1",started:new Date().toISOString(),status:"STARTED",newUrl:front+"/"+newSlug,oldUrl:front+"/"+oldSlug,post:id,viewports:[],images:[],oldRedirect:null,archiveLinks:[],errors:[]};
+const browser=await chromium.launch({headless:true});const http=await request.newContext({timeout:50000});
+const digest=bytes=>createHash("sha256").update(bytes).digest("hex");
+try{
+ await mkdir("artifacts/pse-2026-conference-word-parity-live",{recursive:true});
+ const wpPostRes=await http.get(wp+"/wp-json/wp/v2/posts/"+id+"?_fields=id,status,title,slug,featured_media,acf,pse_seo_description,categories,content",{failOnStatusCode:false});
+ const p=await wpPostRes.json().catch(()=>null);
+ if(wpPostRes.status()!==200||p?.id!==id||p.status!=="publish"||p.slug!==newSlug||
+  !p.categories?.includes(1742)||!p.categories?.includes(1746)||!p.featured_media||
+  p.pse_seo_description!==seo)throw Error("WORDPRESS_POST_SEO_OR_SLUG_NOT_LIVE_HTTP_"+wpPostRes.status());
+ const wpBody=String(p.content?.rendered||"");
+ const figurePositions=photos.map(n=>wpBody.indexOf("pse-hoi-nghi-tong-ket-2026-"+n));
+ if(figurePositions.some(x=>x<0)||figurePositions.some((x,i)=>i>0&&x<=figurePositions[i-1])||
+   figurePositions[0]>wpBody.indexOf("pse-word-original-headline")||
+   figurePositions[1]<wpBody.indexOf("đóng góp tích cực"))
+   throw Error("WORDPRESS_WORD_FIGURE_ORDER_OR_POSITION_WRONG");
+ if((wpBody.match(/data-pse-preserve-original="true"/g)||[]).length!==5)throw Error("WORDPRESS_IMAGE_PRESERVE_MARKERS_NOT_FIVE");
+ const old=await http.get(front+"/"+oldSlug,{maxRedirects:0,failOnStatusCode:false});
+ report.oldRedirect={status:old.status(),location:old.headers().location||""};
+ if(![301,308].includes(old.status())||
+   !new URL(report.oldRedirect.location,front).pathname.endsWith("/"+newSlug))
+   throw Error("OLD_URL_301_TO_NEW_URL_NOT_ACTIVE");
+ for(const vp of [{name:"desktop",width:1440,height:900},{name:"mobile",width:390,height:844}]){
+  const page=await browser.newPage({viewport:{width:vp.width,height:vp.height},deviceScaleFactor:1});
+  const res=await page.goto(front+"/"+newSlug,{waitUntil:"domcontentloaded",timeout:60000});
+  if(res?.status()!==200)throw Error("NEW_URL_HTTP_"+res?.status()+"_"+vp.name);
+  await page.locator("h1").first().waitFor({timeout:20000});
+  const data=await page.evaluate(()=>{
+    const heads=[...document.querySelectorAll("h1")].map(x=>x.textContent?.trim()||"");
+    const motto=document.querySelector(".pse-word-motto"),headline=document.querySelector(".pse-word-original-headline");
+    const figures=[...document.querySelectorAll("figure.pse-word-picture")];
+    return{heads,motto:motto?.textContent?.trim()||"",headline:headline?.textContent?.trim()||"",
+      meta:document.querySelector('meta[name="description"]')?.getAttribute("content")||"",
+      canonical:document.querySelector('link[rel="canonical"]')?.getAttribute("href")||"",
+      figures:figures.map(f=>{
+        const img=f.querySelector("img"),cap=f.querySelector("figcaption");
+        return{currentSrc:img?.currentSrc||"",src:img?.getAttribute("src")||"",
+          naturalWidth:img?.naturalWidth||0,shownWidth:img?Math.round(img.getBoundingClientRect().width):0,
+          caption:cap?.textContent?.trim()||"",textAlign:cap?getComputedStyle(cap).textAlign:"",
+          preserve:img?.getAttribute("data-pse-preserve-original")||""};
+      }),
+      figureOrder:figures.map(f=>f.querySelector("img")?.getAttribute("src")||""),
+      displayOrder:[...document.querySelectorAll(".pse-word-motto,.pse-word-original-headline,.pse-word-section,.pse-word-paragraph,figure.pse-word-picture")].map(e=>e.className||"").slice(0,40),
+      overflow:document.documentElement.scrollWidth-innerWidth
+    };
+  });
+  if(!data.heads.some(t=>t===title)||!data.motto.includes("CHỦ ĐỘNG")||
+     !data.headline.includes("Hội nghị Người lao động năm 2027")||
+     data.meta!==seo||!data.canonical.includes("/"+newSlug)||
+     data.figures.length!==5||data.overflow>2)
+    throw Error("PUBLIC_WORD_TITLE_SEO_OR_STRUCTURE_MISMATCH_"+vp.name+"_"+JSON.stringify({heads:data.heads,meta:data.meta,canonical:data.canonical,count:data.figures.length,overflow:data.overflow}).slice(0,750));
+  for(let i=0;i<data.figures.length;i++){
+    const f=data.figures[i],prefix="pse-hoi-nghi-tong-ket-2026-"+photos[i];
+    if(!f.src.includes(prefix)||!f.currentSrc.includes("/api/files/wp-content/uploads/")||
+      f.shownWidth>f.naturalWidth+1||f.naturalWidth<640||
+      f.textAlign!=="center"||!f.caption||f.preserve!=="true")
+      throw Error("PUBLIC_JPEG_OR_CAPTION_"+vp.name+"_"+photos[i]+"_"+JSON.stringify(f).slice(0,500));
+  }
+  const wpSrcs=data.figures.map(x=>{
+   const u=new URL(x.src,front);
+   if(!u.pathname.startsWith("/api/files/wp-content/uploads/"))throw Error("PUBLIC_IMAGE_SRC_NOT_ORIGINAL_STREAM");
+   return wp+u.pathname.replace(/^\/api\/files/,"");
+  });
+  if(vp.name==="desktop"){
+   for(let i=0;i<5;i++){
+    const a=await http.get(wpSrcs[i],{failOnStatusCode:false});
+    const b=await http.get(data.figures[i].currentSrc,{failOnStatusCode:false});
+    if(a.status()!==200||b.status()!==200)throw Error("SOURCE_OR_FRONT_JPEG_HTTP_"+photos[i]);
+    const sourceHash=digest(await a.body()),frontHash=digest(await b.body());
+    if(sourceHash!==frontHash)throw Error("JPG_BYTE_CHANGED_"+photos[i]);
+    report.images.push({name:photos[i],sha256:sourceHash.slice(0,12),sameBytes:true});
+   }
+  }
+  await page.screenshot({path:"artifacts/pse-2026-conference-word-parity-live/"+vp.name+".png",fullPage:true,timeout:65000});
+  report.viewports.push({name:vp.name,heads:data.heads,images:data.figures.length,captionAlignCenter:true,meta:data.meta,overflow:data.overflow,photos:data.figures.map(x=>({natural:x.naturalWidth,shown:x.shownWidth}))});
+  console.log("PSE_CONFERENCE_WORD_PUBLIC_VIEWPORT_PASS="+JSON.stringify({viewport:vp.name,images:5,seo:true,byteIdentity:report.images.length,overflow:data.overflow}));
+  await page.close();
+ }
+ for(const path of ["/trang-chu","/tin-tuc-su-kien/tin-tong-hop"]){
+  const res=await http.get(front+path,{failOnStatusCode:false});
+  const html=await res.text();
+  const linked=html.includes(newSlug);
+  report.archiveLinks.push({path,http:res.status(),containsNewSlug:linked});
+  if(res.status()!==200||!linked)throw Error("NEWS_ARCHIVE_OR_HOME_NOT_REBUILT_"+path+"_"+res.status());
+ }
+ report.status="PASS";console.log("PSE_CONFERENCE_WORD_PUBLIC_LIVE_PASS="+JSON.stringify({post:id,newSlug,old301:report.oldRedirect.status,photos:5,photoSHA256:report.images.length,viewports:report.viewports.map(x=>x.name),archiveLinks:report.archiveLinks}));
+}catch(e){report.status="FAIL";report.errors.push(String(e?.message||e).slice(0,1600));console.error("PSE_CONFERENCE_WORD_PUBLIC_LIVE_FAIL="+report.errors.at(-1));process.exitCode=1;
+}finally{report.finished=new Date().toISOString();await writeFile("artifacts/pse-2026-conference-word-parity-live/report.json",JSON.stringify(report,null,2)+"\n");await http.dispose();await browser.close();}
