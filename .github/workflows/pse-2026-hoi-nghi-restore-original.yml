@@ -1,0 +1,48 @@
+name: PSE conference restore five original Word JPEGs (NO ASTRO BUILD)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .pse-2026-hoi-nghi-restore-original-request
+permissions:
+  contents: read
+concurrency:
+  group: pse-2026-conference-native-post-one-writer
+  cancel-in-progress: false
+jobs:
+  restore-originals:
+    if: >-
+      github.repository == 'ngocnhanvo/psevn-actions' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.head_commit.message == 'cms(pse): restore five original conference JPEGs'
+    runs-on: ubuntu-latest
+    timeout-minutes: 32
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Use preinstalled Chromium
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Validate guarded publisher syntax
+        run: node --check scripts/pse-2026-hoi-nghi-restore-original.mjs
+      - name: Database rollback snapshot before native WP media writes
+        run: |
+          node --check scripts/pse-template-updraft-backup.mjs
+          node scripts/pse-template-updraft-backup.mjs
+          echo "PSE_CONFERENCE_JPEG_BACKUP_VERIFIED=yes" >> "$GITHUB_ENV"
+      - name: Restore exact 5 original JPEGs and featured image in Post 84439
+        run: node scripts/pse-2026-hoi-nghi-restore-original.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pse-conference-five-original-jpeg-restore
+          path: artifacts/pse-conference-original-jpegs/report.json
+          retention-days: 30
+          if-no-files-found: warn
