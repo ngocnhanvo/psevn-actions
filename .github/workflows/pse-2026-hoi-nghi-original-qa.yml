@@ -1,0 +1,36 @@
+name: PSE conference original JPEG full production live QA (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .pse-2026-hoi-nghi-original-qa-request
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-conference-original-jpeg-live-qa
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'ngocnhanvo/psevn-actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Verify five original JPEG SHA256 in WordPress, desktop, mobile, home and archive
+        run: |
+          node --check scripts/pse-2026-hoi-nghi-original-qa.mjs
+          node scripts/pse-2026-hoi-nghi-original-qa.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pse-2026-conference-original-photos-production
+          path: artifacts/pse-conference-original-qa/
+          retention-days: 30
+          if-no-files-found: warn
