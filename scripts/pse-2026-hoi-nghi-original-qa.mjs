@@ -29,6 +29,20 @@ try{
    {failOnStatusCode:false});
  const originPayload=await originRes.json().catch(()=>null);
  const originString=JSON.stringify(originPayload?.cur||{});
+ for(const host of ["https://admin-pse.webnvn.com","https://www.pse.vn"]){
+   const u=host+"/wp-json/custom/v1/related-posts-by-slug?slug="+encodeURIComponent(slug);
+   try{
+     const check=await http.get(u,{failOnStatusCode:false,timeout:15000});
+     const body=await check.text();
+     console.log("PSE_CONFERENCE_ALTERNATE_WP_ORIGIN="+JSON.stringify({
+       host:new URL(host).hostname,status:check.status(),
+       hasOldWebp:body.includes("pse-hoi-nghi-tong-ket-2026-toan-canh.webp"),
+       hasNewJpeg:body.includes("pse-hoi-nghi-tong-ket-2026-toan-canh.jpeg"),
+       length:body.length
+     }));
+   }catch(e){console.log("PSE_CONFERENCE_ALTERNATE_WP_ORIGIN="+JSON.stringify({
+      host:new URL(host).hostname,error:String(e?.name||"unavailable").slice(0,80)}))}
+ }
  const customPlain=await http.get(wp+"/wp-json/custom/v1/related-posts-by-slug?slug="+encodeURIComponent(slug),{
    failOnStatusCode:false});
  const customPlainData=await customPlain.json().catch(()=>null);
