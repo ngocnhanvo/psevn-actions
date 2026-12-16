@@ -79,6 +79,25 @@ try{
      data.meta!==seo||!data.canonical.includes("/"+newSlug)||
      data.figures.length!==5||data.overflow>2)
     throw Error("PUBLIC_WORD_TITLE_SEO_OR_STRUCTURE_MISMATCH_"+vp.name+"_"+JSON.stringify({heads:data.heads,meta:data.meta,canonical:data.canonical,count:data.figures.length,overflow:data.overflow}).slice(0,750));
+  const headingHierarchy=await page.locator("#article-content").evaluate(root=>{
+    const box=document.createElement("div");
+    box.setAttribute("data-pse-heading-hierarchy-qa","true");
+    box.style.cssText="position:absolute;left:-10000px;top:0;visibility:hidden;";
+    const h2=document.createElement("h2"),h3=document.createElement("h3"),custom=document.createElement("h3");
+    h2.textContent="PSE QA H2";h3.textContent="PSE QA H3";custom.textContent="PSE QA inline";
+    custom.style.fontSize="31px";custom.style.fontWeight="500";
+    box.append(h2,h3,custom);root.appendChild(box);
+    const s2=getComputedStyle(h2),s3=getComputedStyle(h3),sc=getComputedStyle(custom);
+    const result={h2Px:parseFloat(s2.fontSize),h3Px:parseFloat(s3.fontSize),
+      h2Weight:s2.fontWeight,h3Weight:s3.fontWeight,
+      inlinePx:parseFloat(sc.fontSize),inlineWeight:sc.fontWeight};
+    box.remove();return result;
+  });
+  if(!(headingHierarchy.h2Px>headingHierarchy.h3Px+1&&
+       Number(headingHierarchy.h2Weight)>=600&&Number(headingHierarchy.h3Weight)>=600&&
+       Math.abs(headingHierarchy.inlinePx-31)<0.2&&headingHierarchy.inlineWeight==="500"))
+    throw Error("PUBLIC_WORDPRESS_HEADING_HIERARCHY_WRONG_"+vp.name+"_"+JSON.stringify(headingHierarchy));
+  console.log("PSE_WORDPRESS_HEADING_HIERARCHY=PASS "+JSON.stringify({viewport:vp.name,...headingHierarchy}));
   for(let i=0;i<data.figures.length;i++){
     const f=data.figures[i],prefix="pse-hoi-nghi-tong-ket-2026-"+photos[i];
     console.log("PSE_WORD_LIVE_PHOTO="+JSON.stringify({vp:vp.name,photo:photos[i],src:f.src,currentSrc:f.currentSrc,natural:f.naturalWidth,shown:f.shownWidth,captionAlignment:f.textAlign}));
