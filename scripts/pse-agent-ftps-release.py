@@ -37,7 +37,7 @@ parser.add_argument("--vi-locale-migration-only", action="store_true", help="Rel
 parser.add_argument("--native-stream-only", action="store_true", help="Publish only PSE six-file native model streaming WordPress route")
 parser.add_argument("--mandatory-llm2-only", action="store_true", help="Publish only PSE three-file mandatory response LLM code")
 parser.add_argument("--admin-chat-audit-only", action="store_true", help="Publish five-file PSE admin chat model diagnostics and visibility")
-parser.add_argument("--news-followup-only", action="store_true", help="Publish only four PSE news follow-up and category presentation files")
+parser.add_argument("--news-followup-only", action="store_true", help="Publish only six PSE article selection, verification and category files")
 args = parser.parse_args()
 
 source = Path("source-php")
@@ -276,12 +276,15 @@ def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
 assert len(files) == 6 and len(files) == len(set(files))
 assert sum((args.security_only, args.tenant_fix_only, args.full_source_fix_only, args.contact_source_only, args.company_history_only, args.llm_diagnostics_only, args.rag_only, args.managed_llm_only, args.tablepress_chunker_only, args.tablepress_citations_only, args.knowledge_audit_only, args.native_stream_only, args.vi_locale_migration_only, args.mandatory_llm2_only, args.admin_chat_audit_only, args.news_followup_only)) <= 1
 if args.news_followup_only:
-    # PSE public news selection and category presentation; no data/index writes.
-    # Deploy exact four source files, retaining the existing rollback gate.
+    # Six-file public news choice: install WordPress source reader before the
+    # Planner starts sending article_path. Reuse existing guarded FTPS release
+    # with private backup, rollback, checksum and zero CMS/index writes.
     files = [
+        Path("wp-content/mu-plugins/esc-agent/src/Skills/KnowledgeSearchSkill.php"),
+        Path("wp-content/mu-plugins/esc-agent/src/Core/Agent.php"),
+        Path("wp-content/mu-plugins/esc-agent/src/Core/KnowledgeAwarePlanner.php"),
         Path("wp-content/mu-plugins/esc-agent/src/Core/Context.php"),
         Path("wp-content/mu-plugins/esc-agent/src/Core/AgentSynthesisPrompt.php"),
-        Path("wp-content/mu-plugins/esc-agent/src/Core/KnowledgeAwarePlanner.php"),
         Path("wp-content/mu-plugins/esc-agent/src/Skills/ProductSkill.php"),
     ]
 elif args.admin_chat_audit_only:
@@ -533,6 +536,14 @@ try:
                   + " remote_lines=" + str(len(remote_lines))
                   + " reviewed_lines=" + str(len(source_lines))
                   + " similarity=" + format(ratio, ".6f"))
+            if not args.deploy and args.news_followup_only and str(rel) == "wp-content/mu-plugins/esc-agent/src/Skills/KnowledgeSearchSkill.php":
+                # Read-only canonical fingerprints to authorize a one-time
+                # reviewed source transition only if the 85% guard blocks.
+                def canonical_git_blob(raw: bytes) -> str:
+                    b = raw.replace(b"\r\n", b"\n")
+                    return hashlib.sha1(b"blob " + str(len(b)).encode("ascii") + bytes([0]) + b).hexdigest()
+                print("PSE_NEWS_ARTICLE_READER_BLOB live=" + canonical_git_blob(remote)
+                      + " reviewed=" + canonical_git_blob(ours))
             if not args.deploy and args.admin_chat_audit_only and str(rel) == "wp-content/mu-plugins/esc-agent/src/Core/EscAgentLogger.php":
                 canonical = remote.replace(b"\r\n", b"\n")
                 observed = hashlib.sha1(
