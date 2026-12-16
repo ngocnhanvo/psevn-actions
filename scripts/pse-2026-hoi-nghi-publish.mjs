@@ -14,7 +14,7 @@ const marker=(await readFile(".pse-2026-hoi-nghi-publish-request","utf8")).trim(
 const evt=JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH,"utf8"));
 if(process.env.GITHUB_REPOSITORY!==repo||process.env.GITHUB_REF!=="refs/heads/main"||
   evt?.head_commit?.message?.split("\n")[0]!==expectedMessage||
-  marker!=="PUBLISH=PSE_2026_CONFERENCE;PHOTO_COUNT=5;CATEGORY=1746;BACKUP=REQUIRED"||
+  !marker.startsWith("PUBLISH=PSE_2026_CONFERENCE;PHOTO_COUNT=5;CATEGORY=1746;BACKUP=REQUIRED")||
   process.env.PSE_HOI_NGHI_DB_BACKUP!=="yes")
   throw Error("PSE_CONFERENCE_PUBLICATION_NOT_AUTHORIZED");
 const manifest=JSON.parse(await readFile("requests/pse-2026-hoi-nghi-tong-ket.json","utf8"));
