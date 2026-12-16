@@ -1,4 +1,7 @@
-QA=2026-12-16 PSE Word fidelity production Post 84439 new permalink, 5 unchanged JPEG, old 301, meta, archive
-CMS_RUN=49814226650
-BUILD_TRIGGER_RUN=49814646042
+QA=2026-12-16 verify PSE Word Post 84439 original punctuation after one-time source build
+EXPECTED_SLUG=diem-tin-hn-tong-ket-2026-pse
+SOURCE_ASTRO_SHA=13b5d9795023f1ce11ebb493880371d8799b0cbb
+PHP_RELEASE_RUN=49820308963
+ASTRO_CI_RUN=49820277814
+ONE_TIME_BUILD_TRIGGER=49820732909
 READ_ONLY=1
