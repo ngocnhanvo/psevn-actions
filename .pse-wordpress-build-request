@@ -1,16 +1,17 @@
-2026-12-16 PSE owner-approved 2026 conference news homepage build
+2026-12-16 PSE conference original JPEG restore production build
 SOURCE_REPO=ngocnhanvo/psevn-astro
 SOURCE_BRANCH=master
 SOURCE_SHA=e9f13711f369ae63843486b55db97cfff16f7f11
 WORDPRESS_POST_ID=84439
-WORDPRESS_POST_SLUG=phu-my-dong-nam-bo-hoi-nghi-tong-ket-2026-trien-khai-2027
 WORDPRESS_CATEGORY_ID=1746
-WORDPRESS_SOURCE_AUDIT_RUN=49774626684
-WORDPRESS_IMAGES_VERIFIED=5
-WORDPRESS_META_LANGUAGE=vi
-CHANGE_SCOPE=home_news_after_native_pse_2026_conference_post
+WORDPRESS_POST_SLUG=phu-my-dong-nam-bo-hoi-nghi-tong-ket-2026-trien-khai-2027
+WORDPRESS_JPEG_ORIGINAL_RESTORE_RUN=49781836924
+WORDPRESS_JPEG_ORIGINAL_RESTORE_RESULT=SUCCESS_POST_84439_5_IMAGES_SHA256_PASS
+WORDPRESS_ORIGINAL_FEATURED_MEDIA_ID=84447
+WORDPRESS_MEDIA_IDS=84447,84448,84449,84450,84451
+CHANGE_SCOPE=refresh_home_featured_post_photo_after_exact_native_jpeg_restoration
 BUILD_VIA=existing-WordPress-Build-Website-to-VPS-worker
 OWNER_REQUESTED_CODE_MODE=auto-build
 NO_PARALLEL_BUILD=1
 NO_CMS_CONTENT_WRITE=1
-OWNER_AUTHORIZATION=publish_owner_2026_annual_conference_and_build_homepage
+OWNER_AUTHORIZATION=restore_original_conference_2026_images_without_upscale
