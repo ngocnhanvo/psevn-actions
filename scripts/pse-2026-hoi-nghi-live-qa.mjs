@@ -7,7 +7,7 @@ const wp=new URL(env("WC_URL")||"https://invalid.invalid").origin;
 const front=new URL(env("WC_URL_CLIENT")||"https://invalid.invalid").origin;
 if(wp!=="https://admin.pse.vn"||front!=="https://pse.vn")throw Error("PSE_ORIGIN_MISMATCH");
 const slug=manifest.slug,phrase="Phú Mỹ – Đông Nam Bộ tổ chức thành công";
-const oldRequestId="0839b063-a19f-450f-8079-452f64e1ce9b";
+const oldRequestId="c8463387-702c-48ad-8a2b-8702bd54184c";
 const report={schema:"pse-2026-conference-build-live-qa-v1",build:null,
  checked:[],post:{id:84439,slug},status:"STARTED",start:new Date().toISOString()};
 const browser=await chromium.launch({headless:true});
