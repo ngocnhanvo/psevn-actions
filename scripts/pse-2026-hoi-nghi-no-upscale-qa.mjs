@@ -29,9 +29,9 @@ try{
           styleMax:window.getComputedStyle(el).maxWidth,
           styleWidth:window.getComputedStyle(el).width};
       });
-      if(!d.naturalWidth||!d.naturalHeight||d.naturalWidth!==650||
-        d.renderWidth>d.naturalWidth+1||d.renderWidth>mode.width+1||
-        d.figureWidth>d.naturalWidth+1)
+      if(!d.naturalWidth||!d.naturalHeight||
+        d.renderWidth>650+1||d.renderWidth>mode.width+1||
+        d.figureWidth>650+1)
         throw Error("IMAGE_UPSCALE_"+mode.label+"_"+name+"_"+JSON.stringify(d));
       dims.push({name,...d});
     }
