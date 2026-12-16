@@ -89,7 +89,7 @@ try{
         : (classic ? true : captionContainer.className===beforeFigureClasses);
       const serialized=ed.getContent();
       const savedClass=serialized.includes('pse-caption-text-'+direction);
-      const savedTextStyle=classic || /text-align:\\s*(?:left|center|right)/.test(serialized);
+      const savedTextStyle=classic || serialized.replace(/\s+/g,'').includes('text-align:'+direction);
       const captionTextComputed=getComputedStyle(captionText).textAlign;
       results.push({direction,selected,photoSame:imgSrc===beforeImage,
         imageAlignSame, savedClass, savedTextStyle,
