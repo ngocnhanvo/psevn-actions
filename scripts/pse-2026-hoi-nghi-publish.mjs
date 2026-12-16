@@ -256,7 +256,7 @@ try{
     normalized(after.data?.title?.raw||after.data?.title?.rendered)!==normalized(manifest.title)||
     !after.data?.categories?.includes(1746)||
     !after.data?.categories?.includes(1742)||
-    images.filter(i=>i.src).some(i=>!after.data?.content?.raw?.includes(i.src)))){
+    images.filter(i=>i.src).some(i=>!after.data?.content?.raw?.includes(i.src))){
     console.log("PSE_CONFERENCE_POST_QA="+JSON.stringify({http:after.status,published:after.data?.status==="publish",slugOK:after.data?.slug===manifest.slug,langOK:after.data?.acf?.product_lang==="vi",actionOK:after.data?.acf?.action==="PostDetails",keyOK:after.data?.acf?.key==="ssr-post",featuredOK:after.data?.featured_media===featured,categoriesOK:after.data?.categories?.includes(1742)&&after.data?.categories?.includes(1746),titleOK:normalized(after.data?.title?.raw||after.data?.title?.rendered)===normalized(manifest.title),picturesOK:images.filter(i=>after.data?.content?.raw?.includes(i.src)).length}));
     throw Error("PSE_CONFERENCE_PUBLISHED_POST_READBACK_FAILED");
   }
