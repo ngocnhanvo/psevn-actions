@@ -1,8 +1,7 @@
-2026-12-16 PSE homepage featured news image resolution regression source validation
-ASTRO_SHA=d683d814903f66c8cb562e7ef3046468641bab47
-CHECK=Tiny Yoast social thumbnail 158px yields existing 768w editorial cover instead of stretched thumb
-CHECK=Homepage featured img uses responsive sizes and preserves sharp 768w asset
-CHECK=Full PSE Astro master Vitest suite and Node archive tests
+2026-12-16 PSE WordPress image caption text alignment source CI
+ASTRO_SHA=354788ac0bcdc08214091d511c7977b0168fe2e7
+PHP_SOURCE_QA_RUN=49798298188
+CHECK=WordPress shortcode class pse-caption-text-left center right survives edit and native render
+CHECK=Astro PostDetails post.css recognizes saved caption class independent from image placement
+CHECK=full PSE production-master Vitest suite and node tests
 NO_ASTRO_BUILD=1
-
-CHECK=Retain valid featured upload without explicit small-image metadata
