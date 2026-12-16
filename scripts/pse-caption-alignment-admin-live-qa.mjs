@@ -36,6 +36,33 @@ try{
   const result=await page.evaluate(()=>{
     const ed=window.tinymce.get('content');
     const b=ed.getBody();
+    const image=b.querySelector('img[src*="hoi-nghi"],img[data-pse-preserve-original],img');
+    const textNodes=Array.from(b.querySelectorAll('p,div,dd,figcaption,span'))
+      .filter(el=>/Các đại biểu tham dự Hội nghị/.test(el.textContent||''))
+      .slice(0,8).map(el=>({
+        node:el.tagName,
+        cls:String(el.className||'').slice(0,140),
+        parent:el.parentElement?.tagName,
+        parentClass:String(el.parentElement?.className||'').slice(0,160),
+        previous:el.previousElementSibling?.tagName,
+        previousClass:String(el.previousElementSibling?.className||'').slice(0,140),
+        next:el.nextElementSibling?.tagName
+      }));
+    const images=Array.from(b.querySelectorAll('img')).slice(0,5)
+      .map(img=>({
+        parent:img.parentElement?.tagName,
+        parentClass:String(img.parentElement?.className||'').slice(0,150),
+        grandparent:img.parentElement?.parentElement?.tagName,
+        nextSibling:img.parentElement?.nextElementSibling?.tagName,
+        nextClass:String(img.parentElement?.nextElementSibling?.className||'').slice(0,120),
+        isCaption:!!img.closest('.wp-caption')
+      }));
+    const diagnostic={imageCount:b.querySelectorAll('img').length,
+      captionWrappers:b.querySelectorAll('.wp-caption').length,
+      nativeCaptionText:b.querySelectorAll('.wp-caption-dd,.wp-caption-text,figcaption').length,
+      images,textNodes,
+      editorButtons:Object.keys(ed.buttons||{}).filter(n=>/caption/.test(n))}; 
+    console.log('PSE_CAPTION_EDITOR_STRUCTURE='+JSON.stringify(diagnostic));
     const caption=b.querySelector('.wp-caption');
     const captionText=caption?.querySelector('.wp-caption-dd,.wp-caption-text,figcaption');
     const button=ed.buttons?.pse_caption_align;
