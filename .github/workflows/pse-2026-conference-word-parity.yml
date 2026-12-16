@@ -1,0 +1,50 @@
+name: PSE 2026 conference Word-fidelity Post repair (guarded)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pse-2026-conference-word-parity.yml
+      - scripts/pse-2026-conference-word-parity-upsert.mjs
+      - .pse-2026-conference-word-parity-request
+permissions:
+  contents: read
+concurrency:
+  group: pse-2026-conference-native-post-one-writer
+  cancel-in-progress: false
+jobs:
+  repair:
+    if: >-
+      github.repository == 'ngocnhanvo/psevn-actions' &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install matching Playwright driver
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Validate guarded CMS script
+        run: node --check scripts/pse-2026-conference-word-parity-upsert.mjs
+      - name: Back up CMS database before authorized article mutation
+        if: github.event.head_commit.message == 'cms(pse): correct conference Word layout title slug and old URL redirect'
+        run: |
+          node scripts/pse-template-updraft-backup.mjs
+          echo 'PSE_HOI_NGHI_DB_BACKUP=yes' >> "$GITHUB_ENV"
+      - name: Verify and update one existing native Post, plus guarded 301
+        run: node scripts/pse-2026-conference-word-parity-upsert.mjs
+      - name: Archive non-secret verification checkpoint
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pse-conference-word-parity-post-84439
+          path: artifacts/pse-2026-conference-word-parity/report.json
+          if-no-files-found: warn
+          retention-days: 21
