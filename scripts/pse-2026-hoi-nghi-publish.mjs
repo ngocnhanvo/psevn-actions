@@ -181,14 +181,15 @@ try{
   const excerpt=manifest.blocks.filter(b=>b.t==="p").slice(0,2).map(b=>b.v).join(" ");
   let id=Number(prior?.id||0);
   if(prior){
-    if(prior.status!=="publish")throw Error("EXISTING_CONFERENCE_POST_NOT_PUBLISHED");
-    // Safe recovery of the initial text-only publication: only the exact
-    // title/slug/categories and original opening+closing paragraphs may be edited.
+    if(!["draft","publish"].includes(prior.status))
+      throw Error("EXISTING_CONFERENCE_POST_UNEXPECTED_STATUS_"+prior.status);
+    // A previously-created draft is owned by this exact title/slug/category.
+    // Resuming adds original photos; never create a second native WordPress post.
     const existing=String(prior.content?.raw||"");
-    const opening=escaped(manifest.blocks.find(x=>x.t==="p")?.v);
-    const closing=escaped([...manifest.blocks].reverse().find(x=>x.t==="p")?.v);
-    if(!opening||!closing||!existing.includes(opening)||!existing.includes(closing))
-      throw Error("PUBLISHED_POST_CONTENT_NOT_OUR_CONFERENCE_MANIFEST");
+    const opening="Ngày 15/12/2026, Công ty Cổ phần Phân bón";
+    const closing="đóng góp tích cực vào sự phát triển chung của PVFCCo.";
+    if(!existing.includes(opening)||!existing.includes(closing))
+      throw Error("EXISTING_POST_BODY_NOT_CONFERENCE_SOURCE");
     if(normalized(existing)!==normalized(body)||
       prior.featured_media!==featured||
       prior.acf?.action!=="PostDetails"||
@@ -199,6 +200,12 @@ try{
         acf:{action:"PostDetails",key:"ssr-post",product_lang:"vi"}});
       if(updated.status!==200||updated.data?.id!==id)
         throw Error("PSE_CONFERENCE_EXISTING_POST_MEDIA_UPDATE_FAILED_"+updated.status);
+      report.postsUpdated=1;
+    }
+    if(prior.status==="draft"){
+      const publish=await rest("/wp-json/wp/v2/posts/"+id,"POST",{status:"publish"});
+      if(publish.status!==200||publish.data?.status!=="publish")
+        throw Error("PSE_CONFERENCE_RESUMED_DRAFT_PUBLISH_FAILED_"+publish.status);
       report.postsUpdated=1;
     }
   }else{
@@ -221,8 +228,17 @@ try{
       draft.data?.featured_media!==featured||
       !draft.data?.categories?.includes(1746)||
       !draft.data?.categories?.includes(1742)||
-      normalized(draft.data?.content?.raw)!==normalized(body))
+      normalized(draft.data?.content?.raw)!==normalized(body)){
+      console.error("PSE_CONFERENCE_DRAFT_CHECK="+JSON.stringify({
+        http:draft.status,id:draft.data?.id,slug:draft.data?.slug,status:draft.data?.status,
+        categories:draft.data?.categories,acf: draft.data?.acf,
+        featured:draft.data?.featured_media,expectedFeatured:featured,
+        htmlExact:normalized(draft.data?.content?.raw)===normalized(body),
+        actualChars:String(draft.data?.content?.raw||"").length,expectedChars:body.length,
+        openingPresent:String(draft.data?.content?.raw||"").includes("Ngày 15/12/2026")
+      }));
       throw Error("PSE_CONFERENCE_NATIVE_DRAFT_READBACK_FAILED");
+    }
     const publish=await rest("/wp-json/wp/v2/posts/"+id,"POST",{status:"publish"});
     if(publish.status!==200||publish.data?.status!=="publish")
       throw Error("PSE_CONFERENCE_NATIVE_PUBLISH_FAILED_"+publish.status);
