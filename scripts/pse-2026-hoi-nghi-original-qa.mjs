@@ -61,6 +61,16 @@ try{
   const response=await page.goto(articleUrl,{waitUntil:"domcontentloaded",timeout:65000});
   if(response?.status()!==200)throw Error("ARTICLE_PUBLIC_HTTP_"+response?.status());
   await page.locator("h1").first().waitFor({timeout:20000});
+  const domEvidence=await page.locator("img").evaluateAll(els=>els.map(el=>({
+    src:el.getAttribute("src"),currentSrc:el.currentSrc,
+    dataSrc:el.getAttribute("data-src"),srcset:el.getAttribute("srcset")?.slice(0,150)
+  })).filter(x=>/pse-hoi-nghi-tong-ket-2026/i.test(
+    [x.src,x.currentSrc,x.dataSrc,x.srcset].join(" "))).slice(0,12));
+  console.log("PSE_CONFERENCE_ARTICLE_IMG_DOM="+JSON.stringify({viewport:viewport.name,
+    imageCount:domEvidence.length,images:domEvidence.map(x=>({
+     src:x.src?.slice(0,250),currentSrc:x.currentSrc?.slice(0,250),
+     dataSrc:x.dataSrc?.slice(0,250),srcset:x.srcset
+    }))}));
   const displayed=[];
   for(const [name,width,height] of specs){
     const img=page.locator('img[src*="pse-hoi-nghi-tong-ket-2026-'+name+'.jpeg"]').first();
