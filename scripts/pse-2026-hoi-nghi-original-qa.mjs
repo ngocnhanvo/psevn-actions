@@ -25,6 +25,17 @@ try{
   !post.categories?.includes(1746)||!post.categories?.includes(1742))
   throw Error("POST_PUBLISHED_IDENTITY_OR_CATEGORIES_MISMATCH_HTTP_"+p.status());
  const content=String(post.content?.rendered||"");
+ const originRes=await http.get(wp+"/wp-json/custom/v1/related-posts-by-slug?slug="+encodeURIComponent(slug)+"&photo_cache_probe=20261216",
+   {failOnStatusCode:false});
+ const originPayload=await originRes.json().catch(()=>null);
+ const originString=JSON.stringify(originPayload?.cur||{});
+ console.log("PSE_CONFERENCE_WP_CONTENT_LAYER="+JSON.stringify({
+   nativePostStatus:p.status(),nativePostJpegCount:(content.match(/pse-hoi-nghi-tong-ket-2026-[a-z-]+\\.jpeg/g)||[]).length,
+   nativePostWebpCount:(content.match(/pse-hoi-nghi-tong-ket-2026-[a-z-]+\\.webp/g)||[]).length,
+   customStatus:originRes.status(),customRecordId:originPayload?.cur?.id||null,
+   customHasJpeg:originString.includes("pse-hoi-nghi-tong-ket-2026-toan-canh.jpeg"),
+   customHasWebp:originString.includes("pse-hoi-nghi-tong-ket-2026-toan-canh.webp")
+ }));
  for(const [name,width,height,expected] of specs){
   const filename="pse-hoi-nghi-tong-ket-2026-"+name+".jpeg";
   if(!content.includes(filename)||content.includes(filename.replace(".jpeg",".webp")))
@@ -71,6 +82,18 @@ try{
      src:x.src?.slice(0,250),currentSrc:x.currentSrc?.slice(0,250),
      dataSrc:x.dataSrc?.slice(0,250),srcset:x.srcset
     }))}));
+  if(viewport.name==="desktop"){
+    const bust=await browser.newPage({viewport:{width:1440,height:900}});
+    const result=await bust.goto(articleUrl+"?pse_photo_probe=20261216-original",{
+      waitUntil:"domcontentloaded",timeout:65000});
+    const bustSrcs=await bust.locator("img[src*='pse-hoi-nghi-tong-ket-2026']")
+      .evaluateAll(xs=>xs.map(x=>x.getAttribute("src")||"").slice(0,12));
+    console.log("PSE_CONFERENCE_FRONTEND_CACHE_BUST_LAYER="+JSON.stringify({
+      http:result?.status()||0,jpegCount:bustSrcs.filter(x=>x.includes(".jpeg")).length,
+      webpCount:bustSrcs.filter(x=>x.includes(".webp")).length,
+      paths:bustSrcs.map(x=>x.slice(-130))}));
+    await bust.close();
+  }
   const displayed=[];
   for(const [name,width,height] of specs){
     const img=page.locator('img[src*="pse-hoi-nghi-tong-ket-2026-'+name+'.jpeg"]').first();
