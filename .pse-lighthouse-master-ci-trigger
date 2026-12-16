@@ -1,7 +1,5 @@
-2026-12-16 PSE native Word document Post title punctuation source regression CI
-ASTRO_SHA=13b5d9795023f1ce11ebb493880371d8799b0cbb
-PHP_SHA=1e9cc86455f03122a49d71051d914476459a38a2
-CHECK=Native WordPress Post title must preserve original ASCII hyphens in DOCX filename
-CHECK=Published Joomla source title remains unchanged
-CHECK=Non-Post Pages retain WordPress rendered title
+2026-12-16 PSE WordPress Post semantic heading hierarchy regression CI
+ASTRO_SHA=672bc513659f87c072a69b0bd26316bdd7914c37
+CHECK=Tailwind Preflight must not flatten WordPress H2 H3 typography
+CHECK=Post heading levels remain semantic and inline WordPress formatting stays authoritative
 NO_ASTRO_BUILD=1
