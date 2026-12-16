@@ -119,6 +119,9 @@ try{
   const path="/wp-json/wp/v2/media?search="+encodeURIComponent(mediaNames[n].replace(".jpeg",""))+"&per_page=40&_fields=id,source_url,media_details,mime_type";
   const medias=await api(path);
   const candidates=Array.isArray(medias.data)?medias.data.filter(x=>String(x.media_details?.file||"").split("/").at(-1)===mediaNames[n]):[];
+  console.log("PSE_CONF_MEDIA_IDENTITY="+JSON.stringify({name:names[n],http:medias.status,found:medias.data?.length,
+   exact:candidates.map(x=>({id:x.id,mime:x.mime_type,file:x.media_details?.file,width:x.media_details?.width,height:x.media_details?.height})),
+   sample:Array.isArray(medias.data)?medias.data.slice(0,4).map(x=>({id:x.id,file:x.media_details?.file,mime:x.mime_type})):[]}));
   if(medias.status!==200||candidates.length!==1||candidates[0].mime_type!=="image/jpeg"||
     +candidates[0].media_details?.width!==size[n][0]||+candidates[0].media_details?.height!==size[n][1])throw Error("ORIGINAL_JPEG_MEDIA_NOT_VERIFIED_"+names[n]);
   const url=new URL(candidates[0].source_url,wp);
