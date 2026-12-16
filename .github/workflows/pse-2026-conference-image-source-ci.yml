@@ -1,0 +1,46 @@
+name: PSE original JPEG opt-out Astro source CI (NO DEPLOY)
+on:
+  push:
+    branches: [main]
+    paths: [.pse-2026-conference-image-source-ci-request]
+permissions:
+  contents: read
+jobs:
+  unit:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Checkout exact PSE Astro production source branch
+        uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-astro
+          ref: master
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: astro
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: astro/pnpm-lock.yaml
+      - name: Verify precise original JPEG streaming code on current master
+        working-directory: astro
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse --verify HEAD
+          grep -q 'data-pse-preserve-original' src/lib/wordpress/pages/getData.ts
+          grep -q 'psePublicMediaImageUrl' src/lib/wordpress/articleImages.ts
+          pnpm install --frozen-lockfile --prefer-offline
+          pnpm exec vitest run src/lib/wordpress/articleImages.test.ts src/lib/wordpress/mediaAssetUrls.test.ts src/lib/wordpress/wordpressUploadImageApiUrl.test.ts
+          echo "PSE_ORIGINAL_JPEG_SOURCE_CI=PASS"
+      - name: Confirm no site build or deployment
+        run: echo 'SOURCE_ONLY_PASS; NO_ASTRO_BUILD; NO_FTPS_DEPLOY'
