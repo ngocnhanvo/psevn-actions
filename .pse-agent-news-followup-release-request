@@ -6,7 +6,7 @@
   "php_sha": "1da666c6d1111fa11d654e6eae47f3ed35a5f709",
   "ci_run_id": 49578608724,
   "ci_job_id": 153077484039,
-  "mode": "preflight",
-  "objective": "Read-only six-file scoped preflight: exact WordPress article source lookup for numbered news, verified LLM2 ordinal guard, existing category label fix. PHP regression PASS; verify production remote blobs/drift and private rollback feasibility BEFORE any write. No Astro/CMS/RAG index write.",
-  "preflight_run_id": 49676288423
+  "mode": "deploy",
+  "objective": "Publish exact three differing PSE news follow-up files within reviewed six-file scope, after six-file preflight #49695065771 PASS (KnowledgeSearchSkill similarity .863481, Agent .969072, KnowledgeAwarePlanner .979048; three others already matched; zero writes; history 401). WordPress published exact-URL body, strict LLM2 ordinal guard. Existing FTP private rollback/hash 6/6; no WP content/index or Astro build.",
+  "preflight_run_id": 49695065771
 }
