@@ -133,8 +133,10 @@ try{
           "Content-Type":"image/webp","Origin":wp,Referer:wp+"/wp-admin/"}});
       }catch(e){
         // A disconnected response might hide a successful write: never blindly retry POST.
-        for(let attempt=0;attempt<4&&!media;attempt++){
-          await new Promise(r=>setTimeout(r,1500*(attempt+1)));
+        console.warn("PSE_CONFERENCE_MEDIA_TRANSPORT_INTERRUPTED="+img.file+
+          " kind="+String(e?.name||"UNKNOWN"));
+        for(let attempt=0;attempt<8&&!media;attempt++){
+          await new Promise(r=>setTimeout(r,1600*(attempt+1)));
           media=await mediaFind(img.file);
         }
         if(!media)throw Error("MEDIA_UPLOAD_UNVERIFIED "+img.file);
