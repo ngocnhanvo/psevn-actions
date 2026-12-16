@@ -1,3 +1,6 @@
-2026-10-27 isolated postdeploy QA of PSE WordPress article thumbnails, no admin writes, no build.\n
-2026-10-27 diagnose public CMS image origins in shareholder cards after first read-only QA; NO BUILD.
-2026-10-27 postdeploy QA after master 2e077df & official PHP trigger build #40458981847; validate shareholder and company body/legacy thumbnail sources with Playwright READ ONLY.
+2026-12-16 inspect deployed PSE homepage featured news image using Chrome currentSrc
+ASTRO_PROPOSED_SOURCE=d683d814903f66c8cb562e7ef3046468641bab47
+REASON=WordPress_build_pending_count_zero_and_landing_uses_blurry_image
+CHECK=desktop_1760_DPR1_and_mobile_390_DPR2_expose_currentSrc_naturalWidth_renderedWidth
+READ_ONLY=YES
+NO_ASTRO_BUILD=1
