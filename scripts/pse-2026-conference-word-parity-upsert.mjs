@@ -100,6 +100,8 @@ try{
  if(!/^[a-z0-9]{8,24}$/i.test(nonce))throw Error("INVALID_WP_NONCE");
  const post=await api("/wp-json/wp/v2/posts/"+id+"?context=edit&_fields=id,status,title,slug,content,acf,featured_media,categories,pse_seo_description,date,excerpt,link");
  const p=post.data;
+ console.log("PSE_CONF_IDENTITY_READONLY="+JSON.stringify({http:post.status,id:p?.id,slug:p?.slug,status:p?.status,
+  cats:p?.categories,lang:p?.acf?.product_lang,key:p?.acf?.key,featured:p?.featured_media,postFields:Object.keys(p||{}).sort()}));
  if(post.status!==200||p?.id!==id||p.status!=="publish"||![oldSlug,newSlug].includes(p.slug)||
    JSON.stringify(p.categories?.slice().sort((a,b)=>a-b))!==JSON.stringify([1742,1746])||
    p.acf?.product_lang!=="vi"||p.acf?.key!=="ssr-post"||!Number(p.featured_media))throw Error("POST_IDENTITY_OR_LOCALE_CHANGED");
