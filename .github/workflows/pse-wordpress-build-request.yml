@@ -219,6 +219,59 @@ jobs:
         if: "${{ github.event.head_commit.message == 'build(pse): approved one-time WordPress exception for build performance optimization' }}"
         shell: bash
         run: echo "PSE_FORCE_BUILD_ONCE=true" >> "$GITHUB_ENV"
+      - name: Authorize one-time DOCX title punctuation build after exact CI and PHP FTPS release
+        if: >-
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          github.event.head_commit.message == 'build(pse): one-time verified DOCX title punctuation rendering'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,urllib.request
+          from pathlib import Path
+          marker=Path('.pse-wordpress-build-request').read_text(encoding='utf8').splitlines()
+          astro='13b5d9795023f1ce11ebb493880371d8799b0cbb'
+          php='1e9cc86455f03122a49d71051d914476459a38a2'
+          ci=49820277814
+          release=49820308963
+          expected=[
+              'SOURCE_REPO=ngocnhanvo/psevn-astro',
+              'SOURCE_BRANCH=master',
+              'SOURCE_SHA='+astro,
+              'PHP_SOURCE_SHA='+php,
+              'SOURCE_CI_RUN='+str(ci),
+              'PHP_FTPS_RUN='+str(release),
+              'WORDPRESS_POST_ID=84439',
+              'EXACT_NEW_SLUG=diem-tin-hn-tong-ket-2026-pse',
+              'CHANGE_SCOPE=DOCX_ASCII_HYPHEN_TITLE_FROM_NATIVE_POST_REST',
+              'ONE_TIME_BUILD_EXCEPTION=source-only exact Word Post title rendering',
+          ]
+          if not all(v in marker for v in expected):
+              raise SystemExit('PSE_WORD_TITLE_BUILD=REJECT_SCOPE')
+          pat=os.getenv('SOURCE_REPO_PAT','')
+          token=os.getenv('GH_TOKEN','')
+          if not pat or not token:
+              raise SystemExit('PSE_WORD_TITLE_BUILD=REJECT_AUTH')
+          def get(url,t):
+              req=urllib.request.Request(url,headers={'Authorization':'Bearer '+t,
+                  'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
+              with urllib.request.urlopen(req,timeout=25) as resp:return json.load(resp)
+          if get('https://api.github.com/repos/ngocnhanvo/psevn-astro/commits/master',pat).get('sha')!=astro:
+              raise SystemExit('PSE_WORD_TITLE_BUILD=REJECT_ASTRO_DRIFT')
+          if get('https://api.github.com/repos/ngocnhanvo/psevn-php/commits/master',pat).get('sha')!=php:
+              raise SystemExit('PSE_WORD_TITLE_BUILD=REJECT_PHP_DRIFT')
+          for run_id,kind in [(ci,'PSE Astro master isolation verification (NO BUILD)'),
+                              (release,'PSE WordPress PHP Trigger release (FTP VERIFIED)')]:
+              run=get('https://api.github.com/repos/ngocnhanvo/psevn-actions/actions/runs/'+str(run_id),token)
+              if (run.get('conclusion')!='success' or run.get('name')!=kind or
+                  run.get('head_repository',{}).get('full_name')!='ngocnhanvo/psevn-actions'):
+                  raise SystemExit('PSE_WORD_TITLE_BUILD=REJECT_CI_OR_RELEASE_'+str(run_id))
+          print('PSE_WORD_TITLE_BUILD=PASS exact_commit_and_FTPS_checks')
+          PY
+          echo "PSE_FORCE_BUILD_ONCE=true" >> "$GITHUB_ENV"
       - name: Authorize one-time PSE Agent accessible suggestions source release
         if: >-
           github.event_name == 'push' &&
