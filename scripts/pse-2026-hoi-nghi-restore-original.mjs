@@ -14,7 +14,7 @@ const event=JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH,"utf8"));
 if(process.env.GITHUB_REPOSITORY!==repo||
    process.env.GITHUB_REF!=="refs/heads/main"||
    event.head_commit?.message?.split("\n")[0]!=="cms(pse): restore five original conference JPEGs"||
-   marker!=="PUBLISH=RESTORE_ORIGINAL_JPEG;POST=84439;MEDIA=5;BACKUP=REQUIRED"||
+   marker.split("\n")[0]!=="PUBLISH=RESTORE_ORIGINAL_JPEG;POST=84439;MEDIA=5;BACKUP=REQUIRED"||
    process.env.PSE_CONFERENCE_JPEG_BACKUP_VERIFIED!=="yes")
   throw Error("PSE_CONFERENCE_ORIGINAL_MEDIA_WRITE_NOT_AUTHORIZED");
 
@@ -114,7 +114,7 @@ try{
   !p.categories?.includes(1742)||!p.categories?.includes(1746)||
   normalize(p.title?.raw||p.title?.rendered)!==normalize(manifest.title)||
   p.acf?.action!=="PostDetails"||p.acf?.key!=="ssr-post"||
-  p.acf?.product_lang!=="vi")
+  (p.acf?.product_lang?.value??p.acf?.product_lang)!=="vi")
   throw Error("WP_CONFERENCE_ARTICLE_IDENTITY_CHANGED");
  const original=String(p.content?.raw||"");
  if(!original.includes("Ngày 15/12/2026")||
@@ -238,7 +238,7 @@ try{
   after.data?.slug!==manifest.slug||
   normalize(after.data?.title?.raw||after.data?.title?.rendered)!==normalize(manifest.title)||
   after.data?.acf?.action!=="PostDetails"||
-  after.data?.acf?.key!=="ssr-post"||after.data?.acf?.product_lang!=="vi"||
+  after.data?.acf?.key!=="ssr-post"||(after.data?.acf?.product_lang?.value??after.data?.acf?.product_lang)!=="vi"||
   !after.data?.categories?.includes(1742)||!after.data?.categories?.includes(1746)||
   Number(after.data?.featured_media)!==newFeatured||
   images.some(i=>!saved.includes(i.url)||!saved.includes('max-width:900px')))
