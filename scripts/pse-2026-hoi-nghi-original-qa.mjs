@@ -89,7 +89,18 @@ try{
   const bytes=await raw.body();
   if(createHash("sha256").update(bytes).digest("hex")!==expected)
    throw Error("ORIGINAL_JPEG_PUBLIC_SHA256_MISMATCH_"+name);
-  report.media.push({name,id:media.id,width,height,size:bytes.length,sha256:expected});
+  // Public frontend must stream exactly the original WordPress attachment
+  // bytes. The image-resize WebP endpoint is not acceptable for these marked photos.
+  const originalStreamUrl=site+"/api/files/wp-content/uploads/2026/12/"+filename;
+  const streamed=await http.get(originalStreamUrl,{failOnStatusCode:false,timeout:55000});
+  if(streamed.status()!==200||
+   !(String(streamed.headers()["content-type"]||"").toLowerCase().startsWith("image/jpeg")))
+   throw Error("PUBLIC_ORIGINAL_JPEG_STREAM_NOT_AVAILABLE_"+name+"_HTTP_"+streamed.status());
+  const streamedBytes=await streamed.body();
+  if(createHash("sha256").update(streamedBytes).digest("hex")!==expected)
+   throw Error("PUBLIC_ORIGINAL_JPEG_BYTE_SHA256_MISMATCH_"+name);
+  report.media.push({name,id:media.id,width,height,size:bytes.length,sha256:expected,
+   streamedBytes:streamedBytes.length,originalFileStream:true});
  }
  if(Number(post.featured_media)!==report.media[0].id)
    throw Error("HOMEPAGE_FEATURED_MEDIA_NOT_ORIGINAL_JPEG");
@@ -153,6 +164,9 @@ try{
        renderedWidth:Number(bounds.width.toFixed(2)),renderedHeight:Number(bounds.height.toFixed(2)),
        figureWidth:Number((fig?.width||0).toFixed(2)),src:el.currentSrc};
     });
+    if(!String(measured.src||"").includes("/api/files/wp-content/uploads/")||
+       String(measured.src||"").includes("/api/images/"))
+       throw Error("FRONTEND_IMAGE_IS_NOT_ORIGINAL_STREAM_"+viewport.name+"_"+name);
     if(measured.naturalWidth<1||measured.naturalHeight<1||
        measured.renderedWidth>Math.min(900,width)+1||
        measured.renderedWidth>viewport.width+1||
