@@ -41,36 +41,39 @@ const paragraphs=[0,1,4,5,7,8,9,11,12,13,16,17,18,19,20,22,23,25,27,28];
 const originalBullet=new Set([4,5,7,8,9,11,12,13,18,19,20,23]);
 const order=[0,1,3,4,5,6,7,8,9,11,12,13,15,16,17,18,19,20,21,22,23,25,27,28];
 if(order.length!==24||order.some((i)=>!sections.includes(i)&&!paragraphs.includes(i)))throw Error("WORD_PARAGRAPH_MAP_BROKEN");
-const figure=n=>'<figure class="wp-block-image pse-word-picture" style="text-align:center;margin:20px auto 8px;max-width:900px;">'+
-'<img src="'+wp+'/wp-content/uploads/2026/12/'+mediaNames[n]+'" data-pse-preserve-original="true"'+
-' width="'+size[n][0]+'" height="'+size[n][1]+'" alt="'+esc(raw.images[n].alt)+'" '+
-'style="display:block;margin:0 auto;width:auto;height:auto;max-width:100%;" decoding="async" loading="lazy" />'+
-'<figcaption class="pse-caption-text-center" style="text-align:center;margin-top:6px;">'+esc(raw.images[n].caption)+'</figcaption></figure>';
-const articleTitle=raw.title;
-const htmlParts=[
-'<p class="pse-word-motto" style="text-align:center;color:#ce1616;font-weight:700;font-size:1.14em;margin:4px 0 18px;">CHỦ ĐỘNG – ĐỔI MỚI – HIỆU QUẢ - PHÁT TRIỂN BỀN VỮNG</p>',
-figure(0),
-'<h2 class="pse-word-original-headline" style="text-align:center;font-weight:700;margin:18px 0 12px;">'+esc(articleTitle)+'</h2>'
-];
-for(const i of order){
+// Keep the exact five <img> sources already attached to native Post 84439.
+// Only rearrange Word blocks and align image captions; never create/resize images.
+function buildBody(sourceFigures){
+ const figure=n=>{
+   let source=sourceFigures[n];
+   if(!source||!source.includes("<img"))throw Error("MISSING_EXISTING_IMAGE_"+n);
+   source=source.replace(/<figure\b[^>]*>/i,'<figure class="wp-block-image pse-word-picture" style="text-align:center;max-width:900px;margin:20px auto 8px;">');
+   if(/<figcaption\b[^>]*>/i.test(source)){
+     source=source.replace(/<figcaption\b[^>]*>/i,'<figcaption class="pse-caption-text-center" style="text-align:center;margin-top:6px;">');
+   }else source=source.replace(/<\/figure>/i,'<figcaption class="pse-caption-text-center" style="text-align:center;margin-top:6px;">'+esc(raw.images[n].caption)+'</figcaption></figure>');
+   // Source JPEG and all <img> attributes remain unchanged.
+   return source;
+ };
+ const articleTitle=raw.title;
+ const htmlParts=[
+ '<p class="pse-word-motto" style="text-align:center;color:#ce1616;font-weight:700;font-size:1.14em;margin:4px 0 18px;">CHỦ ĐỘNG – ĐỔI MỚI – HIỆU QUẢ - PHÁT TRIỂN BỀN VỮNG</p>',
+ figure(0),
+ '<h2 class="pse-word-original-headline" style="text-align:center;font-weight:700;margin:18px 0 12px;">'+esc(articleTitle)+'</h2>'
+ ];
+ for(const i of order){
   const b=br[i];
   if(sections.includes(i)){
-    if(b.t!=="h")throw Error("WORD_SECTION_TYPE_MISMATCH_"+i);
-    htmlParts.push('<h3 class="pse-word-section" style="text-align:center;font-weight:700;margin:12px 0 5px;">'+esc(b.v)+'</h3>');
-  } else {
-    if(!["p","li"].includes(b.t))throw Error("WORD_PARAGRAPH_TYPE_MISMATCH_"+i);
-    const bullet=originalBullet.has(i);
-    htmlParts.push('<p class="pse-word-paragraph" style="text-align:justify;margin:0 0 4px;'+(bullet?'padding-left:1.2em;text-indent:-1.2em;':'')+'">'+(bullet?'-&nbsp;&nbsp;':'')+esc(b.v)+'</p>');
+   if(b.t!=="h")throw Error("WORD_SECTION_TYPE_MISMATCH_"+i);
+   htmlParts.push('<h3 class="pse-word-section" style="text-align:center;font-weight:700;margin:12px 0 5px;">'+esc(b.v)+'</h3>');
+  }else{
+   if(!["p","li"].includes(b.t))throw Error("WORD_PARAGRAPH_TYPE_MISMATCH_"+i);
+   const bullet=originalBullet.has(i);
+   htmlParts.push('<p class="pse-word-paragraph" style="text-align:justify;margin:0 0 4px;'+(bullet?'padding-left:1.2em;text-indent:-1.2em;':'')+'">'+(bullet?'-&nbsp;&nbsp;':'')+esc(b.v)+'</p>');
   }
+ }
+ for(const n of [1,2,3,4])htmlParts.push(figure(n));
+ return htmlParts.join("\n");
 }
-// Word page 3 through page 5 contains four picture/caption pairs AFTER the final conclusion.
-for(const n of [1,2,3,4])htmlParts.push(figure(n));
-const body=htmlParts.join("\n");
-const expectedImgOrder=names.map(n=>"pse-hoi-nghi-tong-ket-2026-"+n+".jpeg");
-const positions=expectedImgOrder.map(n=>body.indexOf(n));
-if(positions.some(i=>i<0)||positions.some((p,i)=>i&&p<=positions[i-1]))throw Error("PHOTO_ORDER_NOT_WORD");
-const lastText=body.lastIndexOf("đóng góp tích cực");
-if(!(positions[0]<body.indexOf(articleTitle)&&positions[1]>lastText))throw Error("PHOTO_POSITION_NOT_WORD");
 const browser=await chromium.launch({headless:true});const context=await browser.newContext({viewport:{width:1440,height:960}});
 const page=await context.newPage();const http=await request.newContext({timeout:60000});
 const report={schema:"pse-conference-word-parity-2026-v1",mode:apply?"APPLY":"AUDIT",post:id,oldSlug,newSlug,title,photoCount:5,postUpdated:false,redirectCreated:false,before:null,after:null,issues:[],started:new Date().toISOString()};
@@ -114,26 +117,44 @@ try{
  if(p.slug===oldSlug && currentTitle!==clean(raw.title))throw Error("EXISTING_POST_TITLE_CHANGED_UNEXPECTEDLY");
  if(p.slug===newSlug && currentTitle!==title)throw Error("NEW_SLUG_POST_TITLE_MISMATCH");
  report.before={slug:p.slug,title:currentTitle,featured:p.featured_media,categories:p.categories,lang:acfLang(p),chars:existingBody.length,seo:p.pse_seo_description||"",date:p.date};
+ const originalFigures=(existingBody.match(/<figure\b[\s\S]*?<\/figure>/gi)||[]);
+ console.log("PSE_CONF_SOURCE_PHOTOS="+JSON.stringify(originalFigures.map((fig,i)=>{
+   const src=fig.match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i)?.[1]||"";
+   const cap=clean(fig.match(/<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/i)?.[1]||"");
+   return {index:i,filename:src.split("/").at(-1),caption:cap.slice(0,100),preserve:fig.includes('data-pse-preserve-original="true"')};
+ })));
+ if(originalFigures.length!==5)throw Error("CURRENT_ARTICLE_MUST_HAVE_EXACTLY_FIVE_FIGURES");
+ const matched=names.map(name=>originalFigures.filter(fig=>fig.includes("pse-hoi-nghi-tong-ket-2026-"+name)));
+ if(matched.some(x=>x.length!==1))throw Error("CURRENT_PUBLISHED_PHOTO_IDENTITY_NOT_UNIQUE");
+ const sources=matched.map(x=>x[0]);
+ const srcUrls=sources.map(fig=>fig.match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i)?.[1]||"");
+ if(srcUrls.some(x=>!x))throw Error("PHOTO_SRC_MISSING");
+ const parsedSources=srcUrls.map(x=>new URL(x,wp));
+ for(const u of parsedSources)if(u.origin!==wp||!u.pathname.startsWith("/wp-content/uploads/2026/12/")||!/\.jpe?g$/i.test(u.pathname))
+   throw Error("CURRENT_IMAGES_NOT_ORIGINAL_WORDPRESS_JPEGS");
  const imageProof=[];
- // Original JPEG identity is proven byte-for-byte by SHA-256 on exact upload
- // paths, independent of WordPress attachment search/indexing behavior.
  for(let n=0;n<names.length;n++){
-  const original=wp+"/wp-content/uploads/2026/12/"+mediaNames[n];
-  const res=await http.get(original,{failOnStatusCode:false});
-  if(res.status()!==200)throw Error("ORIGINAL_JPEG_UPLOAD_MISSING_"+names[n]+"_HTTP_"+res.status());
+  const res=await http.get(parsedSources[n].href,{failOnStatusCode:false});
+  if(res.status()!==200)throw Error("EXISTING_ORIGINAL_PHOTO_MISSING_"+names[n]+"_HTTP_"+res.status());
   const rawBytes=await res.body();
-  if(createHash("sha256").update(rawBytes).digest("hex")!==sha[n])
-     throw Error("ORIGINAL_JPEG_BYTE_HASH_MISMATCH_"+names[n]);
-  imageProof.push({name:names[n],sha256:sha[n].slice(0,12),bytes:rawBytes.length});
+  if(rawBytes.length<10000)throw Error("CURRENT_ORIGINAL_PHOTO_TOO_SMALL_"+names[n]);
+  const digest=createHash("sha256").update(rawBytes).digest("hex");
+  imageProof.push({name:names[n],filename:parsedSources[n].pathname.split("/").at(-1),sha256:digest,bytes:rawBytes.length});
  }
  const featuredInfo=await api("/wp-json/wp/v2/media/"+p.featured_media+"?context=edit&_fields=id,source_url,media_details,mime_type");
  const fm=featuredInfo.data;
- if(featuredInfo.status!==200||fm?.id!==p.featured_media||
-    fm?.mime_type!=="image/jpeg"||!String(fm?.source_url||"").endsWith("/"+mediaNames[0])||
-    +fm?.media_details?.width!==size[0][0]||+fm?.media_details?.height!==size[0][1])
-     throw Error("FEATURED_IS_NOT_WORD_TOP_PHOTO");
- report.images=imageProof;
-
+ if(featuredInfo.status!==200||fm?.id!==p.featured_media||fm?.mime_type!=="image/jpeg"||
+    new URL(fm.source_url,wp).pathname!==parsedSources[0].pathname||
+    +fm?.media_details?.width<640||+fm?.media_details?.height<300)
+    throw Error("FEATURED_IS_NOT_ORIGINAL_WORD_TOP_PHOTO");
+ const body=buildBody(sources);
+ const actualNames=imageProof.map(x=>x.filename);
+ const positions=actualNames.map(name=>body.indexOf(name));
+ if(positions.some(x=>x<0)||positions.some((v,i)=>i&&v<=positions[i-1])||
+    positions[0]>body.indexOf("pse-word-original-headline")||
+    positions[1]<body.indexOf("đóng góp tích cực"))throw Error("WORD_FIGURE_ORDER_OR_PLACEMENT_INVALID");
+ report.images=imageProof.map(x=>({name:x.name,filename:x.filename,sha256:x.sha256.slice(0,12),bytes:x.bytes}));
+ report.mediaSourcePaths=parsedSources.map(u=>u.pathname);
  // Read existing exact redirects (bounded pages) to prevent double route creation.
  const redirectPath="/wp-json/wp/v2/chuyen-huong-link?context=edit&status=any&per_page=100&_fields=id,status,acf";
  const first=await api(redirectPath);
@@ -180,7 +201,7 @@ try{
      actual.pse_seo_description!==description||!actual.content?.raw.includes("pse-word-original-headline"))
     throw Error("POST_WORD_PARITY_READBACK_FAILED");
   const restored=String(actual.content.raw);
-  const actualIndexes=mediaNames.map(n=>restored.indexOf(n));
+  const actualIndexes=report.images.map(x=>restored.indexOf(x.filename));
   if(actualIndexes.some(i=>i<0)||actualIndexes.some((v,i)=>i&&v<=actualIndexes[i-1])||
      actualIndexes[0]>restored.indexOf("pse-word-original-headline")||
      actualIndexes[1]<restored.indexOf("đóng góp tích cực"))
