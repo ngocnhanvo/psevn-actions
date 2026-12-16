@@ -3,10 +3,10 @@
   "repo": "ngocnhanvo/psevn-php",
   "branch": "master",
   "scope": "news-followup-six-files-only",
-  "php_sha": "1da666c6d1111fa11d654e6eae47f3ed35a5f709",
+  "php_sha": "855e4b8292d51c8120c756f5a42ac762ca3f0b94",
   "ci_run_id": 49578608724,
-  "ci_job_id": 153077484039,
+  "ci_job_id": 153082005567,
   "mode": "deploy",
-  "objective": "Publish exact three differing PSE news follow-up files within reviewed six-file scope, after six-file preflight #49695065771 PASS (KnowledgeSearchSkill similarity .863481, Agent .969072, KnowledgeAwarePlanner .979048; three others already matched; zero writes; history 401). WordPress published exact-URL body, strict LLM2 ordinal guard. Existing FTP private rollback/hash 6/6; no WP content/index or Astro build.",
+  "objective": "PSE numbered news LLM1 429/503 recovery: when LLM1 was attempted but failed, the exact immediately preceding verified numbered article URL still yields a source-bound WordPress Skill plan, and LLM2 remains mandatory. Source CI PASS #49578608724 attempt latest job 153082005567 including outage/fail-closed tests. Re-preflight 6 scoped PHP files, deploy only current delta with protected private rollback, readback 6/6, HTTP401; no Astro/CMS/index writes.",
   "preflight_run_id": 49695065771
 }
