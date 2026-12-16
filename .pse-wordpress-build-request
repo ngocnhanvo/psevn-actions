@@ -1,13 +1,16 @@
-2026-12-15 PSE public AI welcome bubble starter CTA relocation
+2026-12-16 PSE owner-approved 2026 conference news homepage build
 SOURCE_REPO=ngocnhanvo/psevn-astro
 SOURCE_BRANCH=master
-SOURCE_SHA=5a6121ddeb85ac12dd6d9c213de2b96473ba05ae
-SOURCE_CI_RUN=49454657043
-SOURCE_CI_RESULT=6_suites_38_tests_PASS_PHP_PASS
-CHANGE_SCOPE=sitewide_public_agent_welcome_CTA_inside_first_bot_bubble_no_footer_strip
+SOURCE_SHA=e9f13711f369ae63843486b55db97cfff16f7f11
+WORDPRESS_POST_ID=84439
+WORDPRESS_POST_SLUG=phu-my-dong-nam-bo-hoi-nghi-tong-ket-2026-trien-khai-2027
+WORDPRESS_CATEGORY_ID=1746
+WORDPRESS_SOURCE_AUDIT_RUN=49774626684
+WORDPRESS_IMAGES_VERIFIED=5
+WORDPRESS_META_LANGUAGE=vi
+CHANGE_SCOPE=home_news_after_native_pse_2026_conference_post
 BUILD_VIA=existing-WordPress-Build-Website-to-VPS-worker
 OWNER_REQUESTED_CODE_MODE=auto-build
 NO_PARALLEL_BUILD=1
 NO_CMS_CONTENT_WRITE=1
-ONE_TIME_BUILD_EXCEPTION=existing_sitewide_agent_release
-OWNER_AUTHORIZATION=relocate_PSE_starter_CTA_to_ESC_welcome_position
+OWNER_AUTHORIZATION=publish_owner_2026_annual_conference_and_build_homepage
