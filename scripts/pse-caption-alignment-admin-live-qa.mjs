@@ -63,30 +63,39 @@ try{
       images,textNodes,
       editorButtons:Object.keys(ed.buttons||{}).filter(n=>/caption/.test(n))}; 
     console.log('PSE_CAPTION_EDITOR_STRUCTURE='+JSON.stringify(diagnostic));
-    const caption=b.querySelector('.wp-caption');
-    const captionText=caption?.querySelector('.wp-caption-dd,.wp-caption-text,figcaption');
+    const classic=b.querySelector('.wp-caption');
+    const figure=b.querySelector('figure.wp-block-image:has(> figcaption),figure:has(> figcaption)');
+    const captionText=classic?.querySelector('.wp-caption-dd,.wp-caption-text,figcaption') ||
+      figure?.querySelector('figcaption');
+    const captionContainer=classic||figure;
+    const captionTarget=classic||captionText;
     const button=ed.buttons?.pse_caption_align;
-    const beforeImage=caption?.querySelector('img')?.getAttribute('src')||'';
-    const beforeAlign=caption?.className.match(/\balign(?:left|center|right|none)\b/)?.[0]||'';
+    const beforeImage=captionContainer?.querySelector('img')?.getAttribute('src')||'';
+    const beforeFigureClasses=String(captionContainer?.className||'');
+    const beforeAlign=beforeFigureClasses.match(/\balign(?:left|center|right|none)\b/)?.[0]||'';
     const toolbarVisible=Array.from(document.querySelectorAll('.mce-btn,.mce-menubtn'))
       .some(el=>(el.textContent||el.title||'').includes('Căn chú thích'));
     if(!button)return {ok:false,reason:'CAPTION_BUTTON_NOT_REGISTERED',toolbarVisible,diagnostic};
-    if(!caption||!captionText)return {ok:false,reason:'ARTICLE_CAPTION_NOT_PRESENT',toolbarVisible,diagnostic};
+    if(!captionContainer||!captionText)return {ok:false,reason:'ARTICLE_CAPTION_NOT_PRESENT',toolbarVisible,diagnostic};
     ed.selection.select(captionText);
     ed.nodeChanged();
     const results=[];
     for(const [idx,direction] of ['left','center','right'].entries()){
       button.menu[idx].onclick();
-      const selected=caption.classList.contains('pse-caption-text-'+direction);
-      const className=caption.className;
-      const imgSrc=caption.querySelector('img')?.getAttribute('src')||'';
-      const originalAlign=caption.className.includes(beforeAlign);
+      const selected=captionTarget.classList.contains('pse-caption-text-'+direction);
+      const imgSrc=captionContainer.querySelector('img')?.getAttribute('src')||'';
+      const imageAlignSame=beforeAlign
+        ? captionContainer.className.includes(beforeAlign)
+        : (classic ? true : captionContainer.className===beforeFigureClasses);
       const serialized=ed.getContent();
+      const savedClass=serialized.includes('pse-caption-text-'+direction);
+      const savedTextStyle=classic || /text-align:\\s*(?:left|center|right)/.test(serialized);
+      const captionTextComputed=getComputedStyle(captionText).textAlign;
       results.push({direction,selected,photoSame:imgSrc===beforeImage,
-        imageAlignSame:originalAlign,
-        savedShortcodeClass:serialized.includes('pse-caption-text-'+direction)});
+        imageAlignSame, savedClass, savedTextStyle,
+        visibleTextAligned:captionTextComputed===direction, captionTextComputed});
     }
-    return {ok:toolbarVisible && results.every(x=>x.selected&&x.photoSame&&x.imageAlignSame&&x.savedShortcodeClass),
+    return {ok:toolbarVisible && results.every(x=>x.selected&&x.photoSame&&x.imageAlignSame&&x.savedClass&&x.savedTextStyle&&x.visibleTextAligned),
       toolbarVisible,results,diagnostic};
   });
   console.log('PSE_CAPTION_ADMIN_VISUAL_EDITOR_QA='+JSON.stringify(result));
