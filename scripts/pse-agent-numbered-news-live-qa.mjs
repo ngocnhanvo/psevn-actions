@@ -130,6 +130,7 @@ try {
     "Exactly one matching, published WordPress article body must be fed to LLM2");
   console.log("PSE_NUMBERED_NEWS_LIVE_EXACT_SOURCE=PASS selected=2"
     + " published_body=true source_count=1");
+  console.log("PSE_NUMBERED_NEWS_SUMMARY_METRICS=" + JSON.stringify({summary_chars:summary.length, source_chars:String(retrieved[0]?.excerpt || "").length, has_source_link:summary.includes(selectedPath), has_source_title:summary.includes(numbered[1][2]), lines:summary.split(/\\r?\\n/).filter(x=>x.trim()).length}));
   assert(summary.length >= 100,
     "Selected article must contain a substantive summary, not a bare title");
   assert(!/bạn muốn tôi tóm tắt bài số mấy/iu.test(summary),
