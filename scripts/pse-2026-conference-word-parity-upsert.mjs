@@ -33,6 +33,7 @@ const size=[[1527,709],[1232,822],[1289,859],[1382,921],[1527,981]];
 const mediaNames=names.map(n=>"pse-hoi-nghi-tong-ket-2026-"+n+".jpeg");
 const esc=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const clean=s=>String(s||"").replace(/<[^>]*>/g,"").replace(/&[^;]+;/g," ").replace(/\s+/g," ").trim();
+const acfLang=p=>typeof p?.acf?.product_lang==="object"?p.acf.product_lang.value:p?.acf?.product_lang;
 const description="Phú Mỹ – Đông Nam Bộ tổng kết công tác Đảng, hoạt động kinh doanh năm 2026, triển khai nhiệm vụ 2027 và tổ chức Hội nghị Người lao động năm 2027.";
 if(description.length>200)throw Error("SEO_DESCRIPTION_TOO_LONG");
 const br=raw.blocks, sections=[3,6,15,21];
@@ -104,7 +105,7 @@ try{
   cats:p?.categories,lang:p?.acf?.product_lang,key:p?.acf?.key,featured:p?.featured_media,postFields:Object.keys(p||{}).sort()}));
  if(post.status!==200||p?.id!==id||p.status!=="publish"||![oldSlug,newSlug].includes(p.slug)||
    JSON.stringify(p.categories?.slice().sort((a,b)=>a-b))!==JSON.stringify([1742,1746])||
-   p.acf?.product_lang!=="vi"||p.acf?.key!=="ssr-post"||!Number(p.featured_media))throw Error("POST_IDENTITY_OR_LOCALE_CHANGED");
+   acfLang(p)!=="vi"||p.acf?.key!=="ssr-post"||!Number(p.featured_media))throw Error("POST_IDENTITY_OR_LOCALE_CHANGED");
  const existingBody=String(p.content?.raw||"");
  if(!existingBody.includes("Ngày 15/12/2026")||!existingBody.includes("phát triển chung của PVFCCo"))throw Error("CURRENT_BODY_NOT_VERIFIED_CONFERENCE");
  const checkCollision=await api("/wp-json/wp/v2/posts?context=edit&status=any&slug="+newSlug+"&per_page=20&_fields=id,slug");
@@ -112,7 +113,7 @@ try{
  const currentTitle=clean(p.title?.raw||p.title?.rendered);
  if(p.slug===oldSlug && currentTitle!==clean(raw.title))throw Error("EXISTING_POST_TITLE_CHANGED_UNEXPECTEDLY");
  if(p.slug===newSlug && currentTitle!==title)throw Error("NEW_SLUG_POST_TITLE_MISMATCH");
- report.before={slug:p.slug,title:currentTitle,featured:p.featured_media,categories:p.categories,lang:p.acf?.product_lang,chars:existingBody.length,seo:p.pse_seo_description||"",date:p.date};
+ report.before={slug:p.slug,title:currentTitle,featured:p.featured_media,categories:p.categories,lang:acfLang(p),chars:existingBody.length,seo:p.pse_seo_description||"",date:p.date};
  const imageProof=[];
  for(let n=0;n<names.length;n++){
   const path="/wp-json/wp/v2/media?search="+encodeURIComponent(mediaNames[n].replace(".jpeg",""))+"&per_page=40&_fields=id,source_url,media_details,mime_type";
@@ -168,7 +169,7 @@ try{
  const actual=final.data;
  if(final.status!==200||actual.id!==id||actual.status!=="publish"||actual.featured_media!==p.featured_media||
   JSON.stringify(actual.categories)!==JSON.stringify(p.categories)||actual.date!==p.date||
-  actual.acf?.product_lang!=="vi")throw Error("POST_READBACK_PRESERVATION_FAILED");
+  acfLang(actual)!=="vi")throw Error("POST_READBACK_PRESERVATION_FAILED");
  if(apply){
   if(actual.slug!==newSlug||clean(actual.title.raw||actual.title.rendered)!==title||
      actual.pse_seo_description!==description||!actual.content?.raw.includes("pse-word-original-headline"))
@@ -183,7 +184,7 @@ try{
     (restored.match(/data-pse-preserve-original="true"/g)||[]).length!==5)
     throw Error("ORIGINAL_JPEG_MARKER_COUNT_FAILED");
  }
- report.after={slug:actual.slug,title:clean(actual.title.raw||actual.title.rendered),seo:actual.pse_seo_description||"",featured:actual.featured_media,lang:actual.acf.product_lang,chars:String(actual.content.raw||"").length};
+ report.after={slug:actual.slug,title:clean(actual.title.raw||actual.title.rendered),seo:actual.pse_seo_description||"",featured:actual.featured_media,lang:acfLang(actual),chars:String(actual.content.raw||"").length};
  report.status=apply?"APPLY_PASS":"AUDIT_PASS";
  console.log("PSE_CONFERENCE_WORD_PARITY_RESULT="+JSON.stringify({status:report.status,mode:report.mode,before:report.before,after:report.after,images:5,update:report.postUpdated,redirectCreated:report.redirectCreated,redirectId:report.redirectId,noPhotoMutation:true}));
 }catch(e){report.status="FAIL";report.issues.push(String(e?.message||e).slice(0,600));console.error("PSE_CONFERENCE_WORD_PARITY_FAIL="+report.issues.at(-1));process.exitCode=1;
