@@ -1,0 +1,19 @@
+name: PSE live SSR entry fingerprint (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths: [.pse-conference-ssr-fingerprint-request]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: python3 -m py_compile scripts/pse-conference-ssr-entry-fingerprint.py && python3 scripts/pse-conference-ssr-entry-fingerprint.py
