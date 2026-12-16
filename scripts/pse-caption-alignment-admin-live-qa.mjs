@@ -70,8 +70,8 @@ try{
     const beforeAlign=caption?.className.match(/\balign(?:left|center|right|none)\b/)?.[0]||'';
     const toolbarVisible=Array.from(document.querySelectorAll('.mce-btn,.mce-menubtn'))
       .some(el=>(el.textContent||el.title||'').includes('Căn chú thích'));
-    if(!button)return {ok:false,reason:'CAPTION_BUTTON_NOT_REGISTERED',toolbarVisible};
-    if(!caption||!captionText)return {ok:false,reason:'ARTICLE_CAPTION_NOT_PRESENT',toolbarVisible};
+    if(!button)return {ok:false,reason:'CAPTION_BUTTON_NOT_REGISTERED',toolbarVisible,diagnostic};
+    if(!caption||!captionText)return {ok:false,reason:'ARTICLE_CAPTION_NOT_PRESENT',toolbarVisible,diagnostic};
     ed.selection.select(captionText);
     ed.nodeChanged();
     const results=[];
@@ -87,7 +87,7 @@ try{
         savedShortcodeClass:serialized.includes('pse-caption-text-'+direction)});
     }
     return {ok:toolbarVisible && results.every(x=>x.selected&&x.photoSame&&x.imageAlignSame&&x.savedShortcodeClass),
-      toolbarVisible,results};
+      toolbarVisible,results,diagnostic};
   });
   console.log('PSE_CAPTION_ADMIN_VISUAL_EDITOR_QA='+JSON.stringify(result));
   if(!result.ok)throw Error('CAPTION_ADMIN_QA_FAILED '+(result.reason||JSON.stringify(result.results)));
