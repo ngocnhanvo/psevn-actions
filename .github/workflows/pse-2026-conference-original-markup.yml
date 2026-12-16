@@ -1,0 +1,43 @@
+name: PSE mark 5 WordPress JPEG originals for unchanged streaming (NO BUILD)
+on:
+  push:
+    branches: [main]
+    paths: [.pse-2026-conference-keep-original-request]
+permissions:
+  contents: read
+concurrency:
+  group: pse-2026-conference-native-post-one-writer
+  cancel-in-progress: false
+jobs:
+  mark:
+    if: >-
+      github.repository == 'ngocnhanvo/psevn-actions' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.head_commit.message == 'cms(pse): mark five conference JPEGs to stream unchanged'
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Back up WordPress database before narrowly scoped edit
+        run: |
+          node --check scripts/pse-2026-conference-original-markup.mjs
+          node scripts/pse-template-updraft-backup.mjs
+          echo "PSE_CONFERENCE_WP_BACKUP_VERIFIED=yes" >> "$GITHUB_ENV"
+      - name: Mark only five JPEG images in post 84439
+        run: node scripts/pse-2026-conference-original-markup.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pse-conference-exact-original-photo-markers
+          path: artifacts/pse-conference-original-markers/report.json
+          retention-days: 21
+          if-no-files-found: warn
