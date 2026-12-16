@@ -30,8 +30,7 @@ for(const spec of manifest.images){
   if(!/^pse-hoi-nghi-tong-ket-2026-[a-z-]+\.webp$/.test(spec.file))
     throw Error("IMAGE_FILENAME_INVALID");
   let base64="";
-  try{base64=(await readFile("requests/pse-2026-hoi-nghi-photos/"+spec.file+".b64","utf8")).trim();}
-  catch(e){if(e?.code!=="ENOENT")throw e;images.push({...spec,bytes:null,sha256:null});continue;}
+  base64=(await readFile("requests/pse-2026-hoi-nghi-photos/"+spec.file+".b64","utf8")).trim();
   if(!/^[a-zA-Z0-9+/=\r\n]+$/.test(base64))throw Error("PHOTO_PAYLOAD_FORMAT_INVALID");
   const bytes=Buffer.from(base64.replace(/\s+/g,""),"base64");
   if(bytes.length<2000||bytes.length>250000||
@@ -124,7 +123,6 @@ try{
     return exact[0]||null;
   };
   for(const img of images){
-    if(!img.bytes){console.warn('PSE_CONFERENCE_PHOTO_PENDING='+img.file);continue;}
     let media=await mediaFind(img.file);
     if(!media){
       let sent;
@@ -171,8 +169,7 @@ try{
     else if(b.t==="li"){if(!openList){html.push("<ul>");openList=true}html.push("<li>"+escaped(b.v)+"</li>")}
     else if(b.t==="img"){
       const i=images[b.n];
-      if(!i)throw Error("IMAGE_REFERENCE_NOT_RESOLVED "+b.n);
-      if(!i.src)continue;
+      if(!i?.src)throw Error("IMAGE_REFERENCE_NOT_RESOLVED "+b.n);
       html.push('<figure class="wp-block-image"><img src="'+escaped(i.src)+'" alt="'+
         escaped(i.alt)+'" loading="lazy" decoding="async" /><figcaption>'+
         escaped(i.caption)+"</figcaption></figure>");
@@ -180,17 +177,30 @@ try{
   }
   if(openList)html.push("</ul>");
   const body=html.join("\n");
-  const featured=images[0].id||0;
+  const featured=images[0].id;
   const excerpt=manifest.blocks.filter(b=>b.t==="p").slice(0,2).map(b=>b.v).join(" ");
   let id=Number(prior?.id||0);
   if(prior){
-    // Do not overwrite an existing published original on rerun.
     if(prior.status!=="publish")throw Error("EXISTING_CONFERENCE_POST_NOT_PUBLISHED");
-    if(normalized(prior.content?.raw||"")!==normalized(body)||
+    // Safe recovery of the initial text-only publication: only the exact
+    // title/slug/categories and original opening+closing paragraphs may be edited.
+    const existing=String(prior.content?.raw||"");
+    const opening=escaped(manifest.blocks.find(x=>x.t==="p")?.v);
+    const closing=escaped([...manifest.blocks].reverse().find(x=>x.t==="p")?.v);
+    if(!opening||!closing||!existing.includes(opening)||!existing.includes(closing))
+      throw Error("PUBLISHED_POST_CONTENT_NOT_OUR_CONFERENCE_MANIFEST");
+    if(normalized(existing)!==normalized(body)||
       prior.featured_media!==featured||
       prior.acf?.action!=="PostDetails"||
       prior.acf?.key!=="ssr-post"||
-      prior.acf?.product_lang!=="vi")throw Error("PUBLISHED_POST_DIFF_REQUIRES_MANUAL_REVIEW");
+      prior.acf?.product_lang!=="vi"){
+      const updated=await rest("/wp-json/wp/v2/posts/"+id,"POST",{
+        content:body,featured_media:featured,
+        acf:{action:"PostDetails",key:"ssr-post",product_lang:"vi"}});
+      if(updated.status!==200||updated.data?.id!==id)
+        throw Error("PSE_CONFERENCE_EXISTING_POST_MEDIA_UPDATE_FAILED_"+updated.status);
+      report.postsUpdated=1;
+    }
   }else{
     const created=await rest("/wp-json/wp/v2/posts","POST",{
       title:manifest.title,slug:manifest.slug,content:body,excerpt:excerpt.slice(0,420),
@@ -231,7 +241,8 @@ try{
     images.filter(i=>i.src).some(i=>!after.data?.content?.raw?.includes(i.src)))
     throw Error("PSE_CONFERENCE_PUBLISHED_POST_READBACK_FAILED");
   report.photosPending=images.filter(i=>!i.src).map(i=>i.file);
-  report.status=report.photosPending.length?"POST_PUBLISHED_PHOTOS_PENDING":"PASS";
+  if(report.photosPending.length)throw Error("NOT_ALL_CONFERENCE_PHOTOS_RESOLVED");
+  report.status="PASS";
   report.phase="NATIVE_POST_PUBLISHED";report.postId=id;
   report.post={id,status:after.data.status,url:after.data.link,images:images.length-report.photosPending.length,featured};
   console.log("PSE_CONFERENCE_NATIVE_PUBLISH_PASS="+JSON.stringify(report));
