@@ -1,13 +1,17 @@
-2026-12-16 PSE featured homepage news image quality repair
+2026-12-16 PSE conference existing WordPress Post 84439 Word document fidelity production release
+OWNER_AUTHORIZATION=update_existing_post_title_slug_layout_and_preserve_original_photos
+CMS_APPLY_WORKFLOW_RUN=49814226650
+CMS_APPLY_RESULT=APPLY_PASS
+WP_POST_ID=84439
+NEW_TITLE=Điểm tin - HN tổng kết 2026 - PSE
+NEW_SLUG=diem-tin-hn-tong-ket-2026-pse
+OLD_SLUG=phu-my-dong-nam-bo-hoi-nghi-tong-ket-2026-trien-khai-2027
+REDIRECT_ID=84461
+EXACT_IMAGES=5_NO_IMAGE_BYTES_MODIFIED
+LANG=vi
+SEO_DESCRIPTION=PASS
 SOURCE_REPO=ngocnhanvo/psevn-astro
 SOURCE_BRANCH=master
-SOURCE_SHA=d683d814903f66c8cb562e7ef3046468641bab47
-SOURCE_CI_RUN=49795060925
-SOURCE_CI_RESULT=171_SUITES_814_TESTS_PASS
-WORDPRESS_POST_ID=84439
-CHANGE_SCOPE=homepage_news_featured_image_prefers_verified_768w_over_tiny_yoast_thumbnail
-BUILD_VIA=existing-WordPress-Build-Website-to-VPS-worker
-OWNER_REQUESTED_CODE_MODE=auto-build
+BUILD_VIA=existing_signed_wordpress_build_to_vps
 NO_PARALLEL_BUILD=1
-NO_CMS_CONTENT_WRITE=1
-OWNER_AUTHORIZATION=fix_blurry_featured_image_on_pse_homepage
+NO_FORCE=1
