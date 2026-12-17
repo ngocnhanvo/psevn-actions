@@ -1,0 +1,4 @@
+{
+  "reason": "Owner-approved live Product Mini production acceptance. Use authenticated WP admin button only, no WooCommerce Product writes; validate signed worker result, Product SSR and unchanged SSG news.",
+  "checkpoint": "PHP FTPS 50006782705 PASS; VPS QA 50006811511 PASS; refresh 50007105528 PASS; restart 50007220287 PASS; Full Astro baseline 50007377760 PASS f7c13f15e9491cefe8219409c2004cac3b8b35f1."
+}
