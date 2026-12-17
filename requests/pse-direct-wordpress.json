@@ -1,5 +1,5 @@
 {
-  "php_sha": "e924a50bb9be01f4488db970588f6891cc16a1fa",
+  "php_sha": "360f475787f6d59a58a7eff55aec18c5390cdfc5",
   "scope": "home-mini",
-  "reason": "Owner-approved PSE selective impact filter: use exact signed published SSG Post IDs and current native REST ordering to suppress unimpacted Mini queues; fail open on missing registry/REST errors; seed via signed Mini result, invalidate on Full Build. CI PHP PASS 50002154976."
+  "reason": "Owner-approved WooCommerce Product Mini: independent signed product JSON-only refresh for any published Product change, no field classification, skip drafts, existing rollback and full build locks; test PHP contract 50006578361 PASS"
 }
