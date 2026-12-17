@@ -29,6 +29,8 @@ try{
   keys:Object.keys(payload?.cur||{}).filter(k=>/title|pse_|slug/.test(k)).slice(0,30)};
  console.log("PSE_WORD_TITLE_REST_DATA="+JSON.stringify({native:nativeReadout,custom:customReadout}));
  const wpBody=String(p.content?.rendered||"");
+ const guestSequence="ông Nguyễn Ngọc Anh – Ủy viên Ban Thường vụ Đảng ủy, Thành viên HĐQT; bà Võ Thị Thanh Ngọc – Thành viên HĐQT; ông Triệu Quốc Tuấn – Thành viên HĐQT;";
+ if(!wpBody.includes(guestSequence))throw Error("WORDPRESS_CORRECTED_LEADERSHIP_GUEST_ORDER_NOT_LIVE");
  const figurePositions=photos.map(n=>wpBody.indexOf("pse-hoi-nghi-tong-ket-2026-"+n));
  if(figurePositions.some(x=>x<0)||figurePositions.some((x,i)=>i>0&&x<=figurePositions[i-1])||
    figurePositions[0]>wpBody.indexOf("pse-word-original-headline")||
@@ -71,13 +73,14 @@ try{
       }),
       figureOrder:figures.map(f=>f.querySelector("img")?.getAttribute("src")||""),
       displayOrder:[...document.querySelectorAll(".pse-word-motto,.pse-word-original-headline,.pse-word-section,.pse-word-paragraph,figure.pse-word-picture")].map(e=>e.className||"").slice(0,40),
+      articleText:(document.querySelector("#article-content")?.textContent||"").replace(/\s+/g," ").trim(),
       overflow:document.documentElement.scrollWidth-innerWidth
     };
   });
   if(!data.heads.some(t=>t===title)||!data.motto.includes("CHỦ ĐỘNG")||
      !data.headline.includes("Hội nghị Người lao động năm 2027")||
      data.meta!==seo||!data.canonical.includes("/"+newSlug)||
-     data.figures.length!==5||data.overflow>2)
+     data.figures.length!==5||!data.articleText.includes(guestSequence)||data.overflow>2)
     throw Error("PUBLIC_WORD_TITLE_SEO_OR_STRUCTURE_MISMATCH_"+vp.name+"_"+JSON.stringify({heads:data.heads,meta:data.meta,canonical:data.canonical,count:data.figures.length,overflow:data.overflow}).slice(0,750));
   const headingHierarchy=await page.locator("#article-content").evaluate(root=>{
     const box=document.createElement("div");
