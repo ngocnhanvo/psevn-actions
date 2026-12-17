@@ -55,6 +55,8 @@ jobs:
               php php-source/tests/pse-home-mini-auto-queue.test.php
               php php-source/tests/pse-home-mini-queue.test.php
               php php-source/tests/pse-home-mini-selective-membership.test.php
+              php php-source/tests/pse-product-mini.test.php
+              php php-source/tests/pse-product-mini-queue.test.php
               python3 -m py_compile scripts/pse-home-mini-php-release.py
               ;;
             *) echo "::error::Unknown PHP release scope"; exit 1 ;;
