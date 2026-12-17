@@ -1,4 +1,4 @@
 {
-  "reason": "Production acceptance for dynamic Selective SSG: WordPress signed Mini button, lazy private dependency index after full baseline, SHA-validated multi-route staging, byte-identical SSG shell; no CMS writes.",
-  "checkpoint": "PHP release 49989534585 PASS; controller refresh 49990040538 PASS; full build baseline 49990256007 PASS source=633fa2f8f1e22f44cf3beb3723c76b8e8c8b7cd9; CI Astro rerun 49988729009 PASS."
+  "reason": "Warm-index production acceptance: rerun signed SSG Mini without Full Build; prove reusable private dependency map, SHA rollback guards and sub-10-second duration, no CMS edits.",
+  "checkpoint": "Cold-index Mini production QA 49990581598 PASS duration_ms=9354; journal observe 49990808272 proves PSE_SELECTIVE_INDEX routes=2 scanned=30 CREATED and Mini signed production QA PASS."
 }
