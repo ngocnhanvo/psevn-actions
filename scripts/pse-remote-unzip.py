@@ -183,16 +183,25 @@ def main():
             paths = manifest.get("paths")
             version = manifest.get("version")
             valid_path = re.compile(r"^(?:[A-Za-z0-9_.%-]+/)*index\.html$")
-            if (not isinstance(paths, list) or not 1 <= len(paths) <= 24 or
-                    not all(isinstance(p, str) and len(p) <= 256 and
-                            valid_path.fullmatch(p) and
-                            all(not seg.startswith(".") for seg in p.split("/"))
-                            for p in paths) or len(paths) != len(set(paths)) or
-                    version not in (1, 2) or
-                    (version == 1 and paths != ["index.html", "trang-chu/index.html"]) or
-                    (version == 2 and not re.fullmatch(
-                        r"[a-f0-9]{64}", str(manifest.get("selectiveIndexSha", "")))) or
-                    manifest.get("target") != client_host):
+            product_mini = (version == 3 and manifest.get("kind") == "products"
+                            and paths == ["data/cms-products.json"]
+                            and isinstance(manifest.get("productIds"), list)
+                            and 1 <= len(manifest["productIds"]) <= 100
+                            and all(type(x) is int and 1 <= x <= 2147483647
+                                    for x in manifest["productIds"])
+                            and len(set(manifest["productIds"])) == len(manifest["productIds"]))
+            ssg_mini = (version in (1, 2) and isinstance(paths, list)
+                        and 1 <= len(paths) <= 24
+                        and all(isinstance(p, str) and len(p) <= 256 and
+                                valid_path.fullmatch(p) and
+                                all(not seg.startswith(".") for seg in p.split("/"))
+                                for p in paths)
+                        and len(paths) == len(set(paths))
+                        and (version != 1 or paths == ["index.html", "trang-chu/index.html"])
+                        and (version != 2 or re.fullmatch(
+                            r"[a-f0-9]{64}", str(manifest.get("selectiveIndexSha", "")))))
+            if (not (product_mini or ssg_mini)
+                    or manifest.get("target") != client_host):
                 raise ValueError("Mini ZIP manifest identity mismatch")
             allowed = ["pse-home-mini.json"] + ["client/" + p for p in paths]
             if sorted(filenames) != sorted(allowed) or len(set(filenames)) != len(filenames):
