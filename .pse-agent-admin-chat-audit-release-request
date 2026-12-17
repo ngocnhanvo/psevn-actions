@@ -5,5 +5,5 @@
   "scope": "admin-chat-audit-five-files-only",
   "php_sha": "4e38b10b1db7f995b4af5ee4e51979455015d75d",
   "mode": "preflight",
-  "objective": "PSE admin conversation UI ESC parity: popup read-only detail, AJAX scoped deletes, numeric pagination, preserve PSE UUID + LLM audit; verify five-file existing guarded PHP FTPS release read-only before deployment. NO ASTRO BUILD."
+  "objective": "Read-only FTPS second preflight of PSE admin popup AJAX pagination: print exact canonical Git blob fingerprints of live and candidate esc-agent.php, confirm five-file lint/regression and 4/5 prior matches. NO DEPLOY."
 }
