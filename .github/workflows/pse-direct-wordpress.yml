@@ -47,10 +47,13 @@ jobs:
                 php-source/pse-home-mini-activate.php \
                 php-source/pse-unzip.php \
                 php-source/wp-content/mu-plugins/pse-buildhub-direct.php \
-                php-source/wp-content/mu-plugins/pse-home-mini.php; do
+                php-source/wp-content/mu-plugins/pse-home-mini.php \
+                php-source/wp-content/plugins/github-trigger/vcs-hook.php; do
                 php -l "$f"
               done
               php php-source/tests/pse-home-mini.test.php
+              php php-source/tests/pse-home-mini-auto-queue.test.php
+              php php-source/tests/pse-home-mini-queue.test.php
               python3 -m py_compile scripts/pse-home-mini-php-release.py
               ;;
             *) echo "::error::Unknown PHP release scope"; exit 1 ;;
