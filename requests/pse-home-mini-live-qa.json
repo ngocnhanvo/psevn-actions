@@ -1,4 +1,4 @@
 {
-  "reason": "Warm-index production acceptance: rerun signed SSG Mini without Full Build; prove reusable private dependency map, SHA rollback guards and sub-10-second duration, no CMS edits.",
-  "checkpoint": "Cold-index Mini production QA 49990581598 PASS duration_ms=9354; journal observe 49990808272 proves PSE_SELECTIVE_INDEX routes=2 scanned=30 CREATED and Mini signed production QA PASS."
+  "reason": "Final Selective SSG Mini production acceptance with parallel independent FTPS SHA readback and public HTTP readiness; preserve rollback, signatures, SSG shell; no CMS writes.",
+  "checkpoint": "Previous Mini QA 49990581598=9.354s PASS, 49990911915=11.747s PASS due FTPS+HTTP sequential; controller fix CI 49991464015 PASS and VPS refresh 49991617680 PASS."
 }
