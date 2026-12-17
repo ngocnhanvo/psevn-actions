@@ -103,8 +103,50 @@ try {
       "Re-hide must return to safe default");
   }
   console.log("PSE_ADMIN_HIDDEN_TOGGLE_LIVE=PASS default_hidden=true revealed_on_click=true scoped_session="+Boolean(hiddenExample));
-  // Deliberately do not submit deletion forms or create public chat data.
-  // Deliberately do not click or submit anything: production customer history remains untouched.
+  // Exercise the live popup and numbered pagination without modifying any
+  // conversation. Keep the direct-detail fallback covered by the above test.
+  const listing = await page.goto(
+    origin.origin + "/wp-admin/tools.php?page=pse-agent-conversations",
+    { waitUntil:"domcontentloaded", timeout:65000 }
+  );
+  assert.equal(listing?.status(), 200);
+  const panel = page.locator("#pse-agent-list-panel");
+  assert.equal(await panel.count(), 1, "Missing AJAX-refreshable conversation list");
+  assert.equal(await page.locator("#pse-agent-ajax-nonce").count(), 1, "Missing protected AJAX nonce");
+  const pager = page.locator("#pse-agent-list-panel .pse-agent-pagination");
+  assert.equal(await pager.count(), 1, "Missing numeric session pagination");
+  assert.match(await pager.innerText(), /Trang\\s+\\d+\\s*\\/\\s*\\d+/, "Missing current/total page");
+  assert.match(await pager.innerText(), /Tổng\\s+\\d+/, "Missing total session count");
+
+  const open = page.locator("a.pse-agent-open-conversation").first();
+  assert.equal(await open.count(), 1, "No conversation available to verify popup");
+  await open.click();
+  const modal = page.locator("#pse-agent-modal");
+  await page.locator("#pse-agent-modal-body h2").waitFor({state:"visible",timeout:45000});
+  assert.equal(await modal.isVisible(), true, "Modal not shown");
+  assert.match(await page.locator("#pse-agent-modal-body h2").innerText(), /Phiên/, "Wrong conversation detail");
+  const showHidden = page.locator("#pse-agent-modal-hidden-toggle");
+  await showHidden.click();
+  assert.equal(await showHidden.getAttribute("aria-pressed"), "true", "Modal hidden toggle failed");
+  await page.locator("#pse-agent-modal-body h2").waitFor({state:"visible",timeout:45000});
+  await showHidden.click();
+  assert.equal(await showHidden.getAttribute("aria-pressed"), "false", "Modal re-hide failed");
+  await page.keyboard.press("Escape");
+  assert.equal(await modal.isHidden(), true, "Escape must close dialog");
+  console.log("PSE_AGENT_ADMIN_POPUP_LIVE=PASS popup=true toggles=true esc_close=true pages=true");
+
+  // Negative AJAX security test only: reject an invalid nonce before any
+  // destructive code; NEVER send a valid delete request against production.
+  const negative = await page.request.post(origin.origin + "/wp-admin/admin-ajax.php", {
+    form:{
+      action:"pse_agent_delete_conversations",
+      nonce:"invalid-readonly-regression",
+      "sessions[]":"00000000-0000-4000-8000-000000000001"
+    }
+  });
+  assert.equal(negative.status(), 403, "AJAX deletion must enforce a valid admin nonce");
+  console.log("PSE_AGENT_ADMIN_DELETE_AJAX_SECURITY=PASS invalid_nonce_rejected=true deletes=0");
+  // Never submit a real deletion; all production customer history is untouched.
   console.log("PSE_AGENT_ADMIN_DELETE_UI=PASS forms=" + count + " read_only=true");
 } finally {
   await browser.close();
