@@ -55,6 +55,7 @@ jobs:
           php source-php/tests/pse-home-mini-selective-membership.test.php
           php source-php/tests/pse-product-mini.test.php
           php source-php/tests/pse-product-mini-queue.test.php
+          echo 'PSE_PRODUCT_MINI_GUARDED_RELEASE_TESTS=PASS'
           echo 'PSE_HOME_MINI_SIGNED_PHP_CONTRACT=PASS'
           python3 -m py_compile scripts/pse-remote-unzip.py scripts/pse-published-sitemap-revision.py scripts/pse-production-boundary-check.py scripts/pse-home-mini-php-release.py
           bash -n scripts/pse-resumable-ftp.sh
