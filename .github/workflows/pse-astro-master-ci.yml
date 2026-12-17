@@ -62,6 +62,8 @@ jobs:
           node --check scripts/inject-handler.js
           node --check scripts/generate-sitemap-robots.mjs
           node --check scripts/pse-home-mini.mjs
+          node --check scripts/pse-selective-index.mjs
+          node --check scripts/pse-selective-index.node-test.mjs
           node --check src/lib/wordpress/posts/pseHomeNewsMarkup.mjs
           test -s scripts/pse-home-mini.node-test.mjs
           test -s scripts/pse-home-mini.mjs
@@ -74,6 +76,8 @@ jobs:
           pnpm install --frozen-lockfile --prefer-offline
           node --test scripts/verify-news-archive-parallel.mjs
           node --test scripts/pse-home-mini.node-test.mjs
+          node --test scripts/pse-selective-index.node-test.mjs
+          echo 'PSE_SELECTIVE_OFFLINE_CONTRACT=PASS'
           echo 'PSE_HOME_MINI_NODE_CONTRACT=PASS'
           node --test scripts/pse-tailwind-transform-cache.test.mjs
           node --input-type=module <<'NODE'
