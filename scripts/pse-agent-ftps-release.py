@@ -84,6 +84,27 @@ assert all(re.fullmatch(r"[0-9a-f]{40}", digest) for digest in audited_live_blob
 
 
 def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
+    # Exact PSE administrator conversation upgrade: independent read-only FTPS
+    # #49970552898 confirmed the live Git blob 94522d1... (pre-change PHP
+    # master) and the reviewed new admin-only UI blob fc4c306.... Restrict the
+    # <85% exception to this one file, these exact two blobs, and this existing
+    # admin-chat guarded-release mode; do not change global drift protection.
+    if args.admin_chat_audit_only and str(rel) == "wp-content/mu-plugins/esc-agent.php":
+        def ui_blob(raw: bytes) -> str:
+            data = raw.replace(b"\r\n", b"\n")
+            return hashlib.sha1(
+                b"blob " + str(len(data)).encode("ascii") + bytes([0]) + data
+            ).hexdigest()
+        return (
+            ui_blob(live) == "94522d1f34805df77154132c25acd99c43879291"
+            and ui_blob(candidate) == "fc4c306b3e293f7884fd8b65aec072ee807f87c4"
+            and all(required in candidate for required in (
+                b"wp_ajax_pse_agent_delete_conversations",
+                b"pse-agent-conversation-detail",
+                b"pse-agent-pagination",
+                b"ConversationAudit::renderQuestionDiagnostics(",
+            ))
+        )
     # Exact PSE published-news prompt lineage: the live WordPress file is
     # identical to psevn-php@c501d8c (7fdec0...), confirmed by read-only
     # FTPS run #49676049739. Candidate 6a1df2... only adds the reviewed
