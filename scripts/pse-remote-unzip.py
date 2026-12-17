@@ -118,8 +118,8 @@ def signed_post(endpoint, token, data, timeout):
 
 
 def main():
-    if len(sys.argv) != 2 or sys.argv[1] not in ("verify", "manifest", "prepare", "cleanup-previous", "unpack"):
-        raise ValueError("Usage: pse-remote-unzip.py verify|manifest|prepare|cleanup-previous|unpack")
+    if len(sys.argv) != 2 or sys.argv[1] not in ("verify", "manifest", "prepare", "cleanup-previous", "unpack", "home-mini"):
+        raise ValueError("Usage: pse-remote-unzip.py verify|manifest|prepare|cleanup-previous|unpack|home-mini")
     mode = sys.argv[1]
     config = os.environ["ENV_FILE"]
     client_url = env_value(config, "WC_URL_CLIENT")
@@ -171,6 +171,34 @@ def main():
         if result.get("host") != client_host or result.get("target") != ftp_target:
             raise RuntimeError("Remote WordPress unzip target does not match the verified FTP target")
         print("SIGNED_UNZIP_PREFLIGHT_OK: %s" % ftp_target)
+        return
+
+    if mode == "home-mini":
+        archive = Path(os.environ["ZIP_PATH"])
+        if archive.name != "pse-home-mini.zip" or not archive.is_file():
+            raise ValueError("Missing dedicated Mini SSG archive")
+        with ZipFile(archive) as zipped:
+            filenames = zipped.namelist()
+            if sorted(filenames) != sorted([
+                "client/index.html", "client/trang-chu/index.html", "pse-home-mini.json"
+            ]):
+                raise ValueError("Mini ZIP contains paths outside the two-homepage allowlist")
+            manifest = json.loads(zipped.read("pse-home-mini.json"))
+            if (manifest.get("target") != client_host or
+                    manifest.get("paths") != ["index.html", "trang-chu/index.html"] or
+                    manifest.get("version") != 1):
+                raise ValueError("Mini ZIP manifest identity mismatch")
+        checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
+        result = signed_post(
+            backend + "/pse-unzip.php", token,
+            {"action": "home_mini", "sha256": checksum, **common}, 35,
+        )
+        if (result.get("sha256") != checksum or result.get("target") != ftp_target or
+                result.get("sourceSha") != manifest.get("sourceSha") or
+                result.get("revision") != manifest.get("revision")):
+            raise RuntimeError("Mini SSG signed activation receipt mismatch")
+        print("PSE_HOME_MINI_ACTIVATED=PASS changed=%s source=%s" % (
+            bool(result.get("changed")), manifest["sourceSha"][:12]), flush=True)
         return
 
     if mode == "manifest":
