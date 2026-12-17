@@ -1,5 +1,5 @@
 {
-  "php_sha": "65b7a03f24869f718ff2c587281a8ea2c8de5eb3",
+  "php_sha": "9ec53366daee76968e73c4f76ecb19b987b44f73",
   "scope": "home-mini",
-  "reason": "Fix stale failure admin status on PSE Home Mini signed retry after first Mini HTML already rendered and activated, VPS FTPS post-readback corrected; guarded scope 4 files and SHA readback, no Astro build."
+  "reason": "Deploy backward-compatible Selective SSG signed PHP activation: dynamic registered HTML routes, immutable shell, bounded ZIP and rollback. No Astro build."
 }
