@@ -1,4 +1,4 @@
 {
-  "reason": "Final Selective SSG Mini production acceptance with parallel independent FTPS SHA readback and public HTTP readiness; preserve rollback, signatures, SSG shell; no CMS writes.",
-  "checkpoint": "Previous Mini QA 49990581598=9.354s PASS, 49990911915=11.747s PASS due FTPS+HTTP sequential; controller fix CI 49991464015 PASS and VPS refresh 49991617680 PASS."
+  "reason": "Owner-approved production acceptance: seed signed Selective SSG published Post-ID membership after Astro Full Build; require admin data-pse-mini-selection-ready=true and exact Home SSG shell unchanged, no CMS Post writes.",
+  "checkpoint": "PHP 50002360358 PASS, worker restart 50002484011 PASS, Astro CI 50001871256 PASS, full build 50002709517 PASS source 82094b7f5b0185d9688379e2214c9ae865b86abc."
 }
