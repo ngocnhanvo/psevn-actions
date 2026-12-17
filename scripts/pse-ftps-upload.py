@@ -121,7 +121,7 @@ def transfer(values: dict[str, str], archive: Path, remote_temp: str, size: int)
             print(f"FTPS_PHASE attempt={attempt} phase=verify_temp_size elapsed_ms={round((time.monotonic() - phase_start) * 1000)}", flush=True)
             if actual != size:
                 raise UploadError(f"Uploaded size mismatch ({actual} != {size})")
-            final_name = "pse-home-mini.zip" if values["PSE_ZIP_KIND"] == "home-mini" else "pse-astro.zip"
+            final_name = "pse-home-mini.zip" if values.get("PSE_ZIP_KIND", "full") == "home-mini" else "pse-astro.zip"
             phase_start = time.monotonic()
             try:
                 ftp.rename(remote_temp, final_name)
