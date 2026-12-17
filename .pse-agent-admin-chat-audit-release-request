@@ -4,6 +4,6 @@
   "branch": "master",
   "scope": "admin-chat-audit-five-files-only",
   "php_sha": "4e38b10b1db7f995b4af5ee4e51979455015d75d",
-  "mode": "preflight",
-  "objective": "Read-only FTPS second preflight of PSE admin popup AJAX pagination: print exact canonical Git blob fingerprints of live and candidate esc-agent.php, confirm five-file lint/regression and 4/5 prior matches. NO DEPLOY."
+  "mode": "deploy",
+  "objective": "Deploy PSE admin conversation popup, AJAX scoped deletion and numeric pagination. Protected admin-audit five-file FTPS pipeline; read-only #49970552898 proved 4/5 live matches, old UI blob 94522d1f and new UI blob fc4c306b, 73.2764% similarity; exact two-blob release exception only. PHP lint and regressions PASS. Require rollback + hash readback. NO ASTRO BUILD."
 }
