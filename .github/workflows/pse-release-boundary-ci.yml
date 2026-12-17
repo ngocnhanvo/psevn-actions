@@ -44,6 +44,11 @@ jobs:
           set -euo pipefail
           ruby -e 'require "yaml"; YAML.parse_file(ARGV.fetch(0)); puts "PSE_WORKFLOW_YAML=PASS"' .github/workflows/pse-production-deploy.yml
           php -l source-php/pse-unzip.php
+          php -l source-php/pse-home-mini-activate.php
+          php -l source-php/wp-content/mu-plugins/pse-home-mini.php
+          php -l source-php/wp-content/mu-plugins/pse-buildhub-direct.php
+          php source-php/tests/pse-home-mini.test.php
+          echo 'PSE_HOME_MINI_SIGNED_PHP_CONTRACT=PASS'
           python3 -m py_compile scripts/pse-remote-unzip.py scripts/pse-published-sitemap-revision.py scripts/pse-production-boundary-check.py
           bash -n scripts/pse-resumable-ftp.sh
           node --check source-astro/scripts/sync-seo-files.mjs
