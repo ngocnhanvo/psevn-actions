@@ -1,1 +1,5 @@
-{"php_sha":"15814fb0bd2a3149494a045c6f5315b708563eac","reason":"Publish the signed direct source revision in WordPress status; preserve the existing private FTPS provenance contract."}
+{
+  "php_sha": "9a54f2ad911f63a49723a61aaff583c3e47d9ecf",
+  "scope": "home-mini",
+  "reason": "Publish only the four owner-approved PSE Home Mini signed PHP files via guarded FTPS with private rollback after idle-only VPS worker restart; no Astro build."
+}
