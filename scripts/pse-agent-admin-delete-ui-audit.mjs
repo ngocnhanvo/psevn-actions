@@ -115,8 +115,8 @@ try {
   assert.equal(await page.locator("#pse-agent-ajax-nonce").count(), 1, "Missing protected AJAX nonce");
   const pager = page.locator("#pse-agent-list-panel .pse-agent-pagination");
   assert.equal(await pager.count(), 1, "Missing numeric session pagination");
-  assert.match(await pager.innerText(), /Trang\\s+\\d+\\s*\\/\\s*\\d+/, "Missing current/total page");
-  assert.match(await pager.innerText(), /Tổng\\s+\\d+/, "Missing total session count");
+  assert.match(await pager.innerText(), /Trang\s+\d+\s*\/\s*\d+/, "Missing current/total page");
+  assert.match(await pager.innerText(), /Tổng\s+\d+/, "Missing total session count");
 
   const open = page.locator("a.pse-agent-open-conversation").first();
   assert.equal(await open.count(), 1, "No conversation available to verify popup");
