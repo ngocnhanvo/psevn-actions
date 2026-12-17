@@ -3,8 +3,7 @@
   "repo": "ngocnhanvo/psevn-php",
   "branch": "master",
   "scope": "admin-chat-audit-five-files-only",
-  "php_sha": "d3884e619d5fb3c7250ea14839fe3ca227d00bde",
-  "ci_run_id": 49578608724,
-  "mode": "deploy",
-  "objective": "PSE admin chat LLM1/LLM2 real provider/error trace and hidden-by-default parity. Source CI #49578608724 PASS, protected FTPS read-only preflight #49579280528 SUCCESS: 4 existing reviewed deltas all >=0.89 similarity and one new allowlisted audit class (5 exact files). Rollback/checksum readback required. No Astro build or WP content write."
+  "php_sha": "4e38b10b1db7f995b4af5ee4e51979455015d75d",
+  "mode": "preflight",
+  "objective": "PSE admin conversation UI ESC parity: popup read-only detail, AJAX scoped deletes, numeric pagination, preserve PSE UUID + LLM audit; verify five-file existing guarded PHP FTPS release read-only before deployment. NO ASTRO BUILD."
 }
