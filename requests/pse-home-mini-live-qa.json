@@ -1,5 +1,6 @@
 {
-  "reason": "Owner-approved PSE SSG Home Mini first production acceptance: click secure WordPress admin Mini button, no published Post edits, verify signed worker result and both SSG homepage aliases with identical static shells.",
+  "reason": "Retry owner-approved PSE SSG Home Mini live QA after PSE VPS verified FTPS post-readback fix (Build Hub QA PASS 49983677273) and WordPress stale failure reset FTP release PASS 49984069105; no CMS Post write.",
   "mode": "admin-mini-acceptance",
-  "target": "https://pse.vn"
+  "target": "https://pse.vn",
+  "retry_of": 49983548345
 }
