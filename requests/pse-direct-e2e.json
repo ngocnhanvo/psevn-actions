@@ -1,3 +1,4 @@
 {
-  "reason": "Owner-approved PSE SSG Home Mini: initialize the static homepage baseline through existing WordPress Build Website direct VPS production pipeline; verify signed source, both news markers, /trang-chu and live readback. No parallel deploy."
+  "reason": "Owner-approved Selective SSG rollout: standard signed Full Build to publish current Astro master, establish exact SSG baseline; dependency index remains lazy and outside Full Build.",
+  "checkpoint": "PSE PHP signed Selective activator 49989534585 SUCCESS; VPS controller QA 49989866974 SUCCESS; controller refresh 49990040538 SUCCESS; Astro isolated CI 49988729009 retry SUCCESS."
 }
