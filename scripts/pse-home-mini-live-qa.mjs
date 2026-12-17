@@ -60,6 +60,9 @@ try {
     await page.waitForTimeout(3000);
   }
   if(state!=='success')throw Error('PSE Mini auto-queue signed terminal result deadline exceeded');
+  const indexReady=await page.locator('[data-pse-home-mini-admin="true"]')
+    .getAttribute('data-pse-mini-selection-ready');
+  if(indexReady!=='true')throw Error('PSE Mini completed without signed published selection registry');
   const after=await Promise.all([getHtml('/'),getHtml('/trang-chu/')]);
   const post=after.map(fragments);
   for(let i=0;i<2;i++){
@@ -70,7 +73,8 @@ try {
   if(post[0].section!==post[1].section)throw Error('Mini home aliases have different news output');
   const result={
     status:'success',duration_ms:durationMs,client_observed_ms:Date.now()-started,
-    target:'https://pse.vn',aliases:2,changed:post[0].section!==pre[0].section,
+    target:'https://pse.vn',aliases:2,selection_ready:true,
+    changed:post[0].section!==pre[0].section,
     news_sha256:createHash('sha256').update(post[0].section).digest('hex'),
   };
   fs.writeFileSync('pse-home-mini-live-qa.json',JSON.stringify(result,null,2)+'\n');
