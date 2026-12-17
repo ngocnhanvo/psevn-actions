@@ -63,6 +63,8 @@ jobs:
           node --check scripts/generate-sitemap-robots.mjs
           node --check scripts/pse-home-mini.mjs
           node --check src/lib/wordpress/posts/pseHomeNewsMarkup.mjs
+          test -s scripts/pse-home-mini.node-test.mjs
+          test -s scripts/pse-home-mini.mjs
           echo 'PSE_MASTER_BUILDER_CSP_SYNTAX=PASS'
       - name: Test complete PSE template SSR, WordPress, SEO and frontend contracts
         working-directory: source
