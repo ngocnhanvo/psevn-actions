@@ -544,6 +544,14 @@ try:
                     return hashlib.sha1(b"blob " + str(len(b)).encode("ascii") + bytes([0]) + b).hexdigest()
                 print("PSE_NEWS_ARTICLE_READER_BLOB live=" + canonical_git_blob(remote)
                       + " reviewed=" + canonical_git_blob(ours))
+            if not args.deploy and args.admin_chat_audit_only and str(rel) == "wp-content/mu-plugins/esc-agent.php":
+                # Read-only fingerprint of the exact live and reviewed UI source.
+                # Do not permit drift until separately reviewed and pinned.
+                def admin_chat_blob(raw: bytes) -> str:
+                    data = raw.replace(b"\r\n", b"\n")
+                    return hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + bytes([0]) + data).hexdigest()
+                print("PSE_ADMIN_CHAT_UI_BLOB remote=" + admin_chat_blob(remote)
+                      + " candidate=" + admin_chat_blob(ours))
             if not args.deploy and args.admin_chat_audit_only and str(rel) == "wp-content/mu-plugins/esc-agent/src/Core/EscAgentLogger.php":
                 canonical = remote.replace(b"\r\n", b"\n")
                 observed = hashlib.sha1(
