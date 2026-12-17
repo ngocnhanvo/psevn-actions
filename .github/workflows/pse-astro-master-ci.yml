@@ -74,6 +74,7 @@ jobs:
           pnpm install --frozen-lockfile --prefer-offline
           node --test scripts/verify-news-archive-parallel.mjs
           node --test scripts/pse-home-mini.node-test.mjs
+          echo 'PSE_HOME_MINI_NODE_CONTRACT=PASS'
           node --test scripts/pse-tailwind-transform-cache.test.mjs
           node --input-type=module <<'NODE'
           import { readFile } from 'node:fs/promises';
