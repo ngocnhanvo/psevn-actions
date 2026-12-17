@@ -77,6 +77,7 @@ jobs:
           node --test scripts/verify-news-archive-parallel.mjs
           node --test scripts/pse-home-mini.node-test.mjs
           node --test scripts/pse-selective-index.node-test.mjs
+          echo 'PSE_SELECTIVE_POST_MEMBERSHIP=PASS'
           echo 'PSE_SELECTIVE_OFFLINE_CONTRACT=PASS'
           echo 'PSE_HOME_MINI_NODE_CONTRACT=PASS'
           node --test scripts/pse-tailwind-transform-cache.test.mjs
