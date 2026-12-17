@@ -52,6 +52,18 @@ try{
       if(!/^[a-f0-9]{40}$/.test(sourceSha||''))throw Error('Signed PSE source SHA unavailable');
       const home=await context.request.get(front+'/?pse-vps-qa='+requestId);
       if(!home.ok()||!(home.headers()['content-type']||'').includes('text/html'))throw Error('PSE published homepage unavailable');
+      const homeHtml=await home.text();
+      const alias=await context.request.get(front+'/trang-chu/?pse-vps-qa='+requestId);
+      if(!alias.ok())throw Error('PSE SSG alias /trang-chu unavailable');
+      const aliasHtml=await alias.text();
+      for(const [label,html] of [['home',homeHtml],['trang-chu',aliasHtml]]) {
+        if(!html.includes('<!--PSE_HOME_NEWS_START_V1-->') ||
+           !html.includes('<!--PSE_HOME_NEWS_END_V1-->') ||
+           (html.match(/data-pse-mini-category-id="/g)||[]).length!==3) {
+          throw Error('PSE SSG Mini render contract missing on '+label);
+        }
+      }
+      console.log('PSE_SSG_HOME_MINI_FULL_BASELINE=PASS');
       const elapsed=status.data.duration_seconds;
       await page.reload({waitUntil:'domcontentloaded'});
       const repeated=await page.evaluate(async()=>{
