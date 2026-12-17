@@ -1,6 +1,6 @@
 {
-  "reason": "Retry owner-approved PSE SSG Home Mini live QA after PSE VPS verified FTPS post-readback fix (Build Hub QA PASS 49983677273) and WordPress stale failure reset FTP release PASS 49984069105; no CMS Post write.",
+  "reason": "Verify PSE SSG Home Mini on production after signed FTP readback succeeded and a bounded public HTTP readiness retry was released to VPS; standalone origin HTTP probes 6/6 status 200, QA source/test PASS. Do not edit CMS posts.",
   "mode": "admin-mini-acceptance",
   "target": "https://pse.vn",
-  "retry_of": 49983548345
+  "retry_of": 49984257983
 }
