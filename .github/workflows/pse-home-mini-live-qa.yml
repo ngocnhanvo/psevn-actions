@@ -1,0 +1,34 @@
+name: PSE SSG Home Mini signed production acceptance (NO CMS WRITES)
+on:
+  push:
+    branches: [main]
+    paths: [requests/pse-home-mini-live-qa.json]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pse-home-mini-browser-acceptance
+  cancel-in-progress: false
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - name: Trigger admin-only Mini Build; verify signed result and immutable SSG shell
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/pse-home-mini-live-qa.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pse-home-mini-live-qa-${{ github.run_id }}
+          path: pse-home-mini-live-qa.json
+          if-no-files-found: ignore
