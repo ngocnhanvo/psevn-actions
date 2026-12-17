@@ -1,1 +1,3 @@
-{"reason":"Owner-requested PSE production A/B acceptance after ESC-aligned hardlink stage and concurrent controller/source preparation; verify signed WordPress request, exact source SHA, publish and live QA."}
+{
+  "reason": "Owner-approved PSE SSG Home Mini: initialize the static homepage baseline through existing WordPress Build Website direct VPS production pipeline; verify signed source, both news markers, /trang-chu and live readback. No parallel deploy."
+}
