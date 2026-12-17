@@ -39,6 +39,22 @@ jobs:
           php -l php-source/wp-content/plugins/github-trigger/vcs-build-trigger.php
           php php-source/tests/pse-direct-bridge.test.php
           python3 -m py_compile scripts/pse-direct-php-deploy.py
+          scope=$(python3 -c 'import json; print(json.load(open("requests/pse-direct-wordpress.json")).get("scope", "bridge"))')
+          case "$scope" in
+            bridge) ;;
+            home-mini)
+              for f in \
+                php-source/pse-home-mini-activate.php \
+                php-source/pse-unzip.php \
+                php-source/wp-content/mu-plugins/pse-buildhub-direct.php \
+                php-source/wp-content/mu-plugins/pse-home-mini.php; do
+                php -l "$f"
+              done
+              php php-source/tests/pse-home-mini.test.php
+              python3 -m py_compile scripts/pse-home-mini-php-release.py
+              ;;
+            *) echo "::error::Unknown PHP release scope"; exit 1 ;;
+          esac
       - name: Publish only reviewed bridge files without triggering Astro
         shell: bash
         env:
@@ -46,4 +62,17 @@ jobs:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
-        run: python3 scripts/pse-direct-php-deploy.py
+        run: |
+          set -euo pipefail
+          scope=$(python3 -c 'import json; print(json.load(open("requests/pse-direct-wordpress.json")).get("scope", "bridge"))')
+          if [[ "$scope" == "bridge" ]]; then
+            python3 scripts/pse-direct-php-deploy.py
+          elif [[ "$scope" == "home-mini" ]]; then
+            export PSE_PHP_SOURCE_SHA=$(python3 -c 'import json; print(json.load(open("requests/pse-direct-wordpress.json"))["php_sha"])')
+            python3 scripts/pse-home-mini-php-release.py --check-only
+            python3 scripts/pse-home-mini-php-release.py --deploy
+            python3 scripts/pse-home-mini-php-release.py --check-only
+          else
+            echo "::error::Unapproved PHP release scope"
+            exit 1
+          fi
