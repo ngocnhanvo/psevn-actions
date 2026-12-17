@@ -182,7 +182,7 @@ def main():
             manifest = json.loads(zipped.read("pse-home-mini.json"))
             paths = manifest.get("paths")
             version = manifest.get("version")
-            valid_path = re.compile(r"^(?:[A-Za-z0-9_.%-]+/)*index\\.html$")
+            valid_path = re.compile(r"^(?:[A-Za-z0-9_.%-]+/)*index\.html$")
             if (not isinstance(paths, list) or not 1 <= len(paths) <= 24 or
                     not all(isinstance(p, str) and len(p) <= 256 and
                             valid_path.fullmatch(p) and
