@@ -49,7 +49,7 @@ jobs:
           php -l source-php/wp-content/mu-plugins/pse-buildhub-direct.php
           php source-php/tests/pse-home-mini.test.php
           echo 'PSE_HOME_MINI_SIGNED_PHP_CONTRACT=PASS'
-          python3 -m py_compile scripts/pse-remote-unzip.py scripts/pse-published-sitemap-revision.py scripts/pse-production-boundary-check.py
+          python3 -m py_compile scripts/pse-remote-unzip.py scripts/pse-published-sitemap-revision.py scripts/pse-production-boundary-check.py scripts/pse-home-mini-php-release.py
           bash -n scripts/pse-resumable-ftp.sh
           node --check source-astro/scripts/sync-seo-files.mjs
       - name: Verify tenant guards and inherited deploy architecture
