@@ -1,4 +1,4 @@
 {
-  "reason": "Owner-approved real PSE Home Mini acceptance: click the secured WordPress admin Mini button, verify the signed worker result, both published static homepage aliases and unchanged SSG shell. No Post or media edits.",
-  "checkpoint": "PSE PHP FTPS deploy 49983328938 SUCCESS; PSE controller worker restart 49983240677 SUCCESS; public baseline 49982951611 SUCCESS."
+  "reason": "Production acceptance for dynamic Selective SSG: WordPress signed Mini button, lazy private dependency index after full baseline, SHA-validated multi-route staging, byte-identical SSG shell; no CMS writes.",
+  "checkpoint": "PHP release 49989534585 PASS; controller refresh 49990040538 PASS; full build baseline 49990256007 PASS source=633fa2f8f1e22f44cf3beb3723c76b8e8c8b7cd9; CI Astro rerun 49988729009 PASS."
 }
