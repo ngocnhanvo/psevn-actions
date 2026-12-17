@@ -21,6 +21,8 @@ if(apply && (marker!=="APPLY=WP_POST_84439;WORD_FILE=Điểm tin - HN tổng k�
 const raw=JSON.parse(await readFile("requests/pse-2026-hoi-nghi-tong-ket.json","utf8"));
 if(raw.schema!=="pse-owner-2026-conference-v1"||raw.blocks.length!==29||raw.images.length!==5||
   raw.slug!==oldSlug||raw.product_lang!=="vi"||JSON.stringify(raw.categories)!=="[1742,1746]")throw Error("WORD_SOURCE_MANIFEST_CHANGED");
+if(!String(raw.blocks?.[4]?.v||"").includes("ông Nguyễn Ngọc Anh – Ủy viên Ban Thường vụ Đảng ủy, Thành viên HĐQT; bà Võ Thị Thanh Ngọc – Thành viên HĐQT; ông Triệu Quốc Tuấn – Thành viên HĐQT;"))
+  throw Error("CORRECTED_LEADERSHIP_GUEST_ORDER_MISSING");
 const names=["toan-canh","nguyen-cao-khai","vo-ngoc-phuong","khen-thuong","phat-dong"];
 const sha=[
 "32283939956cc191c5feeeb85f5018f701900eb0b6b493b0934b7f1a176e736e",
