@@ -1,6 +1,4 @@
 {
-  "reason": "Verify PSE SSG Home Mini on production after signed FTP readback succeeded and a bounded public HTTP readiness retry was released to VPS; standalone origin HTTP probes 6/6 status 200, QA source/test PASS. Do not edit CMS posts.",
-  "mode": "admin-mini-acceptance",
-  "target": "https://pse.vn",
-  "retry_of": 49984257983
+  "reason": "Owner-approved real PSE Home Mini acceptance: click the secured WordPress admin Mini button, verify the signed worker result, both published static homepage aliases and unchanged SSG shell. No Post or media edits.",
+  "checkpoint": "PSE PHP FTPS deploy 49983328938 SUCCESS; PSE controller worker restart 49983240677 SUCCESS; public baseline 49982951611 SUCCESS."
 }
