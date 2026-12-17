@@ -1,5 +1,5 @@
 {
-  "php_sha": "cb077a24ef2a13ad8e17db885f84262054f45da8",
+  "php_sha": "65b7a03f24869f718ff2c587281a8ea2c8de5eb3",
   "scope": "home-mini",
-  "reason": "Publish secure PSE Admin SSG Home Mini button and signed queue-to-public duration telemetry, after worker 3-field callback compatibility fix; no Astro build."
+  "reason": "Fix stale failure admin status on PSE Home Mini signed retry after first Mini HTML already rendered and activated, VPS FTPS post-readback corrected; guarded scope 4 files and SHA readback, no Astro build."
 }
