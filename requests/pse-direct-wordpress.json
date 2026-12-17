@@ -1,5 +1,5 @@
 {
-  "php_sha": "e87fec8947b082b65f745f39d415790dd085ebd8",
+  "php_sha": "cb077a24ef2a13ad8e17db885f84262054f45da8",
   "scope": "home-mini",
-  "reason": "Deploy source-pinned PSE SSG Home Mini after confirming BOTH original and mini signed worker result hooks fire once; guard FTP with private rollback. No Astro build."
+  "reason": "Publish secure PSE Admin SSG Home Mini button and signed queue-to-public duration telemetry, after worker 3-field callback compatibility fix; no Astro build."
 }
