@@ -1,4 +1,4 @@
 {
-  "reason": "Owner-approved selective impact deployment baseline: publish Astro master with signed per-lane Post membership export; WordPress PHP deploy 50002360358 PASS, VPS refreshed 50002386436 PASS, worker restart 50002484011 PASS, Astro CI 50001871256 PASS.",
-  "checkpoint": "One Full Build required only for source change; future post updates remain selective SSG Mini. Keep normal signed deployment and rollback."
+  "reason": "Approved WooCommerce Product Mini release: publish latest Astro master with standalone Product Mini renderer through official WordPress Build Website, one baseline Full Build only; PHP Product Mini FTPS SHA PASS run 50006782705, controller QA 50006811511 PASS, refresh 50007105528 PASS, restart 50007220287 PASS.",
+  "checkpoint": "Official PSE production Full Build before data-only Product Mini acceptance. No CMS product changes."
 }
