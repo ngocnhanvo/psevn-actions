@@ -21,11 +21,14 @@ FILES = (
     'pse-unzip.php',
     'wp-content/mu-plugins/pse-buildhub-direct.php',
     'wp-content/mu-plugins/pse-home-mini.php',
+    'wp-content/plugins/github-trigger/vcs-hook.php',
 )
-REQUIRED_EXISTING = {'pse-unzip.php', 'wp-content/mu-plugins/pse-buildhub-direct.php'}
+REQUIRED_EXISTING = {'pse-unzip.php', 'wp-content/mu-plugins/pse-buildhub-direct.php',
+                     'wp-content/plugins/github-trigger/vcs-hook.php'}
 MARKERS = {
     'pse-unzip.php': ('pse_unzip_mark', 'esc_unzip_response'),
     'wp-content/mu-plugins/pse-buildhub-direct.php': ('pse_direct_poll', 'pse_direct_queue'),
+    'wp-content/plugins/github-trigger/vcs-hook.php': ('vcs_write_universal_log', 'vcs_log_wp_core_save'),
 }
 MAX_BYTES = 3000000
 
