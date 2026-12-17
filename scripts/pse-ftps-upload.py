@@ -40,8 +40,14 @@ def config():
             or "/" in server or ":" in server):
         raise UploadError("FTP_SERVER must be a hostname, not a URL")
     archive = Path(values["ZIP_PATH"])
+    kind = os.environ.get("PSE_ZIP_KIND", "full")
+    if kind not in ("full", "home-mini"):
+        raise UploadError("Unapproved PSE ZIP kind")
+    if kind == "home-mini" and archive.name != "pse-home-mini.zip":
+        raise UploadError("Mini publication needs a dedicated fixed archive name")
     if not archive.is_file() or archive.stat().st_size == 0:
         raise UploadError("Release archive is absent or empty")
+    values["PSE_ZIP_KIND"] = kind
     return values, archive
 
 
@@ -115,7 +121,7 @@ def transfer(values: dict[str, str], archive: Path, remote_temp: str, size: int)
             print(f"FTPS_PHASE attempt={attempt} phase=verify_temp_size elapsed_ms={round((time.monotonic() - phase_start) * 1000)}", flush=True)
             if actual != size:
                 raise UploadError(f"Uploaded size mismatch ({actual} != {size})")
-            final_name = "pse-astro.zip"
+            final_name = "pse-home-mini.zip" if values["PSE_ZIP_KIND"] == "home-mini" else "pse-astro.zip"
             phase_start = time.monotonic()
             try:
                 ftp.rename(remote_temp, final_name)
@@ -153,7 +159,8 @@ def main():
     values, archive = config()
     size = archive.stat().st_size
     checksum = digest(archive)
-    temp = f".pse-astro.{checksum}.zip.uploading"
+    archive_kind = "home-mini" if values["PSE_ZIP_KIND"] == "home-mini" else "astro"
+    temp = f".pse-{archive_kind}.{checksum}.zip.uploading"
     print(f"FTPS_TRANSFER_START bytes={size} sha_prefix={checksum[:12]}", flush=True)
     transfer(values, archive, temp, size)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
