@@ -1,5 +1,5 @@
 {
-  "php_sha": "9a54f2ad911f63a49723a61aaff583c3e47d9ecf",
+  "php_sha": "e87fec8947b082b65f745f39d415790dd085ebd8",
   "scope": "home-mini",
-  "reason": "Publish only the four owner-approved PSE Home Mini signed PHP files via guarded FTPS with private rollback after idle-only VPS worker restart; no Astro build."
+  "reason": "Deploy source-pinned PSE SSG Home Mini after confirming BOTH original and mini signed worker result hooks fire once; guard FTP with private rollback. No Astro build."
 }
