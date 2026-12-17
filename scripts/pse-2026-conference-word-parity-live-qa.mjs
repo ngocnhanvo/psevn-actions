@@ -11,6 +11,14 @@ const photos=["toan-canh","nguyen-cao-khai","vo-ngoc-phuong","khen-thuong","phat
 const report={schema:"pse-conference-word-parity-live-qa-v1",started:new Date().toISOString(),status:"STARTED",newUrl:front+"/"+newSlug,oldUrl:front+"/"+oldSlug,post:id,viewports:[],images:[],oldRedirect:null,archiveLinks:[],errors:[]};
 const browser=await chromium.launch({headless:true});const http=await request.newContext({timeout:50000});
 const digest=bytes=>createHash("sha256").update(bytes).digest("hex");
+const stableGet=async url=>{
+ try{return await http.get(url,{failOnStatusCode:false});}
+ catch(error){
+  if(!/(ECONNRESET|socket hang up|ETIMEDOUT|Timeout)/i.test(String(error?.message||error)))throw error;
+  await new Promise(resolve=>setTimeout(resolve,1500));
+  return http.get(url,{failOnStatusCode:false});
+ }
+};
 try{
  await mkdir("artifacts/pse-2026-conference-word-parity-live",{recursive:true});
  const wpPostRes=await http.get(wp+"/wp-json/wp/v2/posts/"+id+"?_fields=id,status,title,slug,featured_media,acf,pse_seo_description,categories,content",{failOnStatusCode:false});
@@ -116,8 +124,8 @@ try{
   });
   if(vp.name==="desktop"){
    for(let i=0;i<5;i++){
-    const a=await http.get(wpSrcs[i],{failOnStatusCode:false});
-    const b=await http.get(data.figures[i].currentSrc,{failOnStatusCode:false});
+    const a=await stableGet(wpSrcs[i]);
+    const b=await stableGet(data.figures[i].currentSrc);
     if(a.status()!==200||b.status()!==200)throw Error("SOURCE_OR_FRONT_JPEG_HTTP_"+photos[i]);
     const sourceHash=digest(await a.body()),frontHash=digest(await b.body());
     if(sourceHash!==frontHash)throw Error("JPG_BYTE_CHANGED_"+photos[i]);
