@@ -179,15 +179,24 @@ def main():
             raise ValueError("Missing dedicated Mini SSG archive")
         with ZipFile(archive) as zipped:
             filenames = zipped.namelist()
-            if sorted(filenames) != sorted([
-                "client/index.html", "client/trang-chu/index.html", "pse-home-mini.json"
-            ]):
-                raise ValueError("Mini ZIP contains paths outside the two-homepage allowlist")
             manifest = json.loads(zipped.read("pse-home-mini.json"))
-            if (manifest.get("target") != client_host or
-                    manifest.get("paths") != ["index.html", "trang-chu/index.html"] or
-                    manifest.get("version") != 1):
+            paths = manifest.get("paths")
+            version = manifest.get("version")
+            valid_path = re.compile(r"^(?:[A-Za-z0-9_.%-]+/)*index\\.html$")
+            if (not isinstance(paths, list) or not 1 <= len(paths) <= 24 or
+                    not all(isinstance(p, str) and len(p) <= 256 and
+                            valid_path.fullmatch(p) and
+                            all(not seg.startswith(".") for seg in p.split("/"))
+                            for p in paths) or len(paths) != len(set(paths)) or
+                    version not in (1, 2) or
+                    (version == 1 and paths != ["index.html", "trang-chu/index.html"]) or
+                    (version == 2 and not re.fullmatch(
+                        r"[a-f0-9]{64}", str(manifest.get("selectiveIndexSha", "")))) or
+                    manifest.get("target") != client_host):
                 raise ValueError("Mini ZIP manifest identity mismatch")
+            allowed = ["pse-home-mini.json"] + ["client/" + p for p in paths]
+            if sorted(filenames) != sorted(allowed) or len(set(filenames)) != len(filenames):
+                raise ValueError("Mini ZIP contains unexpected route or duplicate entry")
         checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
         result = signed_post(
             backend + "/pse-unzip.php", token,
