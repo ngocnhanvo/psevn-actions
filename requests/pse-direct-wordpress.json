@@ -1,5 +1,5 @@
 {
-  "php_sha": "9ec53366daee76968e73c4f76ecb19b987b44f73",
+  "php_sha": "f3cbab976ff4a8aac61b3ca5635146514387befd",
   "scope": "home-mini",
-  "reason": "Deploy backward-compatible Selective SSG signed PHP activation: dynamic registered HTML routes, immutable shell, bounded ZIP and rollback. No Astro build."
+  "reason": "Fix needless PSE SSG Mini Build and pending Full Build source events for draft-only post edits. Preserve publish to draft, draft to publish, published edits and hard delete. Guarded FTPS source-pinned release with PHP synthetic tests."
 }
