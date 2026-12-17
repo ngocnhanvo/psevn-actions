@@ -1,5 +1,5 @@
 {
-  "php_sha": "7d83ef46d96b9c0ac28c759c85b0d52fe9e2e4cc",
+  "php_sha": "a9673061578a1e92d05e57ed0d331d3f76fedeed",
   "scope": "home-mini",
-  "reason": "Source-pinned publish-state-only Post event logger and Home Mini draft guard; corrected synthetic test matches event by Post ID. No Full Astro Build."
+  "reason": "Validated draft-only trigger fix: published Post save/transition tests and standalone queue fixture; guarded PHP FTPS deploy; unchanged Astro build."
 }
