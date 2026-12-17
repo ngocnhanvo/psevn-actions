@@ -61,6 +61,8 @@ jobs:
           node --check scripts/patch-entry.mjs
           node --check scripts/inject-handler.js
           node --check scripts/generate-sitemap-robots.mjs
+          node --check scripts/pse-home-mini.mjs
+          node --check src/lib/wordpress/posts/pseHomeNewsMarkup.mjs
           echo 'PSE_MASTER_BUILDER_CSP_SYNTAX=PASS'
       - name: Test complete PSE template SSR, WordPress, SEO and frontend contracts
         working-directory: source
@@ -69,7 +71,18 @@ jobs:
           set -euo pipefail
           pnpm install --frozen-lockfile --prefer-offline
           node --test scripts/verify-news-archive-parallel.mjs
+          node --test scripts/pse-home-mini.test.mjs
           node --test scripts/pse-tailwind-transform-cache.test.mjs
+          node --input-type=module <<'NODE'
+          import { readFile } from 'node:fs/promises';
+          import { createRequire } from 'node:module';
+          import { pathToFileURL } from 'node:url';
+          const require = createRequire(import.meta.url);
+          const astroRequire = createRequire(require.resolve('astro/package.json'));
+          const compiler = await import(pathToFileURL(astroRequire.resolve('@astrojs/compiler')).href);
+          await compiler.transform(await readFile('src/astro/tablepress/Pse_01.astro', 'utf8'), {filename:'Pse_01.astro'});
+          console.log('PSE_HOME_MINI_ASTRO_COMPILE=PASS');
+          NODE
           pnpm exec vitest run
           echo "PSE_MASTER_TESTS=PASS"
       - name: Assert no fixed tenant domains in active SSR entry or WordPress user API
