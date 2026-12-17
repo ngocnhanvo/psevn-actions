@@ -40,11 +40,14 @@ def require_url(env, key):
     return url.hostname
 
 def connect():
-    server = os.environ.get('FTP_SERVER','')
-    if not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9.-]+',server):
-        raise RuntimeError('PSE verified FTP_SERVER must be a host')
+    server_raw = os.environ.get('FTP_SERVER','')
+    server = urlsplit(server_raw if '://' in server_raw else 'ftps://' + server_raw)
+    if (server.scheme not in ('ftp','ftps') or not server.hostname
+            or server.port not in (None,21) or server.username or server.password
+            or server.path not in ('','/') or server.query or server.fragment):
+        raise RuntimeError('Invalid verified PSE FTPS host configuration')
     tls=ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=25)
-    tls.connect(server,21)
+    tls.connect(server.hostname,server.port or 21)
     tls.login(os.environ['FTP_USERNAME'],os.environ['FTP_PASSWORD'])
     tls.prot_p()
     tls.voidcmd('TYPE I')
