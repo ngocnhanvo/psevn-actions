@@ -1,5 +1,5 @@
 {
-  "php_sha": "f3cbab976ff4a8aac61b3ca5635146514387befd",
+  "php_sha": "7d83ef46d96b9c0ac28c759c85b0d52fe9e2e4cc",
   "scope": "home-mini",
-  "reason": "Fix needless PSE SSG Mini Build and pending Full Build source events for draft-only post edits. Preserve publish to draft, draft to publish, published edits and hard delete. Guarded FTPS source-pinned release with PHP synthetic tests."
+  "reason": "Source-pinned publish-state-only Post event logger and Home Mini draft guard; corrected synthetic test matches event by Post ID. No Full Astro Build."
 }
