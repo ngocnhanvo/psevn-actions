@@ -3,3 +3,4 @@ ASTRO_SHA=672bc513659f87c072a69b0bd26316bdd7914c37
 CHECK=Tailwind Preflight must not flatten WordPress H2 H3 typography
 CHECK=Post heading levels remain semantic and inline WordPress formatting stays authoritative
 NO_ASTRO_BUILD=1
+Product Mini original-mapper integration test: d872dfa49260f92e91ed051f5b4faac4e01dd76d
