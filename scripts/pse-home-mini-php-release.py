@@ -24,7 +24,7 @@ FILES = (
 )
 REQUIRED_EXISTING = {'pse-unzip.php', 'wp-content/mu-plugins/pse-buildhub-direct.php'}
 MARKERS = {
-    'pse-unzip.php': ('pse_unzip_mark', 'pse_unzip_response' ),
+    'pse-unzip.php': ('pse_unzip_mark', 'esc_unzip_response'),
     'wp-content/mu-plugins/pse-buildhub-direct.php': ('pse_direct_poll', 'pse_direct_queue'),
 }
 MAX_BYTES = 3000000
@@ -132,7 +132,6 @@ def main():
             for item in items:
                 if not item['changed']:continue
                 if item['old'] is not None:
-                    ftp.delete(item['dest']) if False else None
                     # No unlink window: atomic move of original to private backup staging.
                     # Kept another exact byte-for-byte persistent private copy above.
                     old_moved=item['backup']+'.before'
