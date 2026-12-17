@@ -48,10 +48,13 @@ jobs:
           php -l source-php/wp-content/mu-plugins/pse-home-mini.php
           php -l source-php/wp-content/mu-plugins/pse-buildhub-direct.php
           php -l source-php/wp-content/plugins/github-trigger/vcs-hook.php
+          php -l source-php/wp-content/plugins/github-trigger/vcs-hook.php
           php source-php/tests/pse-home-mini.test.php
           php source-php/tests/pse-home-mini-auto-queue.test.php
           php source-php/tests/pse-home-mini-queue.test.php
           php source-php/tests/pse-home-mini-selective-membership.test.php
+          php source-php/tests/pse-product-mini.test.php
+          php source-php/tests/pse-product-mini-queue.test.php
           echo 'PSE_HOME_MINI_SIGNED_PHP_CONTRACT=PASS'
           python3 -m py_compile scripts/pse-remote-unzip.py scripts/pse-published-sitemap-revision.py scripts/pse-production-boundary-check.py scripts/pse-home-mini-php-release.py
           bash -n scripts/pse-resumable-ftp.sh
