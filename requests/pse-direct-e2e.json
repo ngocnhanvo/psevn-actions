@@ -1,4 +1,4 @@
 {
-  "reason": "Approved WooCommerce Product Mini release: publish latest Astro master with standalone Product Mini renderer through official WordPress Build Website, one baseline Full Build only; PHP Product Mini FTPS SHA PASS run 50006782705, controller QA 50006811511 PASS, refresh 50007105528 PASS, restart 50007220287 PASS.",
-  "checkpoint": "Official PSE production Full Build before data-only Product Mini acceptance. No CMS product changes."
+  "reason": "Owner requested PSE Full Build recovery verification after verified host UTC correction and normal signed worker probe, VPS run 50956096057. Execute one official Full Build only if no active build; no CMS edits.",
+  "checkpoint": "Confirm WordPress -> VPS direct -> production QA and timer readback after clock correction."
 }
