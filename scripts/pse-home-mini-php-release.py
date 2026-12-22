@@ -23,6 +23,10 @@ FILES = (
     'wp-content/mu-plugins/pse-home-mini.php',
     'wp-content/plugins/github-trigger/vcs-hook.php',
 )
+ADMIN_UI_FILES = (
+    'wp-content/mu-plugins/pse-home-mini.php',
+    'wp-content/plugins/github-trigger/vcs-build-trigger.php',
+)
 REQUIRED_EXISTING = {'pse-unzip.php', 'wp-content/mu-plugins/pse-buildhub-direct.php',
                      'wp-content/plugins/github-trigger/vcs-hook.php'}
 MARKERS = {
@@ -60,6 +64,7 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--check-only',action='store_true')
     parser.add_argument('--deploy',action='store_true')
+    parser.add_argument('--scope',choices=('home-mini','admin-ui'),default='home-mini')
     args=parser.parse_args()
     if args.check_only == args.deploy: raise RuntimeError('Select one action')
     sha=os.environ.get('PSE_PHP_SOURCE_SHA','')
@@ -74,7 +79,7 @@ def main():
     stage=private+'/stage-'+sha[:16]
     backup=private+'/backup-'+sha[:16]
     data={}
-    for rel in FILES:
+    for rel in (ADMIN_UI_FILES if args.scope=='admin-ui' else FILES):
         path=Path('php-source')/rel
         if not path.is_file() or path.stat().st_size<100 or path.stat().st_size>MAX_BYTES:
             raise RuntimeError('Missing or oversized approved PHP source: '+rel)
@@ -105,13 +110,13 @@ def main():
         for rel,raw in data.items():
             destination=public+'/'+rel
             old=read(destination) if exists(destination) else None
-            if old is None and rel in REQUIRED_EXISTING:
+            if old is None and (rel in REQUIRED_EXISTING or args.scope=='admin-ui'):
                 raise RuntimeError('Existing PSE deploy file missing: '+rel)
             if old is not None:
                 for token in MARKERS.get(rel,()):
                     if token.encode() not in old:
                         raise RuntimeError('Unknown existing PHP controller identity: '+rel)
-                if rel in REQUIRED_EXISTING and difflib.SequenceMatcher(
+                if (rel in REQUIRED_EXISTING or args.scope=='admin-ui') and difflib.SequenceMatcher(
                     None,old.splitlines(),raw.splitlines(),autojunk=False).ratio()<0.82:
                     raise RuntimeError('Unexpected PHP controller source drift: '+rel)
             items.append({'name':rel,'old':old,'new':raw,

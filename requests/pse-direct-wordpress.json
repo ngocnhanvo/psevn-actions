@@ -1,5 +1,5 @@
 {
-  "php_sha": "360f475787f6d59a58a7eff55aec18c5390cdfc5",
-  "scope": "home-mini",
-  "reason": "Owner-approved WooCommerce Product Mini: independent signed product JSON-only refresh for any published Product change, no field classification, skip drafts, existing rollback and full build locks; test PHP contract 50006578361 PASS"
+  "php_sha": "c5355a00dad7fbc1bc1e6be53682c97dbccd27a0",
+  "scope": "mini-admin-ui",
+  "reason": "Owner requests two manual Mini Build controls moved to bottom and closed by default. Publish only changed UI files, verify browser open/close without submitting any build."
 }

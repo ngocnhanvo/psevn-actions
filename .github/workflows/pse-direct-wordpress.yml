@@ -13,6 +13,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    outputs:
+      scope: ${{ steps.source.outputs.scope }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,6 +26,9 @@ jobs:
           sha=$(python3 -c 'import json; print(json.load(open("requests/pse-direct-wordpress.json"))["php_sha"])')
           [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          scope=$(python3 -c 'import json; print(json.load(open("requests/pse-direct-wordpress.json")).get("scope", "bridge"))')
+          [[ "$scope" == bridge || "$scope" == home-mini || "$scope" == mini-admin-ui ]]
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/psevn-php
@@ -42,6 +47,11 @@ jobs:
           scope=$(python3 -c 'import json; print(json.load(open("requests/pse-direct-wordpress.json")).get("scope", "bridge"))')
           case "$scope" in
             bridge) ;;
+            mini-admin-ui)
+              php -l php-source/wp-content/mu-plugins/pse-home-mini.php
+              php php-source/tests/pse-mini-admin-layout.test.php
+              python3 -m py_compile scripts/pse-home-mini-php-release.py
+              ;;
             home-mini)
               for f in \
                 php-source/pse-home-mini-activate.php \
@@ -73,6 +83,11 @@ jobs:
           scope=$(python3 -c 'import json; print(json.load(open("requests/pse-direct-wordpress.json")).get("scope", "bridge"))')
           if [[ "$scope" == "bridge" ]]; then
             python3 scripts/pse-direct-php-deploy.py
+          elif [[ "$scope" == "mini-admin-ui" ]]; then
+            export PSE_PHP_SOURCE_SHA=$(python3 -c 'import json; print(json.load(open("requests/pse-direct-wordpress.json"))["php_sha"])')
+            python3 scripts/pse-home-mini-php-release.py --scope admin-ui --check-only
+            python3 scripts/pse-home-mini-php-release.py --scope admin-ui --deploy
+            python3 scripts/pse-home-mini-php-release.py --scope admin-ui --check-only
           elif [[ "$scope" == "home-mini" ]]; then
             export PSE_PHP_SOURCE_SHA=$(python3 -c 'import json; print(json.load(open("requests/pse-direct-wordpress.json"))["php_sha"])')
             python3 scripts/pse-home-mini-php-release.py --check-only
@@ -82,3 +97,21 @@ jobs:
             echo "::error::Unapproved PHP release scope"
             exit 1
           fi
+  mini-admin-ui-readback:
+    needs: deploy
+    if: needs.deploy.outputs.scope == 'mini-admin-ui'
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - name: Verify default closed panel and bottom placement without submitting builds
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/pse-mini-admin-layout-qa.mjs

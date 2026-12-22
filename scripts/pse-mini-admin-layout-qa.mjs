@@ -1,0 +1,33 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+const rows=[...String(process.env.ENV_FILE??'').matchAll(/^\s*(?:export\s+)?WC_URL\s*=\s*(.*?)\s*$/gm)];
+assert.equal(rows.length,1);
+const origin=new URL(rows[0][1].trim().replace(/^["']|["']$/g,''));
+assert.equal(origin.origin,'https://admin.pse.vn');
+const browser=await chromium.launch({headless:true});
+try{
+  const page=await browser.newPage({viewport:{width:1280,height:900}});
+  await page.goto(origin.origin+'/wp-login.php',{waitUntil:'domcontentloaded'});
+  await page.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME??'');
+  await page.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD??'');
+  await Promise.all([page.waitForURL(u=>u.pathname.includes('/wp-admin/')),page.locator('#wp-submit').click()]);
+  await page.goto(origin.origin+'/wp-admin/admin.php?page=vcs-build-trigger',{waitUntil:'domcontentloaded'});
+  const panel=page.locator('details[data-pse-mini-manual-panel]');
+  const home=panel.locator('form:has(input[value="pse_home_mini_now"]) button');
+  const products=panel.locator('form:has(input[value="pse_product_mini_now"]) button');
+  assert.equal(await panel.count(),1);
+  assert.equal(await panel.evaluate(e=>e.open),false);
+  assert.equal(await home.isVisible(),false); assert.equal(await products.isVisible(),false);
+  const order=await page.evaluate(()=>{const p=document.querySelector('details[data-pse-mini-manual-panel]');const b=document.querySelector('#vcs-build-btn-main');const links=document.querySelector('[target="vcs_site_publish"]');return Boolean(p&&b&&links&&(b.compareDocumentPosition(p)&Node.DOCUMENT_POSITION_FOLLOWING)&&(links.compareDocumentPosition(p)&Node.DOCUMENT_POSITION_FOLLOWING));});
+  assert.equal(order,true,'advanced panel must follow main build and preview/publish links');
+  await panel.locator('summary').click();
+  assert.equal(await panel.evaluate(e=>e.open),true);
+  assert.equal(await home.isVisible(),true); assert.equal(await products.isVisible(),true);
+  assert.equal(await home.textContent().then(x=>x.trim()),'Cập nhật trang chủ — Mini Build');
+  assert.equal(await products.textContent().then(x=>x.trim()),'Cập nhật dữ liệu sản phẩm — Mini Build');
+  await panel.locator('summary').click();
+  assert.equal(await home.isVisible(),false); assert.equal(await products.isVisible(),false);
+  await page.reload({waitUntil:'domcontentloaded'});
+  assert.equal(await panel.evaluate(e=>e.open),false);
+  console.log('PSE_MINI_ADMIN_LAYOUT=PASS collapsed by default, last section, both actions unchanged, open and close, no build triggered');
+}finally{await browser.close();}
