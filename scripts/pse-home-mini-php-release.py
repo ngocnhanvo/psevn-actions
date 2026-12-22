@@ -23,6 +23,7 @@ FILES = (
     'wp-content/mu-plugins/pse-home-mini.php',
     'wp-content/plugins/github-trigger/vcs-hook.php',
 )
+HEADER_SLOGAN_FILES = ('wp-content/mu-plugins/pse-mobile-header-slogan.php',)
 ADMIN_UI_FILES = (
     'wp-content/mu-plugins/pse-home-mini.php',
     'wp-content/plugins/github-trigger/vcs-build-trigger.php',
@@ -64,7 +65,7 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--check-only',action='store_true')
     parser.add_argument('--deploy',action='store_true')
-    parser.add_argument('--scope',choices=('home-mini','admin-ui'),default='home-mini')
+    parser.add_argument('--scope',choices=('home-mini','admin-ui','header-slogan'),default='home-mini')
     args=parser.parse_args()
     if args.check_only == args.deploy: raise RuntimeError('Select one action')
     sha=os.environ.get('PSE_PHP_SOURCE_SHA','')
@@ -79,7 +80,7 @@ def main():
     stage=private+'/stage-'+sha[:16]
     backup=private+'/backup-'+sha[:16]
     data={}
-    for rel in (ADMIN_UI_FILES if args.scope=='admin-ui' else FILES):
+    for rel in (ADMIN_UI_FILES if args.scope=='admin-ui' else HEADER_SLOGAN_FILES if args.scope=='header-slogan' else FILES):
         path=Path('php-source')/rel
         if not path.is_file() or path.stat().st_size<100 or path.stat().st_size>MAX_BYTES:
             raise RuntimeError('Missing or oversized approved PHP source: '+rel)

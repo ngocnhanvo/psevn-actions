@@ -27,6 +27,12 @@ jobs:
           WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
           WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
         run: node scripts/pse-direct-e2e.mjs
+      - name: Verify responsive PSE header after requested production release
+        shell: bash
+        run: |
+          if [[ "$(node -p 'require("./requests/pse-direct-e2e.json").verify_mobile_header === true')" == "true" ]]; then
+            node scripts/pse-mobile-header-layout-qa.mjs
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: pse-direct-e2e-${{ github.run_id }}

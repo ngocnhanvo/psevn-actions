@@ -27,7 +27,7 @@ jobs:
           [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           scope=$(python3 -c 'import json; print(json.load(open("requests/pse-direct-wordpress.json")).get("scope", "bridge"))')
-          [[ "$scope" == bridge || "$scope" == home-mini || "$scope" == mini-admin-ui ]]
+          [[ "$scope" == bridge || "$scope" == home-mini || "$scope" == mini-admin-ui || "$scope" == header-slogan ]]
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
@@ -47,6 +47,11 @@ jobs:
           scope=$(python3 -c 'import json; print(json.load(open("requests/pse-direct-wordpress.json")).get("scope", "bridge"))')
           case "$scope" in
             bridge) ;;
+            header-slogan)
+              php -l php-source/wp-content/mu-plugins/pse-mobile-header-slogan.php
+              php php-source/tests/pse-mobile-header-slogan.test.php
+              python3 -m py_compile scripts/pse-home-mini-php-release.py
+              ;;
             mini-admin-ui)
               php -l php-source/wp-content/mu-plugins/pse-home-mini.php
               php php-source/tests/pse-mini-admin-layout.test.php
@@ -83,6 +88,11 @@ jobs:
           scope=$(python3 -c 'import json; print(json.load(open("requests/pse-direct-wordpress.json")).get("scope", "bridge"))')
           if [[ "$scope" == "bridge" ]]; then
             python3 scripts/pse-direct-php-deploy.py
+          elif [[ "$scope" == "header-slogan" ]]; then
+            export PSE_PHP_SOURCE_SHA=$(python3 -c 'import json; print(json.load(open("requests/pse-direct-wordpress.json"))["php_sha"])')
+            python3 scripts/pse-home-mini-php-release.py --scope header-slogan --check-only
+            python3 scripts/pse-home-mini-php-release.py --scope header-slogan --deploy
+            python3 scripts/pse-home-mini-php-release.py --scope header-slogan --check-only
           elif [[ "$scope" == "mini-admin-ui" ]]; then
             export PSE_PHP_SOURCE_SHA=$(python3 -c 'import json; print(json.load(open("requests/pse-direct-wordpress.json"))["php_sha"])')
             python3 scripts/pse-home-mini-php-release.py --scope admin-ui --check-only
@@ -97,6 +107,23 @@ jobs:
             echo "::error::Unapproved PHP release scope"
             exit 1
           fi
+  header-slogan-readback:
+    needs: deploy
+    if: needs.deploy.outputs.scope == 'header-slogan'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read published WordPress Info slogan only
+        run: |
+          python3 - <<'PY'
+          import json,time
+          from urllib.request import Request,urlopen
+          url='https://admin.pse.vn/wp-json/wp/v2/thong-tin-chung?status=publish&per_page=50&_fields=id,esc_mobile_header_slogan&_qa='+str(int(time.time()))
+          with urlopen(Request(url,headers={'Cache-Control':'no-cache'}),timeout=30) as r:rows=json.load(r)
+          assert isinstance(rows,list) and rows
+          assert all('esc_mobile_header_slogan' in row for row in rows)
+          assert any(row.get('esc_mobile_header_slogan')=='Chủ động - Đổi mới - Hiệu quả - Phát triển bền vững' for row in rows)
+          print('PSE_MOBILE_SLOGAN_REST=PASS')
+          PY
   mini-admin-ui-readback:
     needs: deploy
     if: needs.deploy.outputs.scope == 'mini-admin-ui'
