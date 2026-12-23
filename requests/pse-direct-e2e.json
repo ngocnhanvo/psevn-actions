@@ -1,5 +1,6 @@
 {
-  "reason": "User-approved Barlow Semi Condensed Bold web font for mobile slogan only; source 46e1e13734ff8bc2bc9f745bd76203472ff5c0cc. Local source regression PASS. Official PSE Full Build and responsive/mobile-only font load QA.",
+  "reason": "User requested exact HEX #009D48 from PSE brand color swatch, only mobile slogan. Astro source 4cb23fa9183f5ef78025b2eb43abbf8f3dc603a0. Verify unchanged font and all responsive widths.",
   "verify_mobile_header": true,
-  "verify_slogan_font": true
+  "verify_slogan_font": true,
+  "verify_slogan_green": true
 }
