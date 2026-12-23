@@ -31,6 +31,19 @@ try{
   console.log('PSE_MOBILE_SLOGAN_FONT_PASS files=2 desktop_requests=0');
  }
  async function box(selector){const p=page.locator(selector);assert.ok(await p.isVisible(),selector+' not visible');return await p.boundingBox();}
+ async function verifyAlignment(width,sticky){
+  if(process.env.PSE_VERIFY_SLOGAN_ALIGNMENT!=='1')return;
+  const state=await page.evaluate(()=>{
+   const slogan=document.querySelector('[data-pse-mobile-slogan]'),logo=document.querySelector('#header-brandbar a[aria-label="Về trang chủ"] img');
+   const s=slogan.getBoundingClientRect(),l=logo.getBoundingClientRect(),line=parseFloat(getComputedStyle(slogan).lineHeight);
+   const lines=Math.round(s.height/line),rendered=Math.min(l.height,l.width*logo.naturalHeight/logo.naturalWidth);
+   const actual=s.top+s.height/2-(l.top+l.height/2),target=lines===2?rendered*0.28:0;
+   return {lines,recorded:slogan.dataset.pseSloganLines,actual,target};
+  });
+  assert.equal(state.recorded,String(state.lines),'Wrap detection mismatch '+width);
+  assert.ok(Math.abs(state.actual-state.target)<=2.5,'Logo text alignment mismatch '+width+' '+JSON.stringify(state));
+  console.log('PSE_SLOGAN_LOGO_ALIGNMENT_PASS width='+width+' sticky='+sticky+' lines='+state.lines+' offset='+state.actual.toFixed(1)+' target='+state.target.toFixed(1));
+ }
  for(const width of widths){
   await page.setViewportSize({width,height:850});
   await page.evaluate(()=>window.scrollTo(0,0));
@@ -49,6 +62,7 @@ try{
     assert.equal(await slogan.evaluate(e=>getComputedStyle(e).color),'rgb(0, 157, 72)','Incorrect brand green at '+width);
    }
    const f=await slogan.evaluate(e=>parseFloat(getComputedStyle(e).fontSize));assert.ok(f>=11,'tiny slogan font');
+   await verifyAlignment(width,false);
    console.log('PSE_HEADER_MOBILE_PASS width='+width+' sloganWidth='+Math.round(t.width)+' sloganHeight='+Math.round(t.height));
   }else{
    assert.equal(await page.locator('[data-pse-mobile-slogan]').isVisible(),false);
@@ -64,6 +78,7 @@ try{
   await page.waitForTimeout(380);
   assert.ok(await page.locator('#main-header.mobile-header-fixed').count());
   const bar=await box('#header-brandbar'),s=await box('[data-pse-mobile-slogan]'),h=await box('#hamburger-btn');
+  await verifyAlignment(width,true);
   assert.ok(s.y>=bar.y-1&&s.y+s.height<=bar.y+bar.height+1&&h.y+h.height<=bar.y+bar.height+1,'sticky clipping '+width);
   await page.locator('#hamburger-btn').click();
   await page.waitForTimeout(200);
