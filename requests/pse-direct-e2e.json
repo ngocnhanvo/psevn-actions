@@ -1,4 +1,5 @@
 {
-  "reason": "User-approved responsive mobile header slogan; WordPress REST readback PASS run 50961187770; Astro source be01149910a1214e877b8f141cc01aa8016c4572. Official PSE Full Build and verify 11 screen widths with mobile sticky menu and desktop preserved.",
-  "verify_mobile_header": true
+  "reason": "User-approved Barlow Semi Condensed Bold web font for mobile slogan only; source 46e1e13734ff8bc2bc9f745bd76203472ff5c0cc. Local source regression PASS. Official PSE Full Build and responsive/mobile-only font load QA.",
+  "verify_mobile_header": true,
+  "verify_slogan_font": true
 }
