@@ -32,6 +32,7 @@ jobs:
         run: |
           if [[ "$(node -p 'require("./requests/pse-direct-e2e.json").verify_mobile_header === true')" == "true" ]]; then
             if [[ "$(node -p 'require("./requests/pse-direct-e2e.json").verify_slogan_font === true')" == "true" ]]; then export PSE_VERIFY_SLOGAN_FONT=1; fi
+            if [[ "$(node -p 'require("./requests/pse-direct-e2e.json").verify_slogan_green === true')" == "true" ]]; then export PSE_VERIFY_SLOGAN_GREEN=1; fi
             node scripts/pse-mobile-header-layout-qa.mjs
           fi
       - uses: actions/upload-artifact@v4
