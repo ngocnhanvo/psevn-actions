@@ -9,6 +9,27 @@ try{
  await page.goto('https://pse.vn/?header-qa='+Date.now(),{waitUntil:'domcontentloaded',timeout:35000});
  await page.locator('#header-brandbar').waitFor();
  await page.evaluate(()=>document.fonts.ready);
+ const verifyFont=process.env.PSE_VERIFY_SLOGAN_FONT==='1';
+ if(verifyFont){
+  const loaded=await page.evaluate(async()=>{
+    const e=document.querySelector('[data-pse-mobile-slogan]');
+    const family=getComputedStyle(e).fontFamily;
+    await document.fonts.load('700 12px "Barlow Semi Condensed"',e.textContent);
+    const faces=Array.from(document.fonts).filter(x=>x.family.includes('Barlow Semi Condensed')).map(x=>({status:x.status,weight:x.weight}));
+    const assets=performance.getEntriesByType('resource').filter(x=>x.name.includes('/fonts/barlow-semi-condensed/')&&x.name.endsWith('.woff2')).map(x=>x.name);
+    return {family,faces,assets};
+  });
+  assert.ok(loaded.family.includes('Barlow Semi Condensed'),'Unexpected slogan font '+loaded.family);
+  assert.ok(loaded.faces.length===2&&loaded.faces.every(x=>x.status==='loaded'),'Vietnamese and Latin webfont not loaded '+JSON.stringify(loaded.faces));
+  assert.ok(loaded.assets.length===2,'Expected 2 local WOFF2 files '+JSON.stringify(loaded.assets));
+  const desktop=await browser.newPage({viewport:{width:1440,height:850}});
+  await desktop.goto('https://pse.vn/?font-desktop-qa='+Date.now(),{waitUntil:'domcontentloaded',timeout:35000});
+  await desktop.evaluate(()=>document.fonts.ready);
+  assert.equal(await desktop.locator('[data-pse-mobile-slogan]').isVisible(),false);
+  assert.equal(await desktop.evaluate(()=>performance.getEntriesByType('resource').filter(r=>r.name.includes('/fonts/barlow-semi-condensed/')).length),0,'Desktop should not request the slogan font');
+  await desktop.close();
+  console.log('PSE_MOBILE_SLOGAN_FONT_PASS files=2 desktop_requests=0');
+ }
  async function box(selector){const p=page.locator(selector);assert.ok(await p.isVisible(),selector+' not visible');return await p.boundingBox();}
  for(const width of widths){
   await page.setViewportSize({width,height:850});
