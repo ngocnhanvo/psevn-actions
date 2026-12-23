@@ -1,7 +1,7 @@
 {
-  "reason": "User requested two-line slogan aligned with PVN/PVFCCo-PSE text region. Source 378523b6002cb38ab33211db79336a251bfe6aed. Verify exact mobile alignment at all widths plus sticky and desktop unchanged.",
+  "reason": "User requested mobile slogan color red (#FF0000). Source c576e23d9195c509739fc018dc3d243ef4c2729c. Preserve existing font, alignment, sticky and desktop behavior.",
   "verify_mobile_header": true,
   "verify_slogan_font": true,
-  "verify_slogan_green": true,
+  "verify_slogan_color": "rgb(255, 0, 0)",
   "verify_slogan_alignment": true
 }
