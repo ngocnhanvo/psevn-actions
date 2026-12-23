@@ -45,6 +45,9 @@ try{
    const fits=await slogan.evaluate(e=> e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1);
    assert.ok(fits,'clipped text at '+width);
    const btn=await box('#hamburger-btn');assert.ok(btn.width>=40 && btn.height>=40,'tiny tap target');
+   if(process.env.PSE_VERIFY_SLOGAN_GREEN==='1'){
+    assert.equal(await slogan.evaluate(e=>getComputedStyle(e).color),'rgb(0, 157, 72)','Incorrect brand green at '+width);
+   }
    const f=await slogan.evaluate(e=>parseFloat(getComputedStyle(e).fontSize));assert.ok(f>=11,'tiny slogan font');
    console.log('PSE_HEADER_MOBILE_PASS width='+width+' sloganWidth='+Math.round(t.width)+' sloganHeight='+Math.round(t.height));
   }else{
