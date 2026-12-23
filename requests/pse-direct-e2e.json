@@ -1,6 +1,7 @@
 {
-  "reason": "User requested exact HEX #009D48 from PSE brand color swatch, only mobile slogan. Astro source 4cb23fa9183f5ef78025b2eb43abbf8f3dc603a0. Verify unchanged font and all responsive widths.",
+  "reason": "User requested two-line slogan aligned with PVN/PVFCCo-PSE text region. Source 378523b6002cb38ab33211db79336a251bfe6aed. Verify exact mobile alignment at all widths plus sticky and desktop unchanged.",
   "verify_mobile_header": true,
   "verify_slogan_font": true,
-  "verify_slogan_green": true
+  "verify_slogan_green": true,
+  "verify_slogan_alignment": true
 }
