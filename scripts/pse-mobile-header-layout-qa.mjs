@@ -1,5 +1,8 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const requestedColor=JSON.parse(readFileSync(new URL('../requests/pse-direct-e2e.json', import.meta.url),'utf8')).verify_slogan_color;
+const expectedColor=requestedColor || (process.env.PSE_VERIFY_SLOGAN_GREEN==='1' ? 'rgb(0, 157, 72)' : null);
 const browser=await chromium.launch({headless:true});
 const widths=[320,360,390,430,540,768,899,900,1024,1440,1920];
 const expected='Chủ động - Đổi mới - Hiệu quả - Phát triển bền vững';
@@ -58,8 +61,10 @@ try{
    const fits=await slogan.evaluate(e=> e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1);
    assert.ok(fits,'clipped text at '+width);
    const btn=await box('#hamburger-btn');assert.ok(btn.width>=40 && btn.height>=40,'tiny tap target');
-   if(process.env.PSE_VERIFY_SLOGAN_GREEN==='1'){
-    assert.equal(await slogan.evaluate(e=>getComputedStyle(e).color),'rgb(0, 157, 72)','Incorrect brand green at '+width);
+   if(expectedColor){
+    const actualColor=await slogan.evaluate(e=>getComputedStyle(e).color);
+    assert.equal(actualColor,expectedColor,'Incorrect slogan color at '+width);
+    console.log('PSE_SLOGAN_COLOR_PASS width='+width+' color='+actualColor);
    }
    const f=await slogan.evaluate(e=>parseFloat(getComputedStyle(e).fontSize));assert.ok(f>=11,'tiny slogan font');
    await verifyAlignment(width,false);
