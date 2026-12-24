@@ -17,7 +17,7 @@ jobs:
           MARIADB_DATABASE: guard
           MARIADB_USER: guard
           MARIADB_PASSWORD: guard-fixture
-        ports: [3306:3306]
+        ports: ['3306:3306']
         options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=4s --health-retries=20
     steps:
       - uses: actions/checkout@v4
@@ -45,8 +45,6 @@ jobs:
           php tests/pse-spam-quota-mariadb.php init
           php tests/pse-spam-quota-mariadb.php
           seq 1 20 | xargs -P 20 -I '{}' php tests/pse-spam-quota-mariadb.php worker > /tmp/guard-results
-          test "$(grep -c '^admitted
- /tmp/guard-results)" = 10
-          test "$(grep -c '^blocked
- /tmp/guard-results)" = 10
+          test "$(grep -xc admitted /tmp/guard-results)" = 10
+          test "$(grep -xc blocked /tmp/guard-results)" = 10
           echo PSE_SPAM_CONCURRENT_ATOMIC=PASS
