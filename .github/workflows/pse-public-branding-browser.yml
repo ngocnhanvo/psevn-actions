@@ -1,0 +1,56 @@
+name: PSE real Astro launcher browser QA
+on:
+  push:
+    branches: [qa/pse-public-settings-20261224]
+    paths: ['.github/workflows/pse-public-branding-browser.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-astro
+          ref: 9813752309b09310c27940dfe5f145d85435af88
+          token: ${{secrets.SOURCE_REPO_PAT}}
+          path: frontend
+          persist-credentials: false
+          sparse-checkout: |
+            src/astro/components/Tool/PseAgentLauncher.astro
+            src/astro/components/Tool/pseAgentPanel.ts
+            src/astro/components/Tool/pseAgentPanel.css
+            src/lib/pseAgentBranding.ts
+            src/lib/pseAgentExperience.ts
+            src/lib/pseAgentStream.ts
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Compile actual PSE launcher in isolated Astro fixture
+        shell: bash
+        run: |
+          cd frontend
+          printf '{"name":"pse-branding-fixture","type":"module","private":true}' > package.json
+          npm install --no-save --no-audit --no-fund astro@7.0.9
+          printf '{"compilerOptions":{"baseUrl":".","paths":{"@/*":["src/*"]}}}' > tsconfig.json
+          mkdir -p src/pages
+          cat >src/pages/index.astro <<'ASTRO'
+          ---
+          import PseAgentLauncher from '../astro/components/Tool/PseAgentLauncher.astro';
+          ---
+          <!doctype html><html lang="en"><head><title>PSE isolated fixture</title></head><body><PseAgentLauncher/></body></html>
+          ASTRO
+          npx astro build
+          npx astro preview --host 127.0.0.1 --port 4321 >/tmp/pse-astro.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4321/ >/dev/null && exit 0; sleep 1; done
+          cat /tmp/pse-astro.log; exit 1
+      - name: Browser checks
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium
+          node scripts/pse-public-branding-browser.mjs
