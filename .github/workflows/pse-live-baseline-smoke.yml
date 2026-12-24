@@ -1,0 +1,38 @@
+name: PSE fenced baseline public smoke (read only)
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/pse-live-baseline-smoke.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Read public route statuses, award order, marker and branding (no mutation)
+        run: |
+          python3 - <<'PY'
+          import json,time,re,urllib.request,urllib.error,concurrent.futures
+          urls={'home':'https://pse.vn/','awards':'https://pse.vn/thanh-tuu','marker':'https://pse.vn/esc-live-release.json','manifest':'https://pse.vn/data/esc-live-mounts.json','brand':'https://pse.vn/api/agent/branding','wp_brand':'https://admin.pse.vn/wp-json/esc-agent/v1/public-branding'}
+          def probe(it):
+              label,url=it
+              try:
+                  start=time.monotonic()
+                  with urllib.request.urlopen(urllib.request.Request(url+('?' if '?' not in url else '&')+'qa='+str(time.time_ns()),headers={'Cache-Control':'no-cache','User-Agent':'PSE-release-QA','Accept':'*/*'}),timeout=20) as result:
+                      data=result.read(2*1024*1024)
+                      info={'label':label,'status':result.status,'ms':round((time.monotonic()-start)*1000),'cache':result.headers.get('Cache-Control')}
+                      if label=='awards': info['years']=[x.decode() for x in re.findall(rb'data-pse-award-year="([^"]+)"',data)]
+                      if label=='marker':
+                          j=json.loads(data);info['commit']=j.get('commit');info['release_id']=j.get('release_id')
+                      if label=='manifest':
+                          j=json.loads(data);info['awards_mount']=bool(j.get('mounts',{}).get('/thanh-tuu'))
+                      if label in ('brand','wp_brand'):
+                          info['keys']=list(json.loads(data).keys())
+                      print('PSE_BASELINE_SMOKE '+json.dumps(info,ensure_ascii=False),flush=True)
+              except urllib.error.HTTPError as e: print('PSE_BASELINE_SMOKE '+json.dumps({'label':label,'status':e.code}),flush=True)
+              except Exception as e: print('PSE_BASELINE_SMOKE '+json.dumps({'label':label,'error':type(e).__name__}),flush=True)
+          for i in range(3):
+              with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool: list(pool.map(probe,urls.items()))
+              if i<2: time.sleep(2)
+          PY
