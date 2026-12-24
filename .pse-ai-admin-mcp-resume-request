@@ -1,0 +1,15 @@
+{
+  "site": "pse.vn",
+  "repo": "ngocnhanvo/psevn-php",
+  "branch": "master",
+  "scope": "admin-mcp-only",
+  "sha": "3df16ba9c5375678587ebab058f7e9e50f30b335",
+  "admin_source_sha": "73614d13dd6bcde14f641750bad52a2b05b02147",
+  "qa_run": 51527575411,
+  "qa_head": "56589098901cd98f1a8d15e49a84aa945efa2e8b",
+  "original_run": 51528203612,
+  "audit_run": 51532906335,
+  "audit_head": "ba1024b60ef6ca84d605ff719d38ecb14120af14",
+  "resume_stage": "dd22118eabc66281-admin-mcp",
+  "resume_mode": "verified-complete-no-upload"
+}
