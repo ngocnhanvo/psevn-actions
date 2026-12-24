@@ -76,6 +76,18 @@ add_action('admin_menu',static function(){
 });
 add_filter('pre_http_request',static function($pre,$args,$url){if(preg_match('~api\\.(openai|anthropic|groq)\\.com|generativelanguage\\.googleapis\\.com~',$url))throw new RuntimeException('Unexpected LLM in public settings QA'); return new WP_Error('fixture_external_blocked','Local QA outbound disabled');},10,3);
 PHP
+cat >fixture-media.php <<'PHP'
+<?php
+require __DIR__.'/wp-load.php';
+wp_set_current_user(1);
+require_once ABSPATH.'wp-admin/includes/image.php';
+$uploaded=wp_upload_bits('fixture-agent-icon.gif',null,base64_decode('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'));
+if($uploaded['error'])throw new RuntimeException('Media fixture failed');
+$id=wp_insert_attachment(['post_title'=>'PSE fixture icon','post_mime_type'=>'image/gif','post_status'=>'inherit'],$uploaded['file']);
+wp_update_attachment_metadata($id,wp_generate_attachment_metadata($id,$uploaded['file']));
+if(!$id || !wp_attachment_is_image($id))throw new RuntimeException('Not an image fixture');
+PHP
+php fixture-media.php
 cat >fixture-state.php <<'PHP'
 <?php
 require __DIR__.'/wp-load.php';
