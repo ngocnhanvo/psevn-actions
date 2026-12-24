@@ -65,8 +65,9 @@ update_option('permalink_structure','/%postname%/');
 require_once ABSPATH.'wp-admin/includes/user.php';
 wp_insert_user(['user_login'=>'fixtureauthor','user_pass'=>'fixture-author-only-password','user_email'=>'author@example.test','role'=>'author']);
 wp_insert_user(['user_login'=>'fixtureother','user_pass'=>'fixture-other-only-password','user_email'=>'other@example.test','role'=>'author']);
-PseAgentLLMProfiles::register('fixture-public','Public fixture','openai','gpt-4.1-mini','fixture-fake-key-public');
-PseAgentLLMProfiles::saveQueues(['reception'=>['fixture-public'],'response'=>['fixture-public'],'admin'=>[]]);
+PseAgentLLMProfiles::register('','Public fixture','openai','gpt-4.1-mini','fixture-fake-key-public');
+$id=array_key_first(PseAgentLLMProfiles::load()['profiles']);
+PseAgentLLMProfiles::saveQueues(['reception'=>[$id],'response'=>[$id],'admin'=>[]]);
 PHP
 php fixture-activate.php
 cat >wp-content/mu-plugins/fixture-only.php <<'PHP'
@@ -84,8 +85,10 @@ PSE_TEST_WP_LOAD="$PWD/wp-load.php" php wp-content/mu-plugins/tests/pse-ai-admin
 cat >fixture-seed.php <<'PHP'
 <?php
 require __DIR__.'/wp-load.php';
-PseAgentLLMProfiles::register('fixture-admin','Admin fixture','openai','gpt-4.1-mini','fixture-fake-key-admin');
-PseAgentLLMProfiles::saveQueues(['reception'=>['fixture-public'],'response'=>['fixture-public'],'admin'=>['fixture-admin']]);
+$public=array_key_first(PseAgentLLMProfiles::load()['profiles']);
+PseAgentLLMProfiles::register('','Admin fixture','openai','gpt-4.1-mini','fixture-fake-key-admin');
+$ids=array_keys(PseAgentLLMProfiles::load()['profiles']);$admin=array_values(array_diff($ids,[$public]))[0];
+PseAgentLLMProfiles::saveQueues(['reception'=>[$public],'response'=>[$public],'admin'=>[$admin]]);
 if(count(PseAiAdminRuntime::resources())!==1 || PseAiAdminRuntime::resources()[0]['name']!=='Admin fixture') throw new RuntimeException('Admin model isolation');
 echo "PSE_ADMIN_QUEUE_ISOLATED\n";
 PHP

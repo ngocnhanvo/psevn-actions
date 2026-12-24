@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/psevn-php
-          ref: 47eddba29860d662147e1750999d12756ed2b739
+          ref: 73614d13dd6bcde14f641750bad52a2b05b02147
           token: ${{secrets.SOURCE_REPO_PAT}}
           persist-credentials: false
           path: public_html
