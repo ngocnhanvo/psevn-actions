@@ -43,7 +43,9 @@ parser.add_argument("--audit-admin-mcp-stage", action="store_true", help="Read o
 parser.add_argument("--resume-admin-mcp-stage", help="Resume an independently audited exact private staging basename")
 parser.add_argument("--resume-admin-mcp-exact-only", action="store_true", help="No stage uploads; require all audited remaining files byte-exact")
 parser.add_argument("--public-settings-only", action="store_true", help="PSE scoped public prompt and branding release")
+parser.add_argument("--spam-guard-only", action="store_true", help="PSE exact two-file pre-LLM spam guard release")
 args = parser.parse_args()
+exact_scoped = args.public_settings_only or args.spam_guard_only
 assert not args.resume_admin_mcp_exact_only or args.resume_admin_mcp_stage
 assert not (args.audit_admin_mcp_stage and args.resume_admin_mcp_stage)
 assert not (args.audit_admin_mcp_stage or args.resume_admin_mcp_stage) or args.admin_mcp_only
@@ -65,6 +67,16 @@ public_new = {
     "wp-content/mu-plugins/pse-ai-llm-manager.php": "ec72a56cdaa8c500367173248c3597223585d24c",
     "wp-content/mu-plugins/esc-agent.php": "ca059a99931c55913a528d697bb9c772fa3321b1",
 }
+if args.spam_guard_only:
+    public_old = {
+        "wp-content/mu-plugins/esc-agent/src/Core/PseSpamGuard.php": None,
+        "wp-content/mu-plugins/esc-agent.php": "ca059a99931c55913a528d697bb9c772fa3321b1",
+    }
+    public_new = {
+        "wp-content/mu-plugins/esc-agent/src/Core/PseSpamGuard.php": "c2e360c0afb50993963623e6ea223739aed15011",
+        "wp-content/mu-plugins/esc-agent.php": "ab922fb5eca5fafe464f1f011782b1c98f95c7ed",
+    }
+
 def public_blob(raw: bytes) -> str:
     canonical = raw.replace(b"\r\n", b"\n")
     return hashlib.sha1(b"blob " + str(len(canonical)).encode("ascii") + bytes([0]) + canonical).hexdigest()
@@ -329,8 +341,8 @@ def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
 
 
 assert len(files) == 6 and len(files) == len(set(files))
-assert sum((args.security_only, args.tenant_fix_only, args.full_source_fix_only, args.contact_source_only, args.company_history_only, args.llm_diagnostics_only, args.rag_only, args.managed_llm_only, args.tablepress_chunker_only, args.tablepress_citations_only, args.knowledge_audit_only, args.native_stream_only, args.vi_locale_migration_only, args.mandatory_llm2_only, args.admin_chat_audit_only, args.news_followup_only, args.admin_mcp_only, args.public_settings_only)) <= 1
-if args.public_settings_only:
+assert sum((args.security_only, args.tenant_fix_only, args.full_source_fix_only, args.contact_source_only, args.company_history_only, args.llm_diagnostics_only, args.rag_only, args.managed_llm_only, args.tablepress_chunker_only, args.tablepress_citations_only, args.knowledge_audit_only, args.native_stream_only, args.vi_locale_migration_only, args.mandatory_llm2_only, args.admin_chat_audit_only, args.news_followup_only, args.admin_mcp_only, args.public_settings_only, args.spam_guard_only)) <= 1
+if exact_scoped:
     files = [Path(p) for p in public_old]
 elif args.news_followup_only:
     # Six-file public news choice: install WordPress source reader before the
@@ -469,7 +481,7 @@ if args.admin_chat_audit_only:
     new_rag_files = {Path("wp-content/mu-plugins/esc-agent/src/Core/ConversationAudit.php")}
 if args.vi_locale_migration_only:
     new_rag_files = {Path("wp-content/mu-plugins/pse-rag-product-lang-vi-migration.php")}
-if args.public_settings_only:
+if exact_scoped:
     new_rag_files = {Path(p) for p,v in public_old.items() if v is None}
     assert all(public_blob((source / rel).read_bytes()) == public_new[rel.as_posix()] for rel in files), "Unpinned public candidate"
 assert all((source / p).is_file() and (source / p).stat().st_size > 0 for p in files)
@@ -860,7 +872,7 @@ try:
         admin_mcp_release()
         raise SystemExit(0)
 
-    if args.public_settings_only:
+    if exact_scoped:
         # Read-only exact predecessor proof. No sensitive content printed.
         for rel in files:
             enter(root + "/" + str(rel.parent))
@@ -874,7 +886,7 @@ try:
     if args.deploy:
         for rel in files:
             enter(root + "/" + str(rel.parent))
-            if args.public_settings_only:
+            if exact_scoped:
                 live=remote_bytes(rel.name) if exists(rel.name) else None
                 assert public_state_ok(rel, live, (source / rel).read_bytes()), "Public predecessor changed"
                 continue
@@ -908,7 +920,7 @@ try:
         name = rel.name
         expected = hashlib.sha256((source / rel).read_bytes()).hexdigest()
         found = exists(name)
-        if args.public_settings_only and args.deploy:
+        if exact_scoped and args.deploy:
             assert public_state_ok(rel,remote_bytes(name) if found else None,(source/rel).read_bytes()), "Public exact predecessor changed mid-release"
         if not found:
             missing += 1
@@ -978,7 +990,7 @@ try:
             # For the RAG scope, read-only preflight must enforce the same
             # exact pinned drift gate as --deploy; a successful connection
             # alone is not evidence that the candidate can safely be released.
-            if ratio < 0.85 and (args.deploy or args.rag_only or args.news_followup_only) and not args.public_settings_only:
+            if ratio < 0.85 and (args.deploy or args.rag_only or args.news_followup_only) and not exact_scoped:
                 approved = approved_audited_drift(rel, remote, ours)
                 if args.rag_only and not args.deploy:
                     print("PSE_RAG_PREFLIGHT_DRIFT_ALLOWED file=" + str(rel)
@@ -1003,7 +1015,7 @@ try:
         entry["activated"] = True
         assert digest(name) == expected, "Installed Agent file hash mismatch"
 
-    if args.deploy and args.public_settings_only:
+    if args.deploy and exact_scoped:
         import json
         import urllib.request
         class NoPublicRedirect(urllib.request.HTTPRedirectHandler):
