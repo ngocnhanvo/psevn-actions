@@ -50,6 +50,8 @@ try{
     if(status.data.status==='success' && status.data.build_active===false){
       const sourceSha=status.data.source_sha;
       if(!/^[a-f0-9]{40}$/.test(sourceSha||''))throw Error('Signed PSE source SHA unavailable');
+      const releaseRequest=JSON.parse(fs.readFileSync("requests/pse-direct-e2e.json","utf8"));
+      if(releaseRequest.expected_source_sha && sourceSha!==releaseRequest.expected_source_sha)throw Error("PSE exact requested Astro source mismatch");
       const home=await context.request.get(front+'/?pse-vps-qa='+requestId);
       if(!home.ok()||!(home.headers()['content-type']||'').includes('text/html'))throw Error('PSE published homepage unavailable');
       const homeHtml=await home.text();
