@@ -1,0 +1,9 @@
+{
+  "site": "pse.vn",
+  "repo": "ngocnhanvo/psevn-php",
+  "branch": "master",
+  "sha": "a71725c60c866cd3dd067121190087cddaf4f1fc",
+  "gateway_qa": 51546426433,
+  "provider_qa": 51546319122,
+  "scope": "response-gateway-only"
+}
