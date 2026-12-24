@@ -53,3 +53,5 @@ jobs:
       - name: Diagnostics
         if: failure()
         run: tail -100 /tmp/pse-ai-wp.log || true
+
+# Retry fixture-only HTTP guard; runtime source unchanged.
