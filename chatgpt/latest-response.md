@@ -1,20 +1,17 @@
 # PSE — Latest ChatGPT Response
 
-- Verified at: 2026-12-24 19:38 Asia/Ho_Chi_Minh
+- Verified at: 2026-12-24 22:21 Asia/Ho_Chi_Minh
 - Project: pse.vn
-- Repository: ngocnhanvo/psevn-actions @ main
-- PHP production source: efbf6f74926511fde6c990f02e3e256e39b16e7d
-- Initial scoped FTPS 51583653656, final legacy normalization FTPS 51586292464; focused test 51585909313 PASS. Production browser 51584013244 verified awards add/duplicate/edit/cancel without CMS writes. Final authenticated schema 51586508309 PASS all 29 published Pages, 12 table schemas, 2 explicit Advanced Editor fields, 10/10 existing rows. No live save, no CMS data edit, no Astro build. A pre-existing stale layout source assertion was not considered PASS; dedicated tests verified the current change.
+- PHP production source: 937b4c81ca5173c6eeffa535c5aad773db755497
+- Scoped PHP release 51612410948 (five files), final label release 51612985584 (one file), CI 51612747088 success.
+- Production browser 51613137531 success: exact labels Thêm/Nhân bản/Sửa/Xóa, visual Add, Duplicate retains raw HTML, Edit/Cancel, edit request verified only changed details with version and row hash (intercepted before network), right panel, vision. Source fixture verifies actual versioned in-place mutation and no-op against isolated test data. No production CMS mutation or Astro build.
 
-Xong rồi ông. Đã rà soát **29 trang, 12 ESC Table** của PSE.vn và bổ sung đủ 2 trường Advanced Editor:
+Xong rồi ông. PSE.vn đã cập nhật:
 
-- **Thành tựu**: 8/8 item chỉnh được.
-- **Tầm nhìn – Sứ mệnh**: 2/2 item chỉnh được, kể cả HTML định dạng cũ.
+- Advanced Editor mặc định mở chế độ **Trực quan**, có thanh định dạng và tab HTML.
+- 4 nút theo đúng thứ tự: **Thêm | Nhân bản | Sửa | Xóa**.
+- Nút Sửa mở toàn bộ thông tin của dòng đang chọn, chỉ lưu những trường đã thay đổi.
 
-Dùng trình soạn thảo HTML WordPress có thanh công cụ và xem trước. Đã thử Thêm, Nhân bản và Sửa trên Thành tựu. Tầm nhìn – Sứ mệnh nên giữ đúng 2 item theo cấu trúc trang. Không tự đổi dữ liệu hoặc build Astro.
+Đã kiểm tra trên trang Thành tựu và Tầm nhìn – Sứ mệnh, đều đạt. Ông F5 Visual Builder nhé. [Kết quả kiểm thử production](https://github.com/ngocnhanvo/psevn-actions/actions/runs/51613137531)
 
-Đã phát hành lên production. Ông F5 Visual Builder là dùng được. [Kiểm thử giao diện](https://github.com/ngocnhanvo/psevn-actions/actions/runs/51584013244) · [Kiểm tra đủ 10/10 dòng](https://github.com/ngocnhanvo/psevn-actions/actions/runs/51586508309)
-
-Chế độ code: auto-build
-Cổng ghi source: bypass
-Trạng thái: DONE.
+Chế độ code: auto-build · Cổng ghi source: bypass · Trạng thái: DONE.
