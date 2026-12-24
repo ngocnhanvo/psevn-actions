@@ -93,10 +93,13 @@ jobs:
                       def handle_starttag(self,tag,attrs):self.tags.append(tag);self.attrs.extend(k for k,v in attrs)
                   for index,row in enumerate(data.get('items',[])):
                       value=row.get('details','')
-                      script="""function apply_filters($name,$value,...$args){return $value;} function wp_allowed_protocols(){return ['http','https','ftp','ftps','mailto','news','irc','irc6','gopher','nntp','feed','telnet','mms','rtsp','sms','svn','tel','fax','xmpp','webcal','urn'];} require 'php/wp-includes/kses.php';echo wp_kses_post(stream_get_contents(STDIN));"""
+                      script="""function apply_filters($name,$value,...$args){return $value;} function wp_allowed_protocols(){return ['http','https','ftp','ftps','mailto','news','irc','irc6','gopher','nntp','feed','telnet','mms','rtsp','sms','svn','tel','fax','xmpp','webcal','urn'];} define('ABSPATH',getcwd().'/php/');define('WPINC','wp-includes');define('WP_DEBUG',false);require 'php/wp-includes/compat.php';require 'php/wp-includes/formatting.php';require 'php/wp-includes/kses.php';echo wp_kses_post(stream_get_contents(STDIN));"""
                       res=subprocess.run(['php','-r',script],input=value,text=True,capture_output=True)
                       if res.returncode!=0:
-                          print('KSES_OFFLINE_UNAVAILABLE='+str(res.returncode));continue
+                          missing=re.search(r'Call to undefined function ([A-Za-z0-9_]+)',res.stderr)
+                          raw=Tags();raw.feed(value)
+                          print('KSES_OFFLINE_UNAVAILABLE='+json.dumps({'row':index,'code':res.returncode,'undefined_function':missing[1] if missing else None,'tags':sorted(set(raw.tags)),'attrs':sorted(set(raw.attrs)),'potential_shortcode':bool(re.search(r'\[/?[A-Za-z][A-Za-z0-9_-]*(?:\s|\]|/)',value)),'control_chars':bool(re.search(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]',value))}))
+                          continue
                       sanitized=res.stdout
                       raw=Tags();clean=Tags();raw.feed(value);clean.feed(sanitized)
                       print('PSE_VISION_HTML_CLASSIFICATION='+json.dumps({'row':index,'length':len(value),'clean_length':len(sanitized),'exact':value==sanitized,'entity_equivalent':htmllib.unescape(value)==htmllib.unescape(sanitized),'tags_same':raw.tags==clean.tags,'attrs_same':raw.attrs==clean.attrs,'tags_removed':sorted(set(raw.tags)-set(clean.tags)),'attrs_removed':sorted(set(raw.attrs)-set(clean.attrs)),'potential_shortcode':bool(re.search(r'\[/?[A-Za-z][A-Za-z0-9_-]*(?:\s|\]|/)',value)),'control_chars':bool(re.search(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]',value))}))
