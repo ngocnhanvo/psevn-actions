@@ -56,3 +56,5 @@ jobs:
           node scripts/pse-public-branding-browser.mjs
 
 # Browser confirmation handler enabled for inherited clear behavior.
+
+# Additional actual avatar and delayed config browser scenarios.
