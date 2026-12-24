@@ -1,4 +1,4 @@
-name: PSE AI isolated WordPress and MCP native QA
+name: PSE AI native cross-account and credentials acceptance
 on:
   push:
     branches: [qa/pse-ai-admin-mcp-20261224]

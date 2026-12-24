@@ -93,6 +93,9 @@ if(count(PseAiAdminRuntime::resources())!==1 || PseAiAdminRuntime::resources()[0
 $user=get_user_by('login','fixtureauthor');
 $token=esc_ai_connector_create_api_key($user->ID,'Local fixture');
 if(is_wp_error($token)) throw new RuntimeException('fixture token creation failed');
+$app=WP_Application_Passwords::create_new_application_password($user->ID,['name'=>'Fixture scoped app','app_id'=>ESC_AI_CONNECTOR_APP_ID]);
+if(is_wp_error($app)) throw new RuntimeException('fixture scoped app creation failed');
+$token['scoped_password']=$app[0];
 file_put_contents(dirname(__DIR__).'/pse-fixture-token.json',wp_json_encode($token));chmod(dirname(__DIR__).'/pse-fixture-token.json',0600);
 echo "PSE_ADMIN_QUEUE_ISOLATED\n";
 PHP
