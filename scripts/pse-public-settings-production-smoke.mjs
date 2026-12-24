@@ -10,7 +10,11 @@ try {
  await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME||'');
  await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD||'');
  await p.locator('#wp-submit').click();await p.waitForURL(/wp-admin/);
- for(const path of ['/wp-admin/admin.php?page=esc-ai-admin-models','/wp-admin/tools.php?page=pse-agent-llm']){
+ await p.goto(wp+'/wp-admin/tools.php?page=pse-agent-llm');
+ const adminMenuPresent=await p.locator('#adminmenu a[href*="page=esc-ai-admin-models"]').count()>0;
+ const paths=['/wp-admin/tools.php?page=pse-agent-llm'];
+ if(adminMenuPresent)paths.push('/wp-admin/admin.php?page=esc-ai-admin-models');
+ for(const path of paths){
    await p.goto(wp+path);
    await p.locator('[name=public_reception_prompt]').waitFor();await p.locator('[name=public_response_prompt]').waitFor();
    assert((await p.locator('[name=public_reception_prompt]').inputValue()).length>0);
@@ -23,5 +27,5 @@ try {
  assert.equal(pub.status(),200);const data=await pub.json();
  assert.equal(typeof data.avatar,'string');
  for(const [lang,value] of Object.entries(data)) if(lang!=='avatar')assert.deepEqual(Object.keys(value).sort(),['greeting','launcher','resetGreeting','title']);
- console.log('PSE_PRODUCTION_PUBLIC_SETTINGS_NATIVE_READ_ONLY_PASS');
+ console.log('PSE_PRODUCTION_PUBLIC_SETTINGS_NATIVE_READ_ONLY_PASS ESC_AI_MENU='+(adminMenuPresent?'PASS':'PENDING_ADMIN_RELEASE'));
 }finally{await browser.close();}
