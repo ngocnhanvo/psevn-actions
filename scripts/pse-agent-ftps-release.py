@@ -38,6 +38,7 @@ parser.add_argument("--native-stream-only", action="store_true", help="Publish o
 parser.add_argument("--mandatory-llm2-only", action="store_true", help="Publish only PSE three-file mandatory response LLM code")
 parser.add_argument("--admin-chat-audit-only", action="store_true", help="Publish five-file PSE admin chat model diagnostics and visibility")
 parser.add_argument("--news-followup-only", action="store_true", help="Publish only six PSE article selection, verification and category files")
+parser.add_argument("--admin-mcp-only", action="store_true", help="Install exact verified PSE admin and MCP trees; first-install or exact retry only")
 args = parser.parse_args()
 
 source = Path("source-php")
@@ -295,7 +296,7 @@ def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
 
 
 assert len(files) == 6 and len(files) == len(set(files))
-assert sum((args.security_only, args.tenant_fix_only, args.full_source_fix_only, args.contact_source_only, args.company_history_only, args.llm_diagnostics_only, args.rag_only, args.managed_llm_only, args.tablepress_chunker_only, args.tablepress_citations_only, args.knowledge_audit_only, args.native_stream_only, args.vi_locale_migration_only, args.mandatory_llm2_only, args.admin_chat_audit_only, args.news_followup_only)) <= 1
+assert sum((args.security_only, args.tenant_fix_only, args.full_source_fix_only, args.contact_source_only, args.company_history_only, args.llm_diagnostics_only, args.rag_only, args.managed_llm_only, args.tablepress_chunker_only, args.tablepress_citations_only, args.knowledge_audit_only, args.native_stream_only, args.vi_locale_migration_only, args.mandatory_llm2_only, args.admin_chat_audit_only, args.news_followup_only, args.admin_mcp_only)) <= 1
 if args.news_followup_only:
     # Six-file public news choice: install WordPress source reader before the
     # Planner starts sending article_path. Reuse existing guarded FTPS release
@@ -357,6 +358,10 @@ elif args.rag_only:
         Path("wp-content/mu-plugins/pse-agent-rag-documents.php"),
         Path("wp-content/mu-plugins/pse-agent-rag-finance.php"),
     ]
+elif args.admin_mcp_only:
+    # Dependencies are staged privately first; the native admin menu is activated last.
+    files = [Path("wp-content/mu-plugins/" + p) for p in (
+        "pse-ai-admin-runtime.php", "esc-ai-connector.php", "esc-ai-oauth.php", "esc-ai-admin-agent.php")]
 elif args.managed_llm_only:
     # New MU plugins are installed before the LlmProviderConfig bridge.
     # This uses the SAME guarded FTPS / private rollback / hash readback contract.
@@ -486,6 +491,199 @@ def remote_bytes(name: str) -> bytes:
     ftp.retrbinary("RETR " + name, buffer.write)
     return buffer.getvalue()
 
+def admin_mcp_release() -> None:
+    """First install only or exact idempotent retry; no overwrites of diverged trees."""
+    import json
+    import urllib.request
+    import urllib.error
+    deps = Path("validated-deps")
+    names = (
+        ("mcp-adapter", root + "/wp-content/plugins/mcp-adapter"),
+        ("esc-ai-oauth", root + "/wp-content/mu-plugins/esc-ai-oauth"),
+    )
+    assert (deps / "mcp-adapter/mcp-adapter.php").is_file()
+    assert (deps / "esc-ai-oauth/vendor/autoload.php").is_file()
+    for filename in ("composer.json", "patch-chatgpt-cimd.py"):
+        assert (deps / "esc-ai-oauth" / filename).read_bytes() == (source / "wp-content/mu-plugins/esc-ai-oauth" / filename).read_bytes()
+    expected_trees = {}
+    manifest = {}
+    for local_name, destination in names:
+        local = deps / local_name
+        assert local.is_dir() and not local.is_symlink()
+        entries = {}
+        for path in local.rglob("*"):
+            assert not path.is_symlink()
+            if path.is_dir():
+                continue
+            assert path.is_file()
+            rel = path.relative_to(local).as_posix()
+            assert all(part not in ("", ".", "..") and "\\n" not in part and "\\r" not in part for part in rel.split("/"))
+            entries[rel] = hashlib.sha256(path.read_bytes()).hexdigest()
+            manifest[local_name + "/" + rel] = entries[rel]
+        assert entries
+        expected_trees[destination] = (local, entries)
+    declared = {}
+    for line in (deps / "SHA256SUMS").read_text().splitlines():
+        sha, path = line.split("  ",1)
+        assert re.fullmatch("[a-f0-9]{64}",sha) and path not in declared
+        declared[path] = sha
+    assert manifest == declared, "Native accepted artifact manifest mismatch"
+
+    def children(directory: str) -> dict[str,str]:
+        enter(directory)
+        out = {}
+        for name, facts in ftp.mlsd():
+            kind = facts.get("type")
+            if kind in ("cdir","pdir") or name in (".",".."):
+                continue
+            assert "/" not in name and "\\n" not in name and "\\r" not in name, "Unexpected FTP entry"
+            assert kind in ("file","dir"), "Refusing unknown or linked FTP entry"
+            out[name] = kind
+        return out
+
+    def remote_kind(path: str):
+        parent, name = path.rsplit("/",1)
+        return children(parent).get(name)
+
+    def remote_tree(path: str, prefix: str = "") -> dict[str,str]:
+        out = {}
+        for name, kind in children(path).items():
+            sub = prefix + name
+            if kind == "dir":
+                out.update(remote_tree(path + "/" + name, sub + "/"))
+            else:
+                enter(path)
+                out[sub] = digest(name)
+        return out
+
+    def clear_tree(path: str) -> None:
+        for name, kind in children(path).items():
+            child = path + "/" + name
+            if kind == "dir":
+                clear_tree(child)
+            else:
+                enter(path)
+                ftp.delete(name)
+        parent, name = path.rsplit("/",1)
+        enter(parent)
+        ftp.rmd(name)
+
+    missing_trees = []
+    missing_files = []
+    for destination, (local, expected) in expected_trees.items():
+        kind = remote_kind(destination)
+        if kind is None:
+            missing_trees.append(destination)
+        elif kind != "dir" or remote_tree(destination) != expected:
+            raise RuntimeError("Existing PSE MCP/OAuth dependency differs; refusing overwrite")
+    for rel in files:
+        dest = root + "/" + rel.as_posix()
+        kind = remote_kind(dest)
+        expected = hashlib.sha256((source / rel).read_bytes()).hexdigest()
+        if kind is None:
+            missing_files.append(rel)
+        else:
+            enter(dest.rsplit("/",1)[0])
+            if kind != "file" or digest(rel.name) != expected:
+                raise RuntimeError("Existing PSE admin MCP file differs; refusing overwrite")
+    print("PSE_ADMIN_MCP_PREFLIGHT=PASS missing_trees=" + str(len(missing_trees)) + " missing_mu=" + str(len(missing_files)))
+    if not args.deploy:
+        return
+
+    private_root = f"/domains/{wp.hostname}/.pse-agent-rollback"
+    domain_root = f"/domains/{wp.hostname}"
+    if remote_kind(private_root) is None:
+        enter(domain_root)
+        ftp.mkd(".pse-agent-rollback")
+    enter(private_root)
+    stage = private_root + "/" + release_id + "-admin-mcp"
+    assert remote_kind(stage) is None
+    enter(private_root);ftp.mkd(release_id + "-admin-mcp")
+    activated_trees = []
+    activated_files = []
+    try:
+        for dest in missing_trees:
+            local, expected = expected_trees[dest]
+            stage_dir = stage + "/" + local.name
+            enter(stage);ftp.mkd(local.name)
+            dirs = {Path(rel).parent.as_posix() for rel in expected}
+            all_dirs = set()
+            for path in dirs:
+                for parent in [Path(path), *Path(path).parents]:
+                    if parent.as_posix() != ".":
+                        all_dirs.add(parent.as_posix())
+            for path in sorted(all_dirs, key=lambda p: (p.count("/"),p)):
+                parent, name = (stage_dir + "/" + path).rsplit("/",1)
+                enter(parent);ftp.mkd(name)
+            for rel, expected_sha in expected.items():
+                parent, name = (stage_dir + "/" + rel).rsplit("/",1)
+                enter(parent)
+                ftp.storbinary("STOR " + name, io.BytesIO((local / rel).read_bytes()))
+                assert digest(name) == expected_sha, "PSE dependency stage hash mismatch"
+            assert remote_tree(stage_dir) == expected
+        for rel in missing_files:
+            enter(stage)
+            ftp.storbinary("STOR " + rel.name, io.BytesIO((source / rel).read_bytes()))
+            assert digest(rel.name) == hashlib.sha256((source / rel).read_bytes()).hexdigest()
+        # Recheck all destination states immediately before activation; never replace.
+        for dest in missing_trees:
+            assert remote_kind(dest) is None
+        for rel in missing_files:
+            assert remote_kind(root + "/" + rel.as_posix()) is None
+        for dest in missing_trees:
+            local, expected = expected_trees[dest]
+            assert remote_kind(dest) is None
+            ftp.rename(stage + "/" + local.name, dest)
+            activated_trees.append(dest)
+            assert remote_tree(dest) == expected
+        for rel in missing_files:
+            dest = root + "/" + rel.as_posix()
+            assert remote_kind(dest) is None
+            ftp.rename(stage + "/" + rel.name, dest)
+            activated_files.append(rel)
+            enter(dest.rsplit("/",1)[0])
+            assert digest(rel.name) == hashlib.sha256((source / rel).read_bytes()).hexdigest()
+        # Fail-closed public route smoke before accepting activation; no model invocation or content write.
+        origin = "https://" + wp.hostname
+        body = json.dumps({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"PSE production route smoke","version":"1"}}}).encode()
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, headers, newurl): return None
+        opener=urllib.request.build_opener(NoRedirect())
+        def status(path: str, payload=None):
+            req = urllib.request.Request(origin + path,data=payload,headers={"Content-Type":"application/json","Accept":"application/json","User-Agent":"PSE-guarded-release/1"})
+            try:
+                with opener.open(req,timeout=30) as r:return r.status,r.headers
+            except urllib.error.HTTPError as e:return e.code,e.headers
+        assert status("/wp-json/esc-ai-agent/v1/bootstrap")[0] in (401,403)
+        assert status("/wp-json/mcp/esc-ai-content",body)[0] in (401,403)
+        assert status("/wp-json/mcp/mcp-adapter-default-server",body)[0] == 404
+        code,headers=status("/wp-json/mcp/mcp-oauth-server",body)
+        assert code == 401 and "bearer" in headers.get("WWW-Authenticate","").lower()
+        clear_tree(stage)
+        print("PSE_ADMIN_MCP_RELEASE=PASS dependency_files=" + str(len(manifest)) + " mu_files=" + str(len(files)) + " scope_checks=PASS no_astro_build=PASS")
+    except BaseException:
+        rollback_ok = True
+        for rel in reversed(activated_files):
+            try:
+                dest=root+"/"+rel.as_posix();enter(dest.rsplit("/",1)[0])
+                assert digest(rel.name)==hashlib.sha256((source/rel).read_bytes()).hexdigest()
+                ftp.delete(rel.name)
+            except Exception:
+                rollback_ok=False
+        for dest in reversed(activated_trees):
+            try:
+                assert remote_tree(dest)==expected_trees[dest][1]
+                clear_tree(dest)
+            except Exception:
+                rollback_ok=False
+        try:
+            clear_tree(stage)
+        except Exception:
+            rollback_ok=False
+        print("PSE_ADMIN_MCP_ROLLBACK=" + ("PASS" if rollback_ok else "MANUAL_REVIEW_REQUIRED"))
+        raise
+
+
 try:
     ftp.connect(ftp_url.hostname, ftp_url.port or 21)
     ftp.auth()
@@ -498,6 +696,10 @@ try:
     enter(root + "/wp-content/mu-plugins/esc-agent/src")
     enter(root)
     print("PSE_AGENT_FTPS tls=PASS identity=PASS source_files=" + str(len(files)))
+
+    if args.admin_mcp_only:
+        admin_mcp_release()
+        raise SystemExit(0)
 
     # Check all candidate paths before any mutation; fail closed on live drift.
     if args.deploy:
@@ -635,6 +837,9 @@ try:
         print("PSE_AGENT_FTPS_PREFLIGHT=PASS matched=" + str(matched)
               + " mismatched_or_missing=" + str(len(files) - matched)
               + " missing=" + str(missing) + " writes=0")
+except SystemExit as exc:
+    if exc.code != 0:
+        raise
 except BaseException as exc:
     if args.deploy:
         print("PSE_AGENT_RELEASE FAILED; attempting bounded rollback")
