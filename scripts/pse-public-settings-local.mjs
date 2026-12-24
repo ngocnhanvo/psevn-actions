@@ -26,7 +26,10 @@ try {
  await p.locator('#brand_en_greeting').fill('Hello from PSE');
  await langs.selectOption('vi');assert.equal(await p.locator('#brand_vi_title').inputValue(),'Trợ lý thử nghiệm');
  await langs.selectOption('en');assert.equal(await p.locator('#brand_en_greeting').inputValue(),'Hello from PSE');
+ await p.waitForFunction(()=>typeof window.wp?.media==='function');
  await p.locator('#pse-brand-icon-select').click();
+ await p.locator('.media-modal').waitFor();
+ await p.locator('.media-modal .media-router').getByText('Media Library',{exact:true}).click();
  await p.locator('.media-modal .attachment').first().click();
  await p.getByRole('button',{name:'Dùng ảnh này'}).click();
  assert.match(await p.locator('#pse-brand-icon-id').inputValue(),/^[1-9][0-9]*$/);
