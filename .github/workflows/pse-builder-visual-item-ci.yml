@@ -1,0 +1,101 @@
+name: PSE Visual Advanced Editor and item edit QA (NO DEPLOY)
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/pse-builder-visual-item-ci.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: 8ba2b6e2db444d9d0b60a597ab547e20ee4c7fdc
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: php
+          persist-credentials: false
+      - name: Lint and validate source ownership and rich HTML round trip
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C php rev-parse HEAD)" = '8ba2b6e2db444d9d0b60a597ab547e20ee4c7fdc'
+          cd php/wp-content/plugins/esc-visual-builder
+          for file in esc-visual-builder.php includes/{rich-editor,item-manager,item-section-ui,text-editor,text-editor-ui}.php tests/items-and-sections.test.php; do php -l "$file"; done
+          php tests/items-and-sections.test.php
+          php tests/item-ui-script.test.php >/tmp/item-ui.js
+          node --check /tmp/item-ui.js
+          # Existing ticket source contract references obsolete inspector layout on baseline.
+          # Rich editor behavior is covered by PHP fixture and standalone browser below.
+          php tests/text-ui-script.test.php >/tmp/text-ui.js
+          node --check /tmp/text-ui.js
+          php -r 'define("ABSPATH",__DIR__);require "includes/rich-editor.php";esc_vb_rich_editor_ui();' >/tmp/rich-editor.html
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          body=Path('/tmp/rich-editor.html').read_text()
+          Path('/tmp/rich-editor.js').write_text(re.search(r'<script>([\s\S]*?)</script>',body)[1])
+          PY
+          node --check /tmp/rich-editor.js
+          echo PSE_ADVANCED_EDITOR_SOURCE_QA=PASS
+      - name: Test visual formatting, HTML source, list fragments and isolation in Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund playwright
+          npx playwright install chromium --with-deps >/dev/null
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          import {readFileSync} from 'node:fs';
+          import assert from 'node:assert/strict';
+          const browser=await chromium.launch({headless:true});
+          try {
+            const page=await browser.newPage();
+            await page.setContent('<div><textarea id="field"><li>Award</li><li>Second</li></textarea></div>');
+            await page.evaluate(()=>{window.quicktagsL10n={closeAllOpenTags:'Close',closeTags:'Close',strong:'bold',em:'italic',ul:'ul',ol:'ol',li:'li',code:'code',del:'del',ins:'ins',lookup:'lookup'};});
+            await page.addScriptTag({content:readFileSync('php/wp-includes/js/jquery/jquery.js','utf8')});
+            await page.addScriptTag({content:readFileSync('php/wp-includes/js/quicktags.js','utf8')});
+            await page.addScriptTag({content:readFileSync('/tmp/rich-editor.js','utf8')});
+            await page.evaluate(()=>{window.control=window.escVBRichEditor.attach(document.getElementById('field'),{listFragment:true});});
+            const iframe=page.locator('iframe.esc-vb-rich-editor-frame');
+            const root=page.frameLocator('iframe.esc-vb-rich-editor-frame').locator('#esc-vb-visual-content');
+            await root.locator('li').first().waitFor({state:'visible'});
+            assert.equal(await iframe.getAttribute('sandbox'),'allow-same-origin');
+            assert.equal(await page.locator('#field').inputValue(),'<li>Award</li><li>Second</li>');
+            await root.locator('li').first().evaluate(el=>{
+              el.closest('[contenteditable]').focus();
+              const r=el.ownerDocument.createRange();r.selectNodeContents(el);
+              const s=el.ownerDocument.getSelection();s.removeAllRanges();s.addRange(r);
+            });
+            await page.getByRole('button',{name:'In đậm',exact:true}).click();
+            assert.match(await page.locator('#field').inputValue(),/<li><(?:b|strong)>Award<\/(?:b|strong)><\/li><li>Second<\/li>/);
+            assert.equal(await root.locator('li').count(),2);
+            await page.getByRole('tab',{name:'HTML',exact:true}).click();
+            await page.locator('#field').waitFor({state:'visible'});
+            await page.locator('.esc-vb-rich-native').waitFor({state:'visible'});
+            const before=await page.locator('#field').inputValue();
+            await page.getByRole('tab',{name:'Trực quan',exact:true}).click();
+            await root.locator('li').first().waitFor({state:'visible'});
+            assert.equal(await page.locator('#field').inputValue(),before,'Opening visual does not rewrite source');
+            await page.getByRole('tab',{name:'HTML',exact:true}).click();
+            await page.locator('#field').fill('<li>Safe</li><script>window.HACKED=1</script>');
+            await page.getByRole('tab',{name:'Trực quan',exact:true}).click();
+            await page.locator('.esc-vb-rich-message').waitFor({state:'visible'});
+            assert.equal(await page.evaluate(()=>window.HACKED),undefined);
+            assert.equal(await page.getByRole('tab',{name:'HTML',exact:true}).getAttribute('aria-selected'),'true');
+            await page.locator('#field').fill('<li>Safe</li>');
+            await page.getByRole('tab',{name:'Trực quan',exact:true}).click();
+            await root.locator('li').first().waitFor({state:'visible'});
+            await page.locator('#field').evaluate(el=>el.disabled=true);
+            await page.waitForFunction(()=>document.querySelector('.esc-vb-rich-toolbar button').disabled);
+            assert.equal(await root.getAttribute('contenteditable'),'false');
+            await page.evaluate(()=>window.control.destroy());
+            assert.equal(await page.locator('.quicktags-toolbar,.esc-vb-rich-editor-frame').count(),0);
+            assert.equal(await page.locator('#field').isVisible(),true);
+            console.log('PSE_VISUAL_ADVANCED_EDITOR_BROWSER=PASS');
+          } finally {await browser.close()}
+          JS
