@@ -1,0 +1,34 @@
+name: PSE spam guard QA (no production access)
+on:
+  push:
+    branches: [qa/pse-spam-guard-20261224]
+    paths: [.github/workflows/pse-spam-guard-qa.yml, .pse-spam-qa-request]
+permissions:
+  contents: read
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: input
+        run: |
+          SHA=$(cat .pse-spam-qa-request 2>/dev/null || echo 80b966f144093181834fe564d580c69450a5394a)
+          [[ "$SHA" =~ ^[a-f0-9]{40}$ ]]
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: ${{ steps.input.outputs.sha }}
+          path: source-php
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - name: Verify isolated guard behavior
+        run: |
+          cd source-php
+          php tests/pse-spam-guard-test.php
+          php -l wp-content/mu-plugins/esc-agent.php
+          php -l wp-content/mu-plugins/esc-agent/src/Core/PseSpamGuard.php
+          php tests/pse-public-chat-settings-test.php
