@@ -1,0 +1,50 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+const WP='https://admin.pse.vn', PUBLIC='https://pse.vn', PAGE=79311, TABLE='pse_awards_vi';
+const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+try{
+ const ctx=await browser.newContext({viewport:{width:1440,height:900}});
+ const page=await ctx.newPage();
+ await page.goto(WP+'/wp-login.php',{waitUntil:'domcontentloaded'});
+ await page.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME||'');
+ await page.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD||'');
+ await page.locator('#wp-submit').click();
+ await page.waitForURL(u=>u.pathname.startsWith('/wp-admin'));
+ await page.goto(WP+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page='+PAGE,{waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>typeof window.escVBGetTicket==='function',null,{timeout:30000});
+ const nonce=(await (await ctx.request.get(WP+'/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+ assert.match(nonce,/^[a-z0-9]{8,20}$/i);
+ async function read(route,params={}){
+  const ticket=await page.evaluate(()=>window.escVBGetTicket(false));
+  assert.match(ticket,/^[a-f0-9]{64}$/i);
+  const resp=await ctx.request.post(WP+'/wp-json/esc-builder/v1/'+route,{headers:{'X-WP-Nonce':nonce},data:{page_id:PAGE,ticket,...params}});
+  assert.equal(resp.status(),200,route+' HTTP '+resp.status());
+  return resp.json();
+ }
+ const source=await read('item-schema',{table_id:TABLE});
+ assert.equal(source.table_id,TABLE);
+ const layout=await read('page-layout');
+ assert.equal(layout.page.id,PAGE);
+ assert.equal(layout.page.slug,'thanh-tuu');
+ assert.ok(layout.page.content.rendered.includes(TABLE));
+ const log=await read('changes',{since:0});
+ const year=x=>String(x).match(/(?:19|20)\d{2}/)?.[0]||'invalid';
+ const cms=source.items.map(x=>year(x.year));
+ assert.ok(cms.length>2&&cms.every(x=>x!=='invalid'));
+ const journal=log.changes.filter(x=>x.table_id===TABLE).map(x=>({revision:x.revision,id:x.id,action:x.action}));
+ const pending=log.pending.filter(x=>x.table_id===TABLE).map(x=>({id:x.id,type:x.type,action:x.action}));
+ const native=page.frameLocator('#esc-vb-frame');
+ await native.locator('[data-pse-award-year]').first().waitFor({timeout:90000});
+ const preview=await native.locator('[data-pse-award-year]').evaluateAll(xs=>xs.map(x=>x.getAttribute('data-pse-award-year'))); 
+ const guest=await browser.newContext();
+ const prod=await guest.newPage();
+ const http=await prod.goto(PUBLIC+'/thanh-tuu?diagnostic='+Date.now(),{waitUntil:'domcontentloaded'});
+ assert.equal(http.status(),200);
+ await prod.locator('[data-pse-award-year]').first().waitFor();
+ const published=await prod.locator('[data-pse-award-year]').evaluateAll(xs=>xs.map(x=>x.getAttribute('data-pse-award-year')));
+ console.log('PSE_AWARDS_DIAGNOSTIC='+JSON.stringify({cms,preview:preview.map(year),public:published.map(year),pending,journal:journal.slice(-8),page:PAGE,table:TABLE,sourceType:source.collection_mode,publicSource:await prod.locator('[data-pse-awards-source]').getAttribute('data-pse-awards-source'),cacheControl:http.headers()['cache-control'],match:cms.join(',')===published.map(year).join(',')}));
+ await page.goto(WP+'/wp-admin/admin.php?page=vcs-build-trigger',{waitUntil:'domcontentloaded'});
+ const modes=await page.evaluate(()=>({home:document.querySelector('[data-pse-home-mini-status]')?.textContent.trim()||null,product:document.querySelector('[data-pse-product-mini-admin]')?.getAttribute('data-pse-product-mini-status')||null,homePresent:!!document.querySelector('[data-pse-home-mini-admin]'),productPresent:!!document.querySelector('[data-pse-product-mini-admin]'),advanced:!!document.querySelector('[data-pse-product-mini-admin]')?.closest('details')}));
+ console.log('PSE_LIVE_MINI_MODES='+JSON.stringify(modes));
+ console.log('PSE_AWARDS_READ_ONLY=PASS no_save_no_build');
+}finally{await browser.close();}
