@@ -1,0 +1,17 @@
+name: PSE admin MCP rebased public+admin contingency local fixture and bounded parallel TLS readback
+on:
+  push:
+    branches: [qa/pse-admin-mcp-resume-rebased-20261224]
+    paths: [.github/workflows/pse-ai-admin-mcp-contingency-local.yml]
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m py_compile scripts/pse-agent-ftps-release.py
+          python3 scripts/pse-ai-admin-mcp-release-test.py
