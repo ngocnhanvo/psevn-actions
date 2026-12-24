@@ -57,6 +57,10 @@ jobs:
             await card.waitFor({state:'visible',timeout:50000});
             const select=()=>card.locator('[data-esc-builder-cell-field="year"]').click();
             await select();
+            await page.locator('#esc-vb-item-edit').waitFor({state:'visible',timeout:30000});
+            const labels=await page.locator('#esc-vb-item-panel .esc-vb-item-actions > button').evaluateAll(buttons=>buttons.slice(0,4).map(b=>b.textContent.trim()));
+            assert.deepEqual(labels,['Thêm','Nhân bản','Sửa','Xóa']);
+            console.log('PSE_ITEM_SHORT_LABELS=PASS');
             const dialog=page.locator('#esc-vb-item-dialog');
             const details=dialog.locator('textarea[data-esc-item-field="details"]');
             const vis=dialog.frameLocator('.esc-vb-rich-editor-frame').locator('#esc-vb-visual-content');

@@ -44,7 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C source-php rev-parse HEAD)" = "${{ steps.pin.outputs.sha }}"
-          if grep -Eq '^RICH_(EDITOR|STYLE|VISUAL)_ONLY$' .pse-esc-builder-php-ftps-release-request; then
+          if grep -Eq '^RICH_(EDITOR|STYLE|VISUAL|LABELS)_ONLY$' .pse-esc-builder-php-ftps-release-request; then
             base=$(sed -n 's/^BASE_SHA=//p' .pse-esc-builder-php-ftps-release-request)
             [[ "$base" =~ ^[a-f0-9]{40}$ ]]
             if grep -qx RICH_VISUAL_ONLY .pse-esc-builder-php-ftps-release-request; then
@@ -56,6 +56,8 @@ jobs:
             git -C source-php diff --name-only "$base" HEAD | sort >/tmp/pse-rich-actual
             if grep -qx RICH_STYLE_ONLY .pse-esc-builder-php-ftps-release-request; then
               printf '%s\n' "$root"/includes/{rich-editor,item-manager,text-editor}.php "$root/tests/items-and-sections.test.php" | sort >/tmp/pse-rich-expected
+            elif grep -qx RICH_LABELS_ONLY .pse-esc-builder-php-ftps-release-request; then
+              printf '%s\n' "$root/includes/item-section-ui.php" >/tmp/pse-rich-expected
             elif grep -qx RICH_VISUAL_ONLY .pse-esc-builder-php-ftps-release-request; then
               printf '%s\n' "$root"/includes/{rich-editor,item-manager,item-section-ui,text-editor,text-editor-ui}.php "$root/tests/items-and-sections.test.php" | sort >/tmp/pse-rich-expected
             else
@@ -95,6 +97,10 @@ jobs:
           fi
           if grep -qx RICH_VISUAL_ONLY .pse-esc-builder-php-ftps-release-request; then
             export PSE_BUILDER_RICH_VISUAL_ONLY=1
+            export PSE_BUILDER_BASE_SHA="$(sed -n 's/^BASE_SHA=//p' .pse-esc-builder-php-ftps-release-request)"
+          fi
+          if grep -qx RICH_LABELS_ONLY .pse-esc-builder-php-ftps-release-request; then
+            export PSE_BUILDER_RICH_LABELS_ONLY=1
             export PSE_BUILDER_BASE_SHA="$(sed -n 's/^BASE_SHA=//p' .pse-esc-builder-php-ftps-release-request)"
           fi
           python3 scripts/pse-esc-builder-php-ftps-release.py

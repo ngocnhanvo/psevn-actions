@@ -73,7 +73,8 @@ if RIGHT_PANEL_ONLY:
 # Narrow Advanced Editor release; never publish unrelated Builder code.
 RICH_STYLE_ONLY = os.environ.get("PSE_BUILDER_RICH_STYLE_ONLY") == "1"
 RICH_VISUAL_ONLY = os.environ.get("PSE_BUILDER_RICH_VISUAL_ONLY") == "1"
-RICH_EDITOR_ONLY = os.environ.get("PSE_BUILDER_RICH_EDITOR_ONLY") == "1" or RICH_STYLE_ONLY or RICH_VISUAL_ONLY
+RICH_LABELS_ONLY = os.environ.get("PSE_BUILDER_RICH_LABELS_ONLY") == "1"
+RICH_EDITOR_ONLY = os.environ.get("PSE_BUILDER_RICH_EDITOR_ONLY") == "1" or RICH_STYLE_ONLY or RICH_VISUAL_ONLY or RICH_LABELS_ONLY
 if RICH_EDITOR_ONLY:
     if LABEL_ONLY or RIGHT_PANEL_ONLY:
         raise RuntimeError("Conflicting scoped release modes")
@@ -89,6 +90,8 @@ if RICH_EDITOR_ONLY:
         FILES = ("includes/rich-editor.php", "includes/item-manager.php", "includes/text-editor.php")
     if RICH_VISUAL_ONLY:
         FILES = ("includes/rich-editor.php", "includes/item-manager.php", "includes/text-editor.php", "includes/item-section-ui.php", "includes/text-editor-ui.php")
+    if RICH_LABELS_ONLY:
+        FILES = ("includes/item-section-ui.php",)
 
 
 def git_blob(data: bytes) -> str:
