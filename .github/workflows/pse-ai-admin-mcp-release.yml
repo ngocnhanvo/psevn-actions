@@ -94,8 +94,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/pse-agent-ftps-release.py --admin-mcp-only --check-only
+          # The deploy performs full private stage and installed-tree hash checks.
           python3 scripts/pse-agent-ftps-release.py --admin-mcp-only --deploy
-          python3 scripts/pse-agent-ftps-release.py --admin-mcp-only --check-only
   native-smoke:
     needs: release
     runs-on: ubuntu-latest

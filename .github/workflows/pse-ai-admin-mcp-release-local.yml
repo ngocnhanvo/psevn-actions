@@ -1,4 +1,4 @@
-name: PSE guarded admin MCP release local transaction tests
+name: PSE guarded admin MCP release local transaction tests and transfer optimization
 on:
   push:
     branches: [qa/pse-ai-admin-mcp-release-20261224]

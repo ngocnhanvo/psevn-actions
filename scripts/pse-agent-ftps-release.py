@@ -547,13 +547,14 @@ def admin_mcp_release() -> None:
 
     def remote_tree(path: str, prefix: str = "") -> dict[str,str]:
         out = {}
-        for name, kind in children(path).items():
-            sub = prefix + name
+        items = children(path)
+        # One checked CWD per directory, not per payload file.
+        for name, kind in items.items():
+            if kind == "file":
+                out[prefix + name] = digest(name)
+        for name, kind in items.items():
             if kind == "dir":
-                out.update(remote_tree(path + "/" + name, sub + "/"))
-            else:
-                enter(path)
-                out[sub] = digest(name)
+                out.update(remote_tree(path + "/" + name, prefix + name + "/"))
         return out
 
     def clear_tree(path: str) -> None:
@@ -589,6 +590,9 @@ def admin_mcp_release() -> None:
     print("PSE_ADMIN_MCP_PREFLIGHT=PASS missing_trees=" + str(len(missing_trees)) + " missing_mu=" + str(len(missing_files)))
     if not args.deploy:
         return
+    if not missing_trees and not missing_files:
+        print("PSE_ADMIN_MCP_RELEASE=PASS already_exact=PASS writes=0")
+        return
 
     private_root = f"/domains/{wp.hostname}/.pse-agent-rollback"
     domain_root = f"/domains/{wp.hostname}"
@@ -615,12 +619,15 @@ def admin_mcp_release() -> None:
             for path in sorted(all_dirs, key=lambda p: (p.count("/"),p)):
                 parent, name = (stage_dir + "/" + path).rsplit("/",1)
                 enter(parent);ftp.mkd(name)
-            for rel, expected_sha in expected.items():
+            previous_parent = None
+            for rel in sorted(expected, key=lambda p: (Path(p).parent.as_posix(),p)):
                 parent, name = (stage_dir + "/" + rel).rsplit("/",1)
-                enter(parent)
+                if parent != previous_parent:
+                    enter(parent)
+                    previous_parent = parent
                 ftp.storbinary("STOR " + name, io.BytesIO((local / rel).read_bytes()))
-                assert digest(name) == expected_sha, "PSE dependency stage hash mismatch"
-            assert remote_tree(stage_dir) == expected
+            # Full directory manifest verifies every staged byte exactly once.
+            assert remote_tree(stage_dir) == expected, "PSE dependency stage hash mismatch"
         for rel in missing_files:
             enter(stage)
             ftp.storbinary("STOR " + rel.name, io.BytesIO((source / rel).read_bytes()))
