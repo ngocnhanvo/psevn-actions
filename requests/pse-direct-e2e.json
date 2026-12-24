@@ -1,6 +1,6 @@
 {
-  "reason": "User-authorized ESC Live Build parity; PHP release 51569842432 PASS, VPS controller refresh 51570369215 PASS. Establish fenced Full Build baseline before enabling Live Build.",
-  "expected_source_sha": "2ae7a7bebf13de075fbf26ccb90cefbda89d3958",
+  "reason": "Warm snapshot regression verified 51571926527 (18/18); corrected authoritative ESC Table merge and Page live epoch handoff. Rebuild same production through existing VPS controller before enabling worker.",
+  "expected_source_sha": "2fd71322326e03885f82ad407a21b100198c5f15",
   "verify_public_branding": true,
   "verify_mobile_header": true,
   "verify_slogan_font": true,

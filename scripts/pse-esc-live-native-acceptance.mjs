@@ -1,7 +1,7 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
-const WP='https://admin.pse.vn', PUBLIC='https://pse.vn', PAGE=79311,TABLE='pse_awards_vi', SHA='2ae7a7bebf13de075fbf26ccb90cefbda89d3958';
+const WP='https://admin.pse.vn', PUBLIC='https://pse.vn', PAGE=79311,TABLE='pse_awards_vi', SHA='2fd71322326e03885f82ad407a21b100198c5f15';
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 let ctx,page,enabledByUs=false;
 try {
