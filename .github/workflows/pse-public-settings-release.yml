@@ -1,0 +1,93 @@
+name: PSE public settings guarded six-file FTPS release (NO ASTRO BUILD)
+on:
+  push:
+    branches: [main]
+    paths: [.pse-public-settings-release-request]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pse-agent-wordpress-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify exact approved source and all four QA receipts
+        env:
+          GH_TOKEN: ${{github.token}}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json,os,urllib.request
+          from pathlib import Path
+          request=json.loads(Path('.pse-public-settings-release-request').read_text())
+          assert request['site']=='pse.vn' and request['repo']=='ngocnhanvo/psevn-php' and request['branch']=='master' and request['scope']=='public-settings-only'
+          assert request['sha']=='3df16ba9c5375678587ebab058f7e9e50f30b335'
+          expected=[
+            (51530358187,'7da5e16ce9c52f20bd3dcd2ec642a563faf41a3a','qa/pse-public-settings-20261224'),
+            (51531301631,'03691b16b95bd2b9a41bc126690143a739f13a24','qa/pse-public-settings-20261224'),
+            (51530603836,'82d7facecc018ec140925fe97c73d2e721d72a02','qa/pse-public-settings-20261224'),
+            (51531019286,'2d6e0ba3f8192f2464d3b5bb312d08c825a66848','release/pse-public-settings-20261224')]
+          assert request['qa_runs']==[r[0] for r in expected]
+          for run,sha,branch in expected:
+            req=urllib.request.Request('https://api.github.com/repos/ngocnhanvo/psevn-actions/actions/runs/'+str(run),headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
+            with urllib.request.urlopen(req,timeout=20) as res: data=json.load(res)
+            assert data['head_sha']==sha and data['head_branch']==branch and data['conclusion']=='success' and data['status']=='completed'
+          print('PSE_PUBLIC_SETTINGS_EXACT_QA=PASS')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: master
+          path: source-php
+          token: ${{secrets.SOURCE_REPO_PAT}}
+          persist-credentials: false
+          sparse-checkout: |
+            /wp-content/mu-plugins/esc-agent.php
+            /wp-content/mu-plugins/pse-public-chat-settings.php
+            /wp-content/mu-plugins/pse-ai-llm-manager.php
+            /wp-content/mu-plugins/esc-agent/src/Core/
+            /tests/pse-public-chat-settings-test.php
+          sparse-checkout-cone-mode: false
+      - name: Exact source PHP regression and compile
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C source-php rev-parse HEAD)" = '3df16ba9c5375678587ebab058f7e9e50f30b335'
+          python3 -m py_compile scripts/pse-agent-ftps-release.py
+          (cd source-php; php tests/pse-public-chat-settings-test.php)
+          for f in esc-agent.php pse-public-chat-settings.php pse-ai-llm-manager.php esc-agent/src/Core/PsePublicPromptPolicy.php esc-agent/src/Core/Planner.php esc-agent/src/Core/AgentSynthesisPrompt.php; do php -l "source-php/wp-content/mu-plugins/$f"; done
+      - name: Recheck production exact predecessors then activate guarded six files
+        env:
+          ENV_FILE: ${{secrets.ENV_FILE}}
+          FTP_SERVER: ${{secrets.FTP_SERVER}}
+          FTP_USERNAME: ${{secrets.FTP_USERNAME}}
+          FTP_PASSWORD: ${{secrets.FTP_PASSWORD}}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/pse-agent-ftps-release.py --public-settings-only --check-only
+          python3 scripts/pse-agent-ftps-release.py --public-settings-only --deploy
+  native-smoke:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Read-only production native menus and branding route
+        env:
+          WP_ADMIN_USERNAME: ${{secrets.WP_ADMIN_USERNAME}}
+          WP_ADMIN_PASSWORD: ${{secrets.WP_ADMIN_PASSWORD}}
+        run: node scripts/pse-public-settings-production-smoke.mjs
