@@ -1,0 +1,89 @@
+name: PSE Live Build candidate — isolated Astro QA
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/pse-live-candidate-astro.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-astro
+          ref: d6ca28c6f9d6369edabbdf779c5a47092ecbb0ef
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: source
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with: {version: '9.15.9', run_install: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24', cache: pnpm, cache-dependency-path: source/pnpm-lock.yaml}
+      - name: Candidate-only source tests
+        working-directory: source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "d6ca28c6f9d6369edabbdf779c5a47092ecbb0ef"
+          pnpm install --frozen-lockfile --prefer-offline
+          node --test tests/esc-live-runtime.test.mjs tests/esc-page-live-edits.test.mjs tests/pse-live-adapter.test.mjs
+          node --check scripts/patch-entry.mjs
+          node --check scripts/inject-handler.js
+          node --test scripts/pse-home-mini.node-test.mjs scripts/pse-product-mini.node-test.mjs scripts/pse-selective-index.node-test.mjs
+          pnpm exec vitest run
+      - name: Compile isolated Astro with actual PSE data (no publish)
+        if: ${{ !cancelled() }}
+        working-directory: source
+        run: |
+          set -euo pipefail
+          [[ "$ENV_FILE" == *"pse.vn"* ]]
+          umask 077
+          printf '%s\n' "$ENV_FILE" > .env
+          pnpm run build-git
+          node --check dist/server/entry.mjs
+          test -s dist/client/data/esc-live-mounts.json
+          cp .env dist/.env
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import os from 'node:os';
+          import path from 'node:path';
+          import {spawn} from 'node:child_process';
+          import {randomBytes} from 'node:crypto';
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const manifest=read('dist/client/data/esc-live-mounts.json');
+          const [route,mounts]=Object.entries(manifest.mounts).find(([route,mounts])=>route==='/thanh-tuu'&&mounts.some(m=>m.table==='pse_awards_vi'))||[];
+          assert.ok(route,'PSE achievement mount not indexed');
+          const mount=mounts.find(m=>m.table==='pse_awards_vi');
+          const tables=read('.cache/tablepress.json');
+          const table=tables.find(t=>String(t.id).toLowerCase()==='pse_awards_vi');
+          assert.ok(table,'PSE raw award table missing');
+          const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pse-live-'));fs.chmodSync(dir,0o700);
+          const child=spawn(process.execPath,['server/entry.mjs'],{cwd:'dist',env:{...process.env,PORT:'4329',HOST:'127.0.0.1',rootDir:'./',ESC_LIVE_WORK_DIR:dir,ESC_LIVE_DIAGNOSTICS:'1'},stdio:['ignore','ignore','inherit']});
+          try {
+            const base='http://127.0.0.1:4329';
+            let ready=false;for(let i=0;i<50;i++){try{if((await fetch(base+route)).ok){ready=true;break}}catch{}await new Promise(r=>setTimeout(r,500))}
+            assert.ok(ready,'isolated server not ready');
+            const unauthorized=await fetch(base+'/api/live-build/render',{method:'POST'});assert.equal(unauthorized.status,404);
+            const token=randomBytes(24).toString('hex');
+            fs.writeFileSync(path.join(dir,token+'.json'),JSON.stringify({version:1,expires:Math.floor(Date.now()/1000)+60,pageSlug:manifest.routes[route],blocks:[{mount:mount.mount,shortcode:mount.table,table,children:{}}],newProducts:[],deletedProductIds:[],deletedPostIds:[]}),{mode:0o600});
+            const resp=await fetch(base+'/api/live-build/render',{method:'POST',headers:{'X-ESC-Live-Render-Ticket':token}});
+            assert.equal(resp.status,200,'private real PSE renderer failed');
+            const result=await resp.json();
+            const html=result.fragments[mount.mount];
+            const years=[...html.matchAll(/data-pse-award-year="([^"]+)"/g)].map(m=>m[1]);
+            const full=await (await fetch(base+route)).text();
+            const fullYears=[...full.matchAll(/data-pse-award-year="([^"]+)"/g)].map(m=>m[1]);
+            assert.ok(years.length>1);assert.deepEqual(years,fullYears);
+            assert.equal((await fetch(base+'/api/live-build/render',{method:'POST',headers:{'X-ESC-Live-Render-Ticket':token}})).status,404);
+            console.log('PSE_LIVE_AWARDS_ISOLATED=PASS rows='+years.length+' order='+years.join(',')+' exact_one_use=PASS');
+          }finally{child.kill();fs.rmSync(dir,{recursive:true,force:true})}
+          NODE
+      - name: No production release or writes
+        if: always()
+        run: echo 'PSE_CANDIDATE_NO_DEPLOY_NO_CMS_WRITE'
