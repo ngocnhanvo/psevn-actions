@@ -1,0 +1,18 @@
+name: PSE guarded admin MCP release local transaction tests
+on:
+  push:
+    branches: [qa/pse-ai-admin-mcp-release-20261224]
+    paths: [.github/workflows/pse-ai-admin-mcp-release-local.yml]
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m py_compile scripts/pse-agent-ftps-release.py
+          python3 scripts/pse-ai-admin-mcp-release-test.py
+          node --check scripts/pse-ai-admin-mcp-production-smoke.mjs
