@@ -1,0 +1,54 @@
+name: PSE AI isolated WordPress and MCP native QA
+on:
+  push:
+    branches: [qa/pse-ai-admin-mcp-20261224]
+    paths: ['.github/workflows/pse-ai-admin-mcp-local.yml']
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container: mcr.microsoft.com/playwright:v1.55.0-noble
+    services:
+      db:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: fixture-only-root
+          MARIADB_DATABASE: escfixture
+          MARIADB_USER: escfixture
+          MARIADB_PASSWORD: fixture-only-password
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: 47eddba29860d662147e1750999d12756ed2b739
+          token: ${{secrets.SOURCE_REPO_PAT}}
+          persist-credentials: false
+          path: public_html
+          sparse-checkout: |
+            /*.php
+            /wp-admin/
+            /wp-includes/
+            /wp-content/mu-plugins/
+            /wp-content/plugins/advanced-custom-fields/
+          sparse-checkout-cone-mode: false
+      - name: Prepare disposable PHP
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq php-cli php-mysql php-xml php-mbstring php-curl php-zip php-gd php-intl curl unzip composer >/dev/null
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          for f in public_html/wp-content/mu-plugins/{esc-ai-admin-agent,esc-ai-connector,esc-ai-oauth,pse-ai-admin-runtime}.php; do php -l "$f"; done
+      - name: Install isolated actual WordPress with pinned MCP
+        run: bash scripts/pse-ai-admin-mcp-install.sh
+      - name: Actual native admin and MCP endpoint
+        run: node scripts/pse-ai-admin-mcp-local.mjs
+      - name: Diagnostics
+        if: failure()
+        run: tail -100 /tmp/pse-ai-wp.log || true
