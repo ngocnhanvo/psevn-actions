@@ -1,0 +1,31 @@
+name: PSE Live Build candidate — PHP isolated QA
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/pse-live-candidate-php.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: c7d828d7194fc02cc53f44a225c89d20f45b4d2b
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: source
+          persist-credentials: false
+      - name: Candidate syntax and contracts
+        working-directory: source
+        run: |
+          set -euo pipefail
+          php -v | head -2
+          for file in wp-content/plugins/github-trigger/esc-live-*.php wp-content/plugins/github-trigger/vcs-mini-events.php wp-content/plugins/github-trigger/vcs-hook.php wp-content/plugins/github-trigger/vcs-build-trigger.php wp-content/plugins/github-trigger/pages/endpoint.php wp-content/mu-plugins/pse-home-mini.php pse-unzip.php; do php -l "$file"; done
+          php tests/pse-live-port-test.php
+      - name: No production release or writes
+        if: always()
+        run: echo PSE_CANDIDATE_NO_DEPLOY_NO_CMS_WRITE
