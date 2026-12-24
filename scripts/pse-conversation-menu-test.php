@@ -22,11 +22,12 @@ ck(count($GLOBALS['menus'])===1,'single conversations menu');
 $m=$GLOBALS['menus'][0];
 ck($m===['esc-ai-admin-agent','Hội thoại AI PSE','Hội thoại AI PSE','manage_options','pse-agent-conversations','esc_agent_admin_conversations'],'ESC AI parent, identical capability and render');
 ck(isset($GLOBALS['hooks']['admin_menu'][20]),'submenu added after parent');
+ck(isset($GLOBALS['hooks']['admin_menu'][1]),'legacy redirect registered before WordPress page validation');
 $GLOBALS['pagenow']='tools.php';$_SERVER['REQUEST_METHOD']='GET';
 $_GET=['page'=>'pse-agent-conversations','session'=>'12345678-1234-4123-8123-123456789012','show_hidden'=>'1','turn_page'=>'2','redirect_to'=>'https://example.test','paged'=>['malformed']];
-try{run_hook('admin_init');ck(false,'legacy redirect missing');}catch(Redirected $e){$u=parse_url($e->getMessage());parse_str($u['query'],$q);ck($u['host']==='admin.pse.vn' && $u['path']==='/wp-admin/admin.php','canonical URL');ck($q===['page'=>'pse-agent-conversations','session'=>'12345678-1234-4123-8123-123456789012','show_hidden'=>'1','turn_page'=>'2'],'preserve supported filters only');}
-$GLOBALS['allowed']=false;run_hook('admin_init');
-$GLOBALS['allowed']=true;$GLOBALS['pagenow']='admin.php';run_hook('admin_init');
-$GLOBALS['pagenow']='tools.php';$_SERVER['REQUEST_METHOD']='POST';run_hook('admin_init');
-$_SERVER['REQUEST_METHOD']='GET';$_GET=['page'=>'other'];run_hook('admin_init');
+try{run_hook('admin_menu');ck(false,'legacy redirect missing');}catch(Redirected $e){$u=parse_url($e->getMessage());parse_str($u['query'],$q);ck($u['host']==='admin.pse.vn' && $u['path']==='/wp-admin/admin.php','canonical URL');ck($q===['page'=>'pse-agent-conversations','session'=>'12345678-1234-4123-8123-123456789012','show_hidden'=>'1','turn_page'=>'2'],'preserve supported filters only');}
+$GLOBALS['allowed']=false;run_hook('admin_menu');
+$GLOBALS['allowed']=true;$GLOBALS['pagenow']='admin.php';run_hook('admin_menu');
+$GLOBALS['pagenow']='tools.php';$_SERVER['REQUEST_METHOD']='POST';run_hook('admin_menu');
+$_SERVER['REQUEST_METHOD']='GET';$_GET=['page'=>'other'];run_hook('admin_menu');
 echo "PSE_CONVERSATION_MENU_UNIT=PASS\n";
