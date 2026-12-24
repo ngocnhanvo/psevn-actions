@@ -1,9 +1,6 @@
 {
-  "reason": "Warm snapshot regression verified 51571926527 (18/18); corrected authoritative ESC Table merge and Page live epoch handoff. Rebuild same production through existing VPS controller before enabling worker.",
-  "expected_source_sha": "2fd71322326e03885f82ad407a21b100198c5f15",
-  "verify_public_branding": true,
-  "verify_mobile_header": true,
-  "verify_slogan_font": true,
-  "verify_slogan_color": "rgb(255, 0, 0)",
-  "verify_slogan_alignment": true
+  "reason": "PSE Visual Builder: highlight exact selected row in red while delete confirmation is open; source QA 51614669459 PASS. Publish existing native direct Full Build; no CMS mutation.",
+  "expected_source_sha": "fe0916b74ae290bc9b83553d57484db5852f49fb",
+  "verify_public_branding": false,
+  "verify_mobile_header": false
 }
