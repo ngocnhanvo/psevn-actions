@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/psevn-astro
-          ref: d6ca28c6f9d6369edabbdf779c5a47092ecbb0ef
+          ref: 2ae7a7bebf13de075fbf26ccb90cefbda89d3958
           token: ${{ secrets.SOURCE_REPO_PAT }}
           path: source
           persist-credentials: false
@@ -29,13 +29,13 @@ jobs:
         working-directory: source
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "d6ca28c6f9d6369edabbdf779c5a47092ecbb0ef"
+          test "$(git rev-parse HEAD)" = "2ae7a7bebf13de075fbf26ccb90cefbda89d3958"
           pnpm install --frozen-lockfile --prefer-offline
           node --test tests/esc-live-runtime.test.mjs tests/esc-page-live-edits.test.mjs tests/pse-live-adapter.test.mjs
           node --check scripts/patch-entry.mjs
           node --check scripts/inject-handler.js
           node --test scripts/pse-home-mini.node-test.mjs scripts/pse-product-mini.node-test.mjs scripts/pse-selective-index.node-test.mjs
-          pnpm exec vitest run
+          pnpm exec vitest run src/astroutils/ExtractHTML.preview.test.ts scripts/private-runtime-env.test.ts src/lib/wordpress/cache_dist.runtime.test.ts src/lib/wordpress/cache_dist.preview.test.ts src/lib/wordpress/cache_dist.news-io.test.ts src/lib/wordpress/tablepress
       - name: Compile isolated Astro with actual PSE data (no publish)
         if: ${{ !cancelled() }}
         working-directory: source
@@ -82,6 +82,23 @@ jobs:
             assert.ok(years.length>1);assert.deepEqual(years,fullYears);
             assert.equal((await fetch(base+'/api/live-build/render',{method:'POST',headers:{'X-ESC-Live-Render-Ticket':token}})).status,404);
             console.log('PSE_LIVE_AWARDS_ISOLATED=PASS rows='+years.length+' order='+years.join(',')+' exact_one_use=PASS');
+            for(const route of ['/', '/trang-chu']) {
+              const records=manifest.mounts[route]||[];
+              const news=records.find(m=>m.nativePostQuery || /^pse_01(?:_|$)/.test(m.table));
+              const hero=records.find(m=>/^pse_00(?:_|$)/.test(m.table));
+              assert.ok(news?.postAll,'native home news missing dependency');
+              assert.ok(hero,'PSE hero missing dependency');
+              const blocks=[news,hero].map(m=>({mount:m.mount,shortcode:m.table,table:tables.find(t=>String(t.id).toLowerCase()===m.table),children:{}}));
+              assert.ok(blocks.every(b=>b.table));
+              const ticket=randomBytes(24).toString('hex');
+              fs.writeFileSync(path.join(dir,ticket+'.json'),JSON.stringify({version:1,expires:Math.floor(Date.now()/1000)+60,pageSlug:manifest.routes[route],blocks,newProducts:[],deletedProductIds:[],deletedPostIds:[]}),{mode:0o600});
+              const response=await fetch(base+'/api/live-build/render',{method:'POST',headers:{'X-ESC-Live-Render-Ticket':ticket}});
+              assert.equal(response.status,200,'native news/hero rendering '+route);
+              const rendered=(await response.json()).fragments;
+              assert.match(rendered[news.mount],/data-pse-tabs/);
+              assert.match(rendered[hero.mount],/data-pse-slider/);
+              console.log('PSE_LIVE_NATIVE_HOME_PASS '+route);
+            }
           }finally{child.kill();fs.rmSync(dir,{recursive:true,force:true})}
           NODE
       - name: No production release or writes

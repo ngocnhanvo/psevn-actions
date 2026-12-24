@@ -1,0 +1,29 @@
+name: PSE Live Build candidate — controller isolated QA
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/pse-live-candidate-controller.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  controller:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 069d25823460555d0f390bb646e6fcfabc42389a
+          persist-credentials: false
+      - run: |
+          python3 -m py_compile scripts/pse-remote-unzip.py
+          python3 tests/pse-remote-unzip-manifest.test.py
+          python3 - <<'PY'
+          import hashlib,pathlib
+          file=pathlib.Path('.github/workflows/pse-production-deploy.yml')
+          raw=file.read_text()
+          assert 'PSE signed Live Build preflight is required' in raw
+          assert 'esc-live-release.json' in raw
+          assert 'pse-image-delta-package.py' in raw and 'pse-static-delta-package.py' in raw
+          print('PSE_WORKFLOW_SHA256='+hashlib.sha256((raw.rstrip()+'\n').encode()).hexdigest())
+          PY
