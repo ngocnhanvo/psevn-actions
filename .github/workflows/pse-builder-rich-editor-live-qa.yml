@@ -1,0 +1,125 @@
+name: PSE Advanced Editor production QA (read-only)
+on:
+  push:
+    branches: [main]
+    paths: [.pse-builder-rich-editor-live-request]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install browser
+        run: |
+          npm install --no-audit --no-fund playwright
+          npx playwright install chromium --with-deps >/dev/null
+      - name: Verify published Advanced Editor and inventory editor declarations
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          import assert from 'node:assert/strict';
+          const vars=String(process.env.ENV_FILE||'').split(/\r?\n/).map(s=>s.trim().replace(/^export\s+/,''));
+          const lines=vars.filter(s=>s.startsWith('WC_URL='));
+          assert.equal(lines.length,1);
+          const origin=new URL(lines[0].slice(7).trim().replace(/^['"]|['"]$/g,''));
+          assert.equal(origin.origin,'https://admin.pse.vn');
+          const browser=await chromium.launch({headless:true});
+          const page=await browser.newPage({viewport:{width:1480,height:980}});
+          let writes=0;
+          await page.route(/\/esc-builder\/v1\/(?:insert-item|save-text|save-local-item-field|delete-item)(?:[/?]|$)/,route=>{writes++;return route.abort();});
+          try{
+            await page.goto(origin.origin+'/wp-admin/',{waitUntil:'domcontentloaded',timeout:60000});
+            if(await page.locator('#user_login').count()){
+              await page.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME||'');
+              await page.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD||'');
+              const m=(await page.locator('body').innerText()).match(/(\d+)\s*([+\-x×*])\s*(\d+)\s*(?:=|\?)/i);
+              if(m){
+                const a=+m[1],b=+m[3],result=({'+':a+b,'-':a-b,x:a*b,'×':a*b,'*':a*b})[m[2]];
+                const input=page.locator('#loginform input[name*="captcha" i],#loginform input[name*="math" i],#loginform input[name*="arith" i],#loginform input[type="number"]').first();
+                assert.equal(await input.count(),1);await input.fill(String(result));
+              }
+              await Promise.all([page.waitForLoadState('domcontentloaded'),page.locator('#wp-submit').click()]);
+            }
+            assert(!page.url().includes('wp-login'));
+            await page.goto(origin.origin+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page=79311',{waitUntil:'domcontentloaded',timeout:60000});
+            assert.equal(await page.locator('#esc-vb-page').inputValue(),'79311');
+            const frame=page.frameLocator('#esc-vb-frame');
+            const card=frame.locator('.pse-award-card[data-esc-builder-row]').first();
+            await card.waitFor({state:'visible',timeout:50000});
+            await card.locator('[data-esc-builder-cell-field="year"]').click();
+            const add=page.locator('#esc-vb-item-new');
+            await add.waitFor({state:'visible',timeout:30000});
+            await add.click();
+            const dialog=page.locator('#esc-vb-item-dialog');
+            const details=dialog.locator('textarea[data-esc-item-field="details"]');
+            await details.waitFor({state:'visible',timeout:30000});
+            assert(await details.isEditable(),'Awards Advanced Editor remains locked');
+            assert.equal(await details.inputValue(),'');
+            const toolbar=dialog.locator('.esc-vb-rich-native');
+            await toolbar.waitFor({state:'visible'});
+            assert(await toolbar.locator('input.ed_button').count()>0);
+            await details.fill('<li>Kiểm thử bản nháp</li>');
+            await dialog.getByRole('button',{name:'Xem trước',exact:true}).click();
+            await dialog.frameLocator('iframe.esc-vb-rich-preview').locator('li').waitFor();
+            await dialog.locator('#esc-vb-item-dismiss').click();
+            await dialog.waitFor({state:'hidden'});
+            console.log('PSE_ADVANCED_EDITOR_LIVE_ADD=PASS toolbar=PASS preview=PASS cancel=PASS');
+            await card.locator('[data-esc-builder-cell-field="year"]').click();
+            const duplicate=page.locator('#esc-vb-item-duplicate');
+            await duplicate.click();
+            await details.waitFor({state:'visible',timeout:30000});
+            assert(await details.isEditable());
+            assert(/<li\b/i.test(await details.inputValue()),'Duplicate must retain original award HTML');
+            await toolbar.waitFor({state:'visible'});
+            await dialog.locator('#esc-vb-item-dismiss').click();
+            await dialog.waitFor({state:'hidden'});
+            console.log('PSE_ADVANCED_EDITOR_LIVE_DUPLICATE=PASS original_html=PASS cancel=PASS');
+            await card.locator('[data-esc-builder-cell-field="details"] li').first().click();
+            const edit=page.locator('#esc-vb-edit-title');
+            await edit.waitFor({state:'visible',timeout:30000});
+            await page.waitForFunction(()=>{const el=document.getElementById('esc-vb-edit-title');return el&&!el.disabled&&/<li\b/i.test(el.value);},null,{timeout:20000});
+            await page.locator('#esc-vb-text-editor .esc-vb-rich-native').waitFor({state:'visible',timeout:15000});
+            await page.locator('#esc-vb-edit-cancel').click();
+            assert.equal(writes,0);
+            console.log('PSE_ADVANCED_EDITOR_LIVE_EDIT=PASS right_panel=PASS no_CMS_write=PASS');
+            const inventory=await page.evaluate(async()=>{
+              const nonce=(await (await fetch('/wp-admin/admin-ajax.php?action=rest-nonce',{credentials:'same-origin'})).text()).trim();
+              const headers={'X-WP-Nonce':nonce,'Cache-Control':'no-cache'};
+              const read=async route=>{const r=await fetch(route,{headers,credentials:'same-origin'});return {status:r.status,pages:Number(r.headers.get('X-WP-TotalPages')||1),data:await r.json().catch(()=>null)}};
+              const ids=new Set(['pse_awards_vi']);let scanned=0,allPages=true;
+              for(let n=1;n<=8;n++){
+                const result=await read('/wp-json/wp/v2/pages?context=edit&status=publish&per_page=100&_fields=id,content&page='+n);
+                if(result.status!==200||!Array.isArray(result.data)){allPages=false;break;}
+                scanned+=result.data.length;
+                for(const item of result.data){
+                  const raw=item.content?.raw||'';
+                  for(const match of raw.matchAll(/\[table\s+id\s*=\s*["']?([a-zA-Z0-9_-]{1,80})/gi))ids.add(match[1]);
+                }
+                if(n>=result.pages)break;
+                if(n===8)allPages=false;
+              }
+              const queue=[...ids].slice(0,400);let readCount=0,failures=0,found=0,awardDeclared=false;
+              for(let i=0;i<queue.length;i+=6){
+                await Promise.all(queue.slice(i,i+6).map(async id=>{
+                  const r=await read('/wp-json/tablepress/v1/table/'+encodeURIComponent(id));
+                  if(r.status!==200||!Array.isArray(r.data?.fields)){failures++;return;}
+                  readCount++;
+                  const rich=r.data.fields.filter(field=>Object.values(field||{}).some(v=>typeof v==='string'&&/\(\s*Advanced\s+Editor\s*\)/i.test(v)));
+                  found+=rich.length;if(id==='pse_awards_vi')awardDeclared=rich.some(f=>f.key==='details');
+                }));
+              }
+              return {publishedPagesScanned:scanned,allPages,tableIds:ids.size,tableSchemasRead:readCount,unavailable:failures,advancedFields:found,awardsMarkerVisibleInAPI:awardDeclared,scope:'direct_page_shortcodes_only'};
+            });
+            console.log('PSE_ADVANCED_EDITOR_INVENTORY='+JSON.stringify(inventory));
+            console.log('PSE_ADVANCED_EDITOR_PRODUCTION=PASS no_write=1');
+          }finally{await browser.close();}
+          JS
