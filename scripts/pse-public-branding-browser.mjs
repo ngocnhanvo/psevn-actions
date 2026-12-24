@@ -35,7 +35,9 @@ try{
   assert.equal(calls.filter(x=>x.endsWith('/branding')).length,1);
   if(mode!=='history'){
     assert.match(await p.locator('.pse-agent-messages').innerText(),/Tài liệu mới nhất dành cho cổ đông/);
+    p.once('dialog',dialog=>dialog.accept());
     await p.getByRole('button',{name:'Xóa',exact:true}).click();
+    assert(calls.some(x=>x.endsWith('/history-clear')));
     await p.waitForFunction(()=>!document.querySelector('.pse-agent-messages')?.hasAttribute('aria-busy'));
     assert.equal(await welcome.innerText(),mode==='custom'?'Hello PSE':'Xin chào! Bạn có thể hỏi về bất kỳ thông tin PSE nào đã được công bố.');
   }
