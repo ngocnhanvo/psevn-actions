@@ -1,0 +1,104 @@
+name: PSE delete highlight production QA (read-only)
+on:
+  push:
+    branches: [main]
+    paths: [.pse-builder-delete-highlight-live-request]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install browser
+        run: |
+          npm install --no-audit --no-fund playwright
+          npx playwright install chromium --with-deps >/dev/null
+      - name: Verify exact red row and cleanup in production Preview
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          import assert from 'node:assert/strict';
+          const vars=String(process.env.ENV_FILE||'').split(/\r?\n/).map(s=>s.trim().replace(/^export\s+/,''));
+          const lines=vars.filter(s=>s.startsWith('WC_URL='));
+          assert.equal(lines.length,1);
+          const origin=new URL(lines[0].slice(7).trim().replace(/^['"]|['"]$/g,''));
+          assert.equal(origin.origin,'https://admin.pse.vn');
+          const browser=await chromium.launch({headless:true});
+          const page=await browser.newPage({viewport:{width:1480,height:980}});
+          let writes=0,editRequest=null;
+          await page.route(/\/esc-builder\/v1\/(?:insert-item|save-text|save-local-item-field|delete-item)(?:[/?]|$)/,route=>{writes++;try{editRequest=route.request().postDataJSON();}catch{}return route.abort();});
+          try{
+            await page.goto(origin.origin+'/wp-admin/',{waitUntil:'domcontentloaded',timeout:60000});
+            if(await page.locator('#user_login').count()){
+              await page.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME||'');
+              await page.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD||'');
+              const m=(await page.locator('body').innerText()).match(/(\d+)\s*([+\-x×*])\s*(\d+)\s*(?:=|\?)/i);
+              if(m){
+                const a=+m[1],b=+m[3],result=({'+':a+b,'-':a-b,x:a*b,'×':a*b,'*':a*b})[m[2]];
+                const input=page.locator('#loginform input[name*="captcha" i],#loginform input[name*="math" i],#loginform input[name*="arith" i],#loginform input[type="number"]').first();
+                assert.equal(await input.count(),1);await input.fill(String(result));
+              }
+              await Promise.all([page.waitForLoadState('domcontentloaded'),page.locator('#wp-submit').click()]);
+            }
+            assert(!page.url().includes('wp-login'));
+            await page.goto(origin.origin+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page=79311',{waitUntil:'domcontentloaded',timeout:60000});
+            assert.equal(await page.locator('#esc-vb-page').inputValue(),'79311');
+            const frame=page.frameLocator('#esc-vb-frame');
+            const cards=frame.locator('.pse-award-card[data-esc-builder-row]');
+            const marked=frame.locator('[data-esc-vb-item-delete-source]');
+            const del=page.locator('#esc-vb-item-delete');
+            const dialog=page.locator('#esc-vb-item-delete-dialog');
+            const confirm=dialog.locator('#esc-vb-item-delete-confirm');
+            const cancel=dialog.locator('#esc-vb-item-delete-dismiss');
+            const select=async index=>{
+              const card=cards.nth(index);await card.waitFor({state:'visible',timeout:50000});
+              await card.locator('[data-esc-builder-cell-field="year"]').click();
+              await del.waitFor({state:'visible',timeout:30000});
+              await del.click();
+              await dialog.waitFor({state:'visible'});
+              await marked.waitFor({state:'visible',timeout:10000});
+              await confirm.waitFor({state:'visible'});
+              await page.waitForFunction(()=>!document.getElementById('esc-vb-item-delete-confirm')?.disabled,null,{timeout:10000});
+              assert.equal(await marked.count(),1);
+              assert.equal(await marked.getAttribute('data-esc-builder-row'),await card.getAttribute('data-esc-builder-row'));
+              assert.equal(await marked.evaluate(el=>getComputedStyle(el).outlineColor),'rgb(220, 38, 38)');
+              assert.equal(await marked.evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
+              return card;
+            };
+            await select(0);await cancel.click();
+            await marked.waitFor({state:'detached'}).catch(async()=>assert.equal(await marked.count(),0));
+            await dialog.waitFor({state:'hidden'});
+            assert.equal(writes,0);
+            console.log('PSE_DELETE_RED_FIRST_CANCEL=PASS no_write=1');
+            await select(1);await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+            assert.equal(await marked.count(),0);assert.equal(writes,0);
+            console.log('PSE_DELETE_RED_SECOND_ESCAPE=PASS no_write=1');
+            const card=await select(0);
+            const row=Number(await card.getAttribute('data-esc-builder-row'));
+            await confirm.click();
+            await page.waitForFunction(()=>document.getElementById('esc-vb-item-delete-status')?.textContent.includes('CHƯA xác minh'),null,{timeout:20000});
+            assert.equal(writes,1);assert.equal(editRequest.table_id,'pse_awards_vi');
+            assert.equal(editRequest.row,row);assert.match(editRequest.expected_row_hash,/^[a-f0-9]{64}$/);
+            assert.equal(await marked.count(),0);
+            console.log('PSE_DELETE_RED_FAILURE_CLEARS=PASS intercepted_before_network=1');
+            await cancel.click();
+            await page.goto(origin.origin+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page=79303',{waitUntil:'domcontentloaded',timeout:60000});
+            const vision=page.frameLocator('#esc-vb-frame').locator('[data-esc-builder-cell-field="details"]').first();
+            await vision.waitFor({state:'visible',timeout:50000});await vision.click();
+            await del.click({timeout:30000});await dialog.waitFor({state:'visible'});
+            await marked.waitFor({state:'visible',timeout:10000});
+            assert.equal(await marked.count(),1);assert.equal(await marked.evaluate(el=>getComputedStyle(el).outlineColor),'rgb(220, 38, 38)');
+            await cancel.click();await dialog.waitFor({state:'hidden'});assert.equal(await marked.count(),0);assert.equal(writes,1);
+            console.log('PSE_DELETE_RED_VISION=PASS no_write=1');
+            console.log('PSE_DELETE_HIGHLIGHT_PRODUCTION=PASS no_CMS_write=1');
+          }finally{await browser.close();}
+          JS

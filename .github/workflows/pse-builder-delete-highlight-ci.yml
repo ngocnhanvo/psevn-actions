@@ -1,0 +1,56 @@
+name: PSE delete row highlight source QA (NO DEPLOY)
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/pse-builder-delete-highlight-ci.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-astro
+          ref: fe0916b74ae290bc9b83553d57484db5852f49fb
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: astro
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: 3a40c391a7fd025f3593fdc28ca8bb663a89a78a
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: php
+          persist-credentials: false
+      - name: PHP item guards and browser script syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C php rev-parse HEAD)" = '3a40c391a7fd025f3593fdc28ca8bb663a89a78a'
+          cd php/wp-content/plugins/esc-visual-builder
+          php -l includes/item-section-ui.php
+          php tests/items-and-sections.test.php
+          php tests/item-ui-script.test.php >/tmp/item-ui.js
+          node --check /tmp/item-ui.js
+          echo PSE_DELETE_HIGHLIGHT_PHP=PASS
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: astro/pnpm-lock.yaml
+      - name: Test actual builder message handler and red mark
+        working-directory: astro
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 'fe0916b74ae290bc9b83553d57484db5852f49fb'
+          pnpm install --frozen-lockfile --prefer-offline
+          pnpm exec vitest run src/lib/wordpress/builderSectionDrafts.test.ts
+          echo PSE_DELETE_HIGHLIGHT_ASTRO=PASS
