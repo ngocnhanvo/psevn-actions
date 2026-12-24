@@ -1,14 +1,20 @@
 # PSE — Latest ChatGPT Response
 
-- Verified at: 2026-12-24 19:00 Asia/Ho_Chi_Minh
+- Verified at: 2026-12-24 19:38 Asia/Ho_Chi_Minh
 - Project: pse.vn
 - Repository: ngocnhanvo/psevn-actions @ main
-- PHP source inspected: master b5a51e697a13660edf8f4644e4e39a7f61456c60
-- Read-only diagnosis: https://github.com/ngocnhanvo/psevn-actions/actions/runs/51580476673
-- No website source/CMS/deploy changes; field type support inference from source classification and screenshot, not a live authenticated reproduction.
+- PHP production source: efbf6f74926511fde6c990f02e3e256e39b16e7d
+- Initial scoped FTPS 51583653656, final legacy normalization FTPS 51586292464; focused test 51585909313 PASS. Production browser 51584013244 verified awards add/duplicate/edit/cancel without CMS writes. Final authenticated schema 51586508309 PASS all 29 published Pages, 12 table schemas, 2 explicit Advanced Editor fields, 10/10 existing rows. No live save, no CMS data edit, no Astro build. A pre-existing stale layout source assertion was not considered PASS; dedicated tests verified the current change.
 
-Do **ESC Visual Builder chưa hỗ trợ Advanced Editor trong modal Thêm item mới** đó ông.
+Xong rồi ông. Đã rà soát **29 trang, 12 ESC Table** của PSE.vn và bổ sung đủ 2 trường Advanced Editor:
 
-Mình đã dò source PHP của PSE: modal có cơ chế khóa những loại trường chưa hỗ trợ nhập liệu. Advanced Editor không được xử lý như trường văn bản thường nên ô bị xám, trong khi Năm, Ảnh và Alt vẫn sửa được.
+- **Thành tựu**: 8/8 item chỉnh được.
+- **Tầm nhìn – Sứ mệnh**: 2/2 item chỉnh được, kể cả HTML định dạng cũ.
 
-Cần bổ sung trình soạn thảo rich text vào modal và lưu đúng HTML về ô tương ứng của ESC Table `pse_awards_vi`, chứ không chỉ bỏ thuộc tính khóa. Hiện chưa thay đổi dữ liệu hay code production.
+Dùng trình soạn thảo HTML WordPress có thanh công cụ và xem trước, hỗ trợ thêm, nhân bản và sửa nội dung. Dữ liệu gốc chỉ thay đổi khi bấm Lưu, không tự build Astro.
+
+Đã phát hành lên production. Ông F5 Visual Builder là dùng được. [Kiểm thử giao diện](https://github.com/ngocnhanvo/psevn-actions/actions/runs/51584013244) · [Kiểm tra đủ 10/10 dòng](https://github.com/ngocnhanvo/psevn-actions/actions/runs/51586508309)
+
+Chế độ code: auto-build
+Cổng ghi source: bypass
+Trạng thái: DONE.
