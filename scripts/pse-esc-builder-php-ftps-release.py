@@ -42,6 +42,18 @@ FILES = (
     "esc-visual-builder.php",
 )
 
+# Exact one-file PSE row-2 item label release. Existing full Builder mode is unchanged.
+LABEL_ONLY = os.environ.get("PSE_BUILDER_ITEM_LABELS_ONLY") == "1"
+LABEL_PATH = "includes/item-manager.php"
+LABEL_OLD = "1a29d7ae30c253f79dc222d602b5e96432e33130"
+LABEL_NEW = "51602733e97fbba126d0f135612d1383beeb2dee"
+if LABEL_ONLY:
+    FILES = (LABEL_PATH,)
+
+def git_blob(data: bytes) -> str:
+    raw = data.replace(b"\r\n", b"\n")
+    return hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -69,7 +81,7 @@ def main() -> None:
     files_on_disk = {"esc-visual-builder.php"} | {
         "includes/" + p.name for p in (SOURCE / "includes").glob("*.php")
     }
-    if files_on_disk != set(FILES):
+    if not LABEL_ONLY and files_on_disk != set(FILES):
         raise RuntimeError("Visual Builder manifest does not match source tree")
     for name in FILES:
         if not (SOURCE / name).is_file() or (SOURCE / name).stat().st_size == 0:
@@ -84,6 +96,8 @@ def main() -> None:
         ):
             # The entrypoint uses '/includes/<file>' in require_once lines.
             raise RuntimeError("Builder entrypoint omits dependency: " + include)
+    if LABEL_ONLY and ("'/" + LABEL_PATH + "'") not in entry:
+        raise RuntimeError("Item manager is not included by Builder")
     if "esc-builder/v1" not in entry:
         raise RuntimeError("Unexpected Visual Builder entrypoint")
 
@@ -99,6 +113,8 @@ def main() -> None:
         raise RuntimeError("Missing FTPS credentials")
 
     docroot = parse_origin()
+    if LABEL_ONLY and docroot != "/domains/admin.pse.vn/public_html":
+        raise RuntimeError("Wrong project origin for label-only release")
     root = docroot + "/" + PLUGIN
     client = ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=35)
     token = secrets.token_hex(8)
@@ -155,6 +171,13 @@ def main() -> None:
             name = Path(rel).name
             data = (SOURCE / rel).read_bytes()
             digest = sha(data)
+            if LABEL_ONLY:
+                if rel != LABEL_PATH or git_blob(data) != LABEL_NEW or not exists(name):
+                    raise RuntimeError("Unexpected item label candidate")
+                live = git_blob(read(name))
+                if live not in (LABEL_OLD, LABEL_NEW):
+                    raise RuntimeError("Unapproved item manager production drift: " + live)
+                print("PSE_ITEM_LABEL_PREDECESSOR=PASS blob=" + live)
             if exists(name) and sha(read(name)) == digest:
                 print("PSE_BUILDER_FTPS unchanged=" + rel)
                 continue
