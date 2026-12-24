@@ -26,8 +26,13 @@ try {
  await p.locator('#brand_en_greeting').fill('Hello from PSE');
  await langs.selectOption('vi');assert.equal(await p.locator('#brand_vi_title').inputValue(),'Trợ lý thử nghiệm');
  await langs.selectOption('en');assert.equal(await p.locator('#brand_en_greeting').inputValue(),'Hello from PSE');
+ await p.locator('#pse-brand-icon-select').click();
+ await p.locator('.media-modal .attachment').first().click();
+ await p.getByRole('button',{name:'Dùng ảnh này'}).click();
+ assert.match(await p.locator('#pse-brand-icon-id').inputValue(),/^[1-9][0-9]*$/);
+ assert(await p.locator('#pse-brand-icon-preview').isVisible());
  await p.getByRole('button',{name:'Lưu giao diện Agent'}).click();await p.waitForURL(/tools\.php\?page=pse-agent-llm.*pse_public_notice=saved/);
- assert.equal(await langs.inputValue(),'en');assert.equal(await p.locator('#brand_en_title').inputValue(),'PSE helper');
+ assert.match(await p.locator('#pse-brand-icon-id').inputValue(),/^[1-9][0-9]*$/);assert.equal(await langs.inputValue(),'en');assert.equal(await p.locator('#brand_en_title').inputValue(),'PSE helper');
  const result=await context.request.get(base+'/wp-json/esc-agent/v1/public-branding');
  assert.equal(result.status(),200);const data=await result.json();
  assert.equal(data.en.greeting,'Hello from PSE');assert.equal(data.en.resetGreeting,'Hello from PSE');assert.equal(data.vi.title,'Trợ lý thử nghiệm');assert.equal(data.fr.title,'Trợ lý AI PSE');
