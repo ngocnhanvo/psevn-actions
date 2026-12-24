@@ -9,13 +9,23 @@ jobs:
   guard:
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root-fixture
+          MARIADB_DATABASE: guard
+          MARIADB_USER: guard
+          MARIADB_PASSWORD: guard-fixture
+        ports: [3306:3306]
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=4s --health-retries=20
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - id: input
         run: |
-          SHA=$(cat .pse-spam-qa-request 2>/dev/null || echo 80b966f144093181834fe564d580c69450a5394a)
+          SHA=$(cat .pse-spam-qa-request 2>/dev/null || echo ac67f2d3b1a4917b2754fc13d998c1624abf49d4)
           [[ "$SHA" =~ ^[a-f0-9]{40}$ ]]
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
@@ -32,3 +42,11 @@ jobs:
           php -l wp-content/mu-plugins/esc-agent.php
           php -l wp-content/mu-plugins/esc-agent/src/Core/PseSpamGuard.php
           php tests/pse-public-chat-settings-test.php
+          php tests/pse-spam-quota-mariadb.php init
+          php tests/pse-spam-quota-mariadb.php
+          seq 1 20 | xargs -P 20 -I '{}' php tests/pse-spam-quota-mariadb.php worker > /tmp/guard-results
+          test "$(grep -c '^admitted
+ /tmp/guard-results)" = 10
+          test "$(grep -c '^blocked
+ /tmp/guard-results)" = 10
+          echo PSE_SPAM_CONCURRENT_ATOMIC=PASS
