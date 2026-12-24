@@ -1,17 +1,13 @@
 # PSE — Latest ChatGPT Response
 
-- Verified at: 2026-12-24 22:21 Asia/Ho_Chi_Minh
+- Verified at: 2026-12-24 22:34 Asia/Ho_Chi_Minh
 - Project: pse.vn
-- PHP production source: 937b4c81ca5173c6eeffa535c5aad773db755497
-- Scoped PHP release 51612410948 (five files), final label release 51612985584 (one file), CI 51612747088 success.
-- Production browser 51613137531 success: exact labels Thêm/Nhân bản/Sửa/Xóa, visual Add, Duplicate retains raw HTML, Edit/Cancel, edit request verified only changed details with version and row hash (intercepted before network), right panel, vision. Source fixture verifies actual versioned in-place mutation and no-op against isolated test data. No production CMS mutation or Astro build.
+- Astro production: fe0916b74ae290bc9b83553d57484db5852f49fb; native direct build 51614852862 exact source, 53 s, home/alias baseline PASS.
+- PHP production: 3a40c391a7fd025f3593fdc28ca8bb663a89a78a; scoped one-file FTPS 51615418115 PASS.
+- Source QA 51614669459 and production QA 51615586445 PASS. First and second awards rows red independently, Hủy/Escape clears, failure cleanup and Vision page PASS; delete request intercepted before network, no CMS change.
 
-Xong rồi ông. PSE.vn đã cập nhật:
+Xong rồi ông. Khi bấm **Xóa**, đúng item đó sẽ được viền đỏ trên Preview. Bấm Hủy hoặc Esc thì bỏ viền đỏ.
 
-- Advanced Editor mặc định mở chế độ **Trực quan**, có thanh định dạng và tab HTML.
-- 4 nút theo đúng thứ tự: **Thêm | Nhân bản | Sửa | Xóa**.
-- Nút Sửa mở toàn bộ thông tin của dòng đang chọn, chỉ lưu những trường đã thay đổi.
-
-Đã kiểm tra trên trang Thành tựu và Tầm nhìn – Sứ mệnh, đều đạt. Ông F5 Visual Builder nhé. [Kết quả kiểm thử production](https://github.com/ngocnhanvo/psevn-actions/actions/runs/51613137531)
+Đã phát hành và kiểm tra trên PSE.vn, không xóa dữ liệu thật. Ông F5 Visual Builder nhé. [Kiểm thử production](https://github.com/ngocnhanvo/psevn-actions/actions/runs/51615586445)
 
 Chế độ code: auto-build · Cổng ghi source: bypass · Trạng thái: DONE.
