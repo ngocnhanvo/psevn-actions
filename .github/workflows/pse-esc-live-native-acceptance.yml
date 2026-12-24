@@ -1,0 +1,34 @@
+name: PSE Live Build native production acceptance
+on:
+  push:
+    branches: [main]
+    paths: [.pse-live-acceptance-request]
+permissions:
+  contents: read
+concurrency:
+  group: pse-live-acceptance
+  cancel-in-progress: false
+jobs:
+  validate:
+    if: >-
+      github.repository == 'ngocnhanvo/psevn-actions' &&
+      github.event.head_commit.message == 'test(pse): enable verified live build and perform native no-op save'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Check signed baseline, enable setting, and no-op save real ESC Table
+        env:
+          WP_ADMIN_USERNAME: ${{secrets.WP_ADMIN_USERNAME}}
+          WP_ADMIN_PASSWORD: ${{secrets.WP_ADMIN_PASSWORD}}
+          SOURCE_REPO_PAT: ${{secrets.SOURCE_REPO_PAT}}
+        run: |
+          set -euo pipefail
+          node --check scripts/pse-esc-live-native-acceptance.mjs
+          node scripts/pse-esc-live-native-acceptance.mjs
