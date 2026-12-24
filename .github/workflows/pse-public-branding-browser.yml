@@ -54,3 +54,5 @@ jobs:
           npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.55.0
           npx playwright install --with-deps chromium
           node scripts/pse-public-branding-browser.mjs
+
+# Browser confirmation handler enabled for inherited clear behavior.
