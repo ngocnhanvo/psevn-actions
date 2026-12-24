@@ -39,7 +39,32 @@ parser.add_argument("--mandatory-llm2-only", action="store_true", help="Publish 
 parser.add_argument("--admin-chat-audit-only", action="store_true", help="Publish five-file PSE admin chat model diagnostics and visibility")
 parser.add_argument("--news-followup-only", action="store_true", help="Publish only six PSE article selection, verification and category files")
 parser.add_argument("--admin-mcp-only", action="store_true", help="Install exact verified PSE admin and MCP trees; first-install or exact retry only")
+parser.add_argument("--public-settings-only", action="store_true", help="PSE scoped public prompt and branding release")
 args = parser.parse_args()
+public_old = {
+    "wp-content/mu-plugins/esc-agent/src/Core/PsePublicPromptPolicy.php": None,
+    "wp-content/mu-plugins/pse-public-chat-settings.php": None,
+    "wp-content/mu-plugins/esc-agent/src/Core/Planner.php": "3cd60c02648d4cf3b752a066ce6ad6db4619857a",
+    "wp-content/mu-plugins/esc-agent/src/Core/AgentSynthesisPrompt.php": "6a1df2a2f7d7bcee05faac4c532354e47a0ad456",
+    "wp-content/mu-plugins/pse-ai-llm-manager.php": "b491c2d5ae35dbbe823d783a84c17d4d707dd02e",
+    "wp-content/mu-plugins/esc-agent.php": "fc4c306b3e293f7884fd8b65aec072ee807f87c4",
+}
+public_new = {
+    "wp-content/mu-plugins/esc-agent/src/Core/PsePublicPromptPolicy.php": "5bb8bf550c100ad5988eea921c86a0a4bdbc6288",
+    "wp-content/mu-plugins/pse-public-chat-settings.php": "6f7a1f6419b7504af3c82983af5b89d87b39197a",
+    "wp-content/mu-plugins/esc-agent/src/Core/Planner.php": "89ea2710eb2ca554c78f395d1aff0207fe8bacc6",
+    "wp-content/mu-plugins/esc-agent/src/Core/AgentSynthesisPrompt.php": "50ff427463c989f07abe68648d9dd35c0de6ceca",
+    "wp-content/mu-plugins/pse-ai-llm-manager.php": "ec72a56cdaa8c500367173248c3597223585d24c",
+    "wp-content/mu-plugins/esc-agent.php": "ca059a99931c55913a528d697bb9c772fa3321b1",
+}
+def public_blob(raw: bytes) -> str:
+    canonical = raw.replace(b"\r\n", b"\n")
+    return hashlib.sha1(b"blob " + str(len(canonical)).encode("ascii") + bytes([0]) + canonical).hexdigest()
+def public_state_ok(rel: Path, live: bytes | None, candidate: bytes) -> bool:
+    key=rel.as_posix()
+    return (public_blob(candidate)==public_new[key] and
+            (public_old[key] is None if live is None else public_blob(live) in (public_old[key],public_new[key])))
+
 
 source = Path("source-php")
 # Immutable allowlist from PSE PHP PR #5. Other live Agent files MUST remain untouched.
@@ -296,8 +321,10 @@ def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
 
 
 assert len(files) == 6 and len(files) == len(set(files))
-assert sum((args.security_only, args.tenant_fix_only, args.full_source_fix_only, args.contact_source_only, args.company_history_only, args.llm_diagnostics_only, args.rag_only, args.managed_llm_only, args.tablepress_chunker_only, args.tablepress_citations_only, args.knowledge_audit_only, args.native_stream_only, args.vi_locale_migration_only, args.mandatory_llm2_only, args.admin_chat_audit_only, args.news_followup_only, args.admin_mcp_only)) <= 1
-if args.news_followup_only:
+assert sum((args.security_only, args.tenant_fix_only, args.full_source_fix_only, args.contact_source_only, args.company_history_only, args.llm_diagnostics_only, args.rag_only, args.managed_llm_only, args.tablepress_chunker_only, args.tablepress_citations_only, args.knowledge_audit_only, args.native_stream_only, args.vi_locale_migration_only, args.mandatory_llm2_only, args.admin_chat_audit_only, args.news_followup_only, args.admin_mcp_only, args.public_settings_only)) <= 1
+if args.public_settings_only:
+    files = [Path(p) for p in public_old]
+elif args.news_followup_only:
     # Six-file public news choice: install WordPress source reader before the
     # Planner starts sending article_path. Reuse existing guarded FTPS release
     # with private backup, rollback, checksum and zero CMS/index writes.
@@ -434,6 +461,9 @@ if args.admin_chat_audit_only:
     new_rag_files = {Path("wp-content/mu-plugins/esc-agent/src/Core/ConversationAudit.php")}
 if args.vi_locale_migration_only:
     new_rag_files = {Path("wp-content/mu-plugins/pse-rag-product-lang-vi-migration.php")}
+if args.public_settings_only:
+    new_rag_files = {Path(p) for p,v in public_old.items() if v is None}
+    assert all(public_blob((source / rel).read_bytes()) == public_new[rel.as_posix()] for rel in files), "Unpinned public candidate"
 assert all((source / p).is_file() and (source / p).stat().st_size > 0 for p in files)
 
 
@@ -708,10 +738,24 @@ try:
         admin_mcp_release()
         raise SystemExit(0)
 
+    if args.public_settings_only:
+        # Read-only exact predecessor proof. No sensitive content printed.
+        for rel in files:
+            enter(root + "/" + str(rel.parent))
+            live=remote_bytes(rel.name) if exists(rel.name) else None
+            candidate=(source / rel).read_bytes()
+            accepted=public_state_ok(rel, live, candidate)
+            print("PSE_PUBLIC_PREDECESSOR file="+str(rel)+" live="+(public_blob(live) if live is not None else "ABSENT")+" accepted="+str(accepted))
+            if args.deploy and not accepted:
+                raise RuntimeError("Unreviewed public settings predecessor")
     # Check all candidate paths before any mutation; fail closed on live drift.
     if args.deploy:
         for rel in files:
             enter(root + "/" + str(rel.parent))
+            if args.public_settings_only:
+                live=remote_bytes(rel.name) if exists(rel.name) else None
+                assert public_state_ok(rel, live, (source / rel).read_bytes()), "Public predecessor changed"
+                continue
             if not exists(rel.name):
                 if rel in new_rag_files:
                     continue
@@ -742,6 +786,8 @@ try:
         name = rel.name
         expected = hashlib.sha256((source / rel).read_bytes()).hexdigest()
         found = exists(name)
+        if args.public_settings_only and args.deploy:
+            assert public_state_ok(rel,remote_bytes(name) if found else None,(source/rel).read_bytes()), "Public exact predecessor changed mid-release"
         if not found:
             missing += 1
             print("PSE_AGENT_FTPS_DIFF missing=" + str(rel))
@@ -810,7 +856,7 @@ try:
             # For the RAG scope, read-only preflight must enforce the same
             # exact pinned drift gate as --deploy; a successful connection
             # alone is not evidence that the candidate can safely be released.
-            if ratio < 0.85 and (args.deploy or args.rag_only or args.news_followup_only):
+            if ratio < 0.85 and (args.deploy or args.rag_only or args.news_followup_only) and not args.public_settings_only:
                 approved = approved_audited_drift(rel, remote, ours)
                 if args.rag_only and not args.deploy:
                     print("PSE_RAG_PREFLIGHT_DRIFT_ALLOWED file=" + str(rel)
@@ -835,6 +881,19 @@ try:
         entry["activated"] = True
         assert digest(name) == expected, "Installed Agent file hash mismatch"
 
+    if args.deploy and args.public_settings_only:
+        import json
+        import urllib.request
+        class NoPublicRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, headers, newurl): return None
+        opener=urllib.request.build_opener(NoPublicRedirect())
+        with opener.open(urllib.request.Request("https://"+wp.hostname+"/wp-json/esc-agent/v1/public-branding",headers={"Accept":"application/json","User-Agent":"PSE-guarded-public-release/1"}),timeout=30) as response:
+            assert response.status==200
+            data=json.loads(response.read(65536))
+        assert isinstance(data,dict) and isinstance(data.get("avatar"),str)
+        locales=[v for k,v in data.items() if k!="avatar"]
+        assert locales and all(isinstance(v,dict) and set(v)=={"title","launcher","greeting","resetGreeting"} and all(isinstance(x,str) for x in v.values()) for v in locales), "Unexpected PSE public branding payload"
+        print("PSE_PUBLIC_BRANDING_ROUTE=PASS public_fields_only=PASS no_llm=PASS")
     if args.deploy:
         print("PSE_AGENT_RELEASE installed=" + str(len(changed))
               + " matched=" + str(matched)
