@@ -1,18 +1,65 @@
-name: PSE ESC Table item labels regression
+name: PSE ESC Table item labels scoped release
 on:
   push:
     branches: [main]
     paths: [.github/workflows/pse-item-label-qa.yml]
 permissions:
   contents: read
+concurrency:
+  group: pse-wp-php-release
+  cancel-in-progress: false
 jobs:
-  test:
+  release:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
-          repository: ngocnhanvo/psevn-php
-          ref: dd161ec4c0d00005e5b735ae520a0ae9a5b50619
-          token: ${{secrets.SOURCE_REPO_PAT}}
           persist-credentials: false
-      - run: php wp-content/plugins/esc-visual-builder/tests/item-fields-label.test.php
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: master
+          token: ${{secrets.SOURCE_REPO_PAT}}
+          path: source-php
+          persist-credentials: false
+      - name: Pinned source and item/section regression
+        run: |
+          set -euo pipefail
+          test "$(git -C source-php rev-parse HEAD)" = '6c8a1f6d15e2972fb63450033859bda835714168'
+          dir=source-php/wp-content/plugins/esc-visual-builder
+          php -l "$dir/includes/item-manager.php"
+          php "$dir/tests/item-fields-label.test.php"
+          php "$dir/tests/items-and-sections.test.php"
+          python3 -m py_compile scripts/pse-esc-builder-php-ftps-release.py
+      - name: Release only exact item manager file, verify and roll back on failure
+        env:
+          ENV_FILE: ${{secrets.ENV_FILE}}
+          FTP_SERVER: ${{secrets.FTP_SERVER}}
+          FTP_USERNAME: ${{secrets.FTP_USERNAME}}
+          FTP_PASSWORD: ${{secrets.FTP_PASSWORD}}
+          PSE_PHP_SOURCE_SHA: 6c8a1f6d15e2972fb63450033859bda835714168
+          PSE_BUILDER_ITEM_LABELS_ONLY: '1'
+        run: |
+          set -euo pipefail
+          python3 scripts/pse-esc-builder-php-ftps-release.py | tee /tmp/pse-item-label-release.log
+          grep -F 'PSE_ITEM_LABEL_PREDECESSOR=PASS' /tmp/pse-item-label-release.log
+          grep -F 'checked=1 cleanup_pending=0' /tmp/pse-item-label-release.log
+  native-smoke:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Verify actual PSE Visual Builder labels without saving
+        env:
+          WP_ADMIN_USERNAME: ${{secrets.WP_ADMIN_USERNAME}}
+          WP_ADMIN_PASSWORD: ${{secrets.WP_ADMIN_PASSWORD}}
+        run: node scripts/pse-item-label-production-smoke.mjs
