@@ -10,7 +10,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   release:
-    if: github.repository == 'ngocnhanvo/psevn-actions' && github.event.head_commit.message == 'release(pse): install verified ESC live build PHP'
+    if: >-
+      github.repository == 'ngocnhanvo/psevn-actions' && github.event.head_commit.message == 'release(pse): install verified ESC live build PHP'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
