@@ -24,6 +24,7 @@ jobs:
           persist-credentials: false
       - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
       - name: Confirm warmed public chatbot branding without sending chat
+        shell: bash
         run: |
           set -euo pipefail
           for attempt in 1 2 3; do
@@ -32,6 +33,7 @@ jobs:
           done
           exit 1
       - name: Check signed baseline, enable setting, and no-op save real ESC Table
+        shell: bash
         env:
           WP_ADMIN_USERNAME: ${{secrets.WP_ADMIN_USERNAME}}
           WP_ADMIN_PASSWORD: ${{secrets.WP_ADMIN_PASSWORD}}
