@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/psevn-php
-          ref: 2cceb55e0bcfe589fc2b14a807a9b8a214b088cd
+          ref: 7bef20cd3d95506fd7c988cf280ba4f32fc3cc43
           token: ${{ secrets.SOURCE_REPO_PAT }}
           path: source
           persist-credentials: false
@@ -24,7 +24,7 @@ jobs:
         run: |
           set -euo pipefail
           php -v | head -2
-          for file in wp-content/plugins/github-trigger/esc-live-*.php wp-content/plugins/github-trigger/vcs-mini-events.php wp-content/plugins/github-trigger/vcs-hook.php wp-content/plugins/github-trigger/vcs-build-trigger.php wp-content/plugins/github-trigger/pages/endpoint.php wp-content/mu-plugins/pse-home-mini.php pse-unzip.php; do php -l "$file"; done
+          for file in wp-content/plugins/github-trigger/esc-live-*.php wp-content/plugins/github-trigger/vcs-mini-events.php wp-content/plugins/github-trigger/vcs-hook.php wp-content/plugins/github-trigger/vcs-build-trigger.php wp-content/plugins/github-trigger/pages/endpoint.php wp-content/mu-plugins/pse-home-mini.php pse-unzip.php wp-content/plugins/esc-table/includes/esc-mini-dependency-contracts.php wp-content/plugins/esc-table/esc-table.php wp-content/plugins/esc-table/controllers/controller-admin_ajax.php wp-content/themes/vibe-code-theme/inc/tablepress/index.php wp-content/themes/vibe-code-theme/inc/tablepress/endpoint.php; do php -l "$file"; done
           php tests/pse-live-port-test.php
       - name: No production release or writes
         if: always()
