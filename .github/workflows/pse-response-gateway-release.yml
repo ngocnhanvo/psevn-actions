@@ -1,0 +1,79 @@
+name: PSE response gateway exact scoped release
+on:
+  push:
+    branches: [main]
+    paths: [.pse-response-gateway-release-request]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pse-agent-wordpress-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify exact accepted gateway and provider QA receipts
+        env:
+          GH_TOKEN: ${{github.token}}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          from pathlib import Path
+          request=json.loads(Path('.pse-response-gateway-release-request').read_text())
+          assert request=={"site":"pse.vn","repo":"ngocnhanvo/psevn-php","branch":"master","sha":"a71725c60c866cd3dd067121190087cddaf4f1fc","gateway_qa":51546426433,"provider_qa":51546319122,"scope":"response-gateway-only"}
+          for id in (51546426433,51546319122):
+              req=urllib.request.Request('https://api.github.com/repos/ngocnhanvo/psevn-actions/actions/runs/'+str(id),headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
+              with urllib.request.urlopen(req,timeout=20) as res: data=json.load(res)
+              assert data['status']=='completed' and data['conclusion']=='success'
+              if id==51546426433: assert data['head_sha']=='1624ab398324c4a0afe69f6c169ea907cc061da8' and data['head_branch']=='qa/pse-response-gateway-20261224'
+          print('PSE_RESPONSE_GATEWAY_QA_RECEIPTS=PASS')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: master
+          path: source-php
+          token: ${{secrets.SOURCE_REPO_PAT}}
+          persist-credentials: false
+      - name: Review exact master source and regression
+        run: |
+          test "$(git -C source-php rev-parse HEAD)" = 'a71725c60c866cd3dd067121190087cddaf4f1fc'
+          python3 -m py_compile scripts/pse-agent-ftps-release.py
+          php source-php/tests/pse-response-cache-test.php
+          php source-php/tests/pse-spam-guard-test.php
+          php source-php/tests/pse-public-chat-settings-test.php
+          for f in esc-agent.php esc-agent/src/Core/{PseAgentCostGuard,PseResponseGateway,LlmHealthStore,LlmRouter,TelemetryPlanner,PseSpamGuard,ConversationAudit}.php; do php -l "source-php/wp-content/mu-plugins/$f"; done
+      - name: Audit exact predecessors and activate guarded eight files
+        env:
+          ENV_FILE: ${{secrets.ENV_FILE}}
+          FTP_SERVER: ${{secrets.FTP_SERVER}}
+          FTP_USERNAME: ${{secrets.FTP_USERNAME}}
+          FTP_PASSWORD: ${{secrets.FTP_PASSWORD}}
+        run: |
+          set -euo pipefail
+          python3 scripts/pse-agent-ftps-release.py --response-gateway-only --check-only | tee /tmp/pse-gateway-preflight
+          test "$(grep -c 'accepted=True' /tmp/pse-gateway-preflight)" = 8
+          python3 scripts/pse-agent-ftps-release.py --response-gateway-only --deploy
+  native-smoke:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Actual public cache HIT and authenticated model-attempt audit
+        env:
+          WP_ADMIN_USERNAME: ${{secrets.WP_ADMIN_USERNAME}}
+          WP_ADMIN_PASSWORD: ${{secrets.WP_ADMIN_PASSWORD}}
+        run: node scripts/pse-response-gateway-production-smoke.mjs
