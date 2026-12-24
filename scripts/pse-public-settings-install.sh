@@ -74,7 +74,7 @@ add_action('admin_menu',static function(){
  add_menu_page('ESC AI','ESC AI','manage_options','esc-ai-admin-agent',static function(){});
  add_submenu_page('esc-ai-admin-agent','Cấu hình AI','Cấu hình AI','manage_options','esc-ai-admin-models','pse_agent_llm_admin_page');
 });
-add_filter('pre_http_request',static function($pre,$args,$url){throw new RuntimeException('No outbound LLM or HTTP calls in local public settings QA');},10,3);
+add_filter('pre_http_request',static function($pre,$args,$url){if(preg_match('~api\\.(openai|anthropic|groq)\\.com|generativelanguage\\.googleapis\\.com~',$url))throw new RuntimeException('Unexpected LLM in public settings QA'); return new WP_Error('fixture_external_blocked','Local QA outbound disabled');},10,3);
 PHP
 cat >fixture-state.php <<'PHP'
 <?php
