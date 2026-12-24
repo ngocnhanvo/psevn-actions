@@ -1,0 +1,80 @@
+name: PSE Advanced Editor source QA (NO DEPLOY)
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/pse-builder-rich-editor-ci.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: bff101fa4c5ef2fea71998372fc98232511fae96
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: php
+          persist-credentials: false
+      - name: Lint and validate source ownership and rich HTML round trip
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C php rev-parse HEAD)" = 'bff101fa4c5ef2fea71998372fc98232511fae96'
+          cd php/wp-content/plugins/esc-visual-builder
+          for file in esc-visual-builder.php includes/{rich-editor,item-manager,item-section-ui,text-editor,text-editor-ui}.php tests/items-and-sections.test.php; do php -l "$file"; done
+          php tests/items-and-sections.test.php
+          php tests/item-ui-script.test.php >/tmp/item-ui.js
+          node --check /tmp/item-ui.js
+          node tests/item-ui-ticket.test.cjs /tmp/item-ui.js
+          php tests/text-ui-script.test.php >/tmp/text-ui.js
+          node --check /tmp/text-ui.js
+          php -r 'define("ABSPATH",__DIR__);require "includes/rich-editor.php";esc_vb_rich_editor_ui();' >/tmp/rich-editor.html
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          body=Path('/tmp/rich-editor.html').read_text()
+          Path('/tmp/rich-editor.js').write_text(re.search(r'<script>([\s\S]*?)</script>',body)[1])
+          PY
+          node --check /tmp/rich-editor.js
+          echo PSE_ADVANCED_EDITOR_SOURCE_QA=PASS
+      - name: Exercise native WordPress Quicktags in a browser without WordPress writes
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund playwright
+          npx playwright install chromium --with-deps >/dev/null
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          import {readFileSync} from 'node:fs';
+          import assert from 'node:assert/strict';
+          const browser=await chromium.launch({headless:true});
+          try {
+            const page=await browser.newPage();
+            await page.setContent('<div><textarea id="field">Award</textarea></div>');
+            await page.evaluate(()=>{window.quicktagsL10n={closeAllOpenTags:'Close',closeTags:'Close',strong:'bold',em:'italic',ul:'ul',ol:'ol',li:'li',code:'code',del:'del',ins:'ins',lookup:'lookup'};});
+            await page.addScriptTag({content:readFileSync('php/wp-includes/js/quicktags.js','utf8')});
+            await page.addScriptTag({content:readFileSync('/tmp/rich-editor.js','utf8')});
+            await page.evaluate(()=>{window.control=window.escVBRichEditor.attach(document.getElementById('field'));});
+            const strong=page.locator('#qt_field_strong');
+            await strong.waitFor({state:'visible'});
+            await page.locator('#field').evaluate(el=>{el.focus();el.setSelectionRange(0,5);});
+            await strong.click();
+            assert.equal(await page.locator('#field').inputValue(),'<strong>Award</strong>');
+            await page.getByRole('button',{name:'Xem trước',exact:true}).click();
+            const iframe=page.locator('iframe.esc-vb-rich-preview');
+            assert.equal(await iframe.getAttribute('sandbox'),'');
+            await page.frameLocator('iframe.esc-vb-rich-preview').locator('strong').waitFor();
+            await page.locator('#field').fill('<img src="https://example.com/not-fetched"><script>alert(1)</script><p>Safe</p>');
+            await page.frameLocator('iframe.esc-vb-rich-preview').locator('p').waitFor();
+            assert.equal(await page.frameLocator('iframe.esc-vb-rich-preview').locator('img,script').count(),0);
+            await page.locator('#field').evaluate(el=>el.disabled=true);
+            await page.waitForFunction(()=>document.getElementById('qt_field_strong').disabled);
+            await page.evaluate(()=>window.control.destroy());
+            assert.equal(await page.locator('.quicktags-toolbar,.esc-vb-rich-preview').count(),0);
+            console.log('PSE_ADVANCED_EDITOR_QUICKTAGS_BROWSER=PASS');
+          } finally {await browser.close()}
+          JS
