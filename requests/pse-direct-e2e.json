@@ -1,6 +1,6 @@
 {
-  "reason": "User-approved PSE public AI branding; exact PHP release 51533300180 passed, Astro 9813752309b09310c27940dfe5f145d85435af88; preserve chatbot, mobile slogan and existing website.",
-  "expected_source_sha": "9813752309b09310c27940dfe5f145d85435af88",
+  "reason": "User-approved PSE spam guard; exact PHP production 51541779779 PASS, Astro guard source QA 51542023045 PASS. Show explicit spam message and optional trusted client buckets; preserve branding and mobile header.",
+  "expected_source_sha": "447a2f5cc507c30743776acc2e5e1e68afc396fd",
   "verify_public_branding": true,
   "verify_mobile_header": true,
   "verify_slogan_font": true,
