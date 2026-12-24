@@ -90,6 +90,10 @@ PseAgentLLMProfiles::register('','Admin fixture','openai','gpt-4.1-mini','fixtur
 $ids=array_keys(PseAgentLLMProfiles::load()['profiles']);$admin=array_values(array_diff($ids,[$public]))[0];
 PseAgentLLMProfiles::saveQueues(['reception'=>[$public],'response'=>[$public],'admin'=>[$admin]]);
 if(count(PseAiAdminRuntime::resources())!==1 || PseAiAdminRuntime::resources()[0]['name']!=='Admin fixture') throw new RuntimeException('Admin model isolation');
+$user=get_user_by('login','fixtureauthor');
+$token=esc_ai_connector_create_api_key($user->ID,'Local fixture');
+if(is_wp_error($token)) throw new RuntimeException('fixture token creation failed');
+file_put_contents(dirname(__DIR__).'/pse-fixture-token.json',wp_json_encode($token));chmod(dirname(__DIR__).'/pse-fixture-token.json',0600);
 echo "PSE_ADMIN_QUEUE_ISOLATED\n";
 PHP
 php fixture-seed.php

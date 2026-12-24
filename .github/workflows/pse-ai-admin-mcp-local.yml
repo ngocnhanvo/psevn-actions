@@ -40,6 +40,7 @@ jobs:
             /wp-content/plugins/advanced-custom-fields/
           sparse-checkout-cone-mode: false
       - name: Prepare disposable PHP
+        shell: bash
         run: |
           apt-get update -qq
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq php-cli php-mysql php-xml php-mbstring php-curl php-zip php-gd php-intl curl unzip composer >/dev/null
