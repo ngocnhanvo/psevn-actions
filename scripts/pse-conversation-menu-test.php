@@ -1,6 +1,7 @@
 <?php
 define('ABSPATH', __DIR__.'/');
 function is_admin(){return true;}
+function plugin_dir_path($f){return dirname($f).'/';}
 $GLOBALS['hooks']=[];$GLOBALS['menus']=[];$GLOBALS['allowed']=true;
 function add_action($hook,$cb,$priority=10,$accepted_args=1){$GLOBALS['hooks'][$hook][$priority][]=$cb;}
 function add_filter(...$args){}
