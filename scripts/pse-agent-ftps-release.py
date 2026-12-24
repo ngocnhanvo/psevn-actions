@@ -102,8 +102,8 @@ if args.response_gateway_only:
     }
 
 if args.conversation_menu_only:
-    public_old = {"wp-content/mu-plugins/esc-agent.php": "58a8d8c8dd24134bb32c9055bcf1611dd3864935"}
-    public_new = {"wp-content/mu-plugins/esc-agent.php": "2217cc18e9799bbb31231d3c082ff758e9e1c030"}
+    public_old = {"wp-content/mu-plugins/esc-agent.php": "2217cc18e9799bbb31231d3c082ff758e9e1c030"}
+    public_new = {"wp-content/mu-plugins/esc-agent.php": "c77bdbf97c86ca18e10de574b4c45b93f4c62ada"}
 
 def public_blob(raw: bytes) -> str:
     canonical = raw.replace(b"\r\n", b"\n")
