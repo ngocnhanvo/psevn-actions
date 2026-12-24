@@ -1,0 +1,61 @@
+name: PSE Advanced Editor diagnosis (read-only)
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/pse-builder-advanced-editor-diagnostic.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: master
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: php
+          persist-credentials: false
+      - name: Inspect editor support conditions, without emitting private source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C php rev-parse HEAD
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, json
+          root=Path('php/wp-content/plugins/esc-visual-builder')
+          assert root.is_dir()
+          for path in sorted(root.glob('includes/*.php')):
+              lines=path.read_text(encoding='utf-8').splitlines()
+              found=[]
+              for i,line in enumerate(lines):
+                  lower=line.lower()
+                  if not re.search(r'advanced.editor|advanced_editor|wysiwyg|tinymce|wp\.editor|rich.text|rich_text|wp_editor', lower):
+                      continue
+                  context=' '.join(lines[max(0,i-3):min(len(lines),i+4)]).lower()
+                  tags=[]
+                  for label,pat in {
+                      'advanced':r'advanced.editor|advanced_editor',
+                      'rich_text':r'wysiwyg|rich.text|rich_text',
+                      'disabled':r'\bdisabled\b|\.disabled',
+                      'readonly':r'read.?only',
+                      'unsupported':r'not supported|unsupported|không hỗ trợ|chưa hỗ trợ',
+                      'textarea':r'textarea',
+                      'input':r'createelement\(.input|<input',
+                      'tinymce':r'tinymce|wp\.editor|wp_editor',
+                      'field_type':r'field\.type|field\[.type|fieldtype|\.type\s*===|celltype',
+                      'add_modal':r'additem|add.item|createitem|create.item|insertitem|insert.item|addmodal|add.modal|create.row',
+                      'editable':r'editable',
+                      'save':r'save|submit|payload|serialize',
+                      'skip':r'continue|return|null|filter',
+                      'false':r'\bfalse\b',
+                  }.items():
+                      if re.search(pat,context): tags.append(label)
+                  found.append({'line':i+1,'tags':tags})
+              if found: print('PSE_EDITOR_SOURCE_CLASSIFICATION='+json.dumps({'file':path.name,'matches':found[:100]},ensure_ascii=False))
+          print('PSE_EDITOR_DIAGNOSTIC=PASS read_only=1 no_private_source=1')
+          PY
