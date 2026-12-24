@@ -1,0 +1,131 @@
+name: PSE Visual Editor and Sửa item production QA (read-only)
+on:
+  push:
+    branches: [main]
+    paths: [.pse-builder-visual-item-live-request]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install browser
+        run: |
+          npm install --no-audit --no-fund playwright
+          npx playwright install chromium --with-deps >/dev/null
+      - name: Verify actual Builder visual editor, add, duplicate and edit modal
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          import assert from 'node:assert/strict';
+          const vars=String(process.env.ENV_FILE||'').split(/\r?\n/).map(s=>s.trim().replace(/^export\s+/,''));
+          const lines=vars.filter(s=>s.startsWith('WC_URL='));
+          assert.equal(lines.length,1);
+          const origin=new URL(lines[0].slice(7).trim().replace(/^['"]|['"]$/g,''));
+          assert.equal(origin.origin,'https://admin.pse.vn');
+          const browser=await chromium.launch({headless:true});
+          const page=await browser.newPage({viewport:{width:1480,height:980}});
+          let writes=0,editRequest=null;
+          await page.route(/\/esc-builder\/v1\/(?:insert-item|save-text|save-local-item-field|delete-item)(?:[/?]|$)/,route=>{writes++;try{editRequest=route.request().postDataJSON();}catch{}return route.abort();});
+          try{
+            await page.goto(origin.origin+'/wp-admin/',{waitUntil:'domcontentloaded',timeout:60000});
+            if(await page.locator('#user_login').count()){
+              await page.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME||'');
+              await page.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD||'');
+              const m=(await page.locator('body').innerText()).match(/(\d+)\s*([+\-x×*])\s*(\d+)\s*(?:=|\?)/i);
+              if(m){
+                const a=+m[1],b=+m[3],result=({'+':a+b,'-':a-b,x:a*b,'×':a*b,'*':a*b})[m[2]];
+                const input=page.locator('#loginform input[name*="captcha" i],#loginform input[name*="math" i],#loginform input[name*="arith" i],#loginform input[type="number"]').first();
+                assert.equal(await input.count(),1);await input.fill(String(result));
+              }
+              await Promise.all([page.waitForLoadState('domcontentloaded'),page.locator('#wp-submit').click()]);
+            }
+            assert(!page.url().includes('wp-login'));
+            await page.goto(origin.origin+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page=79311',{waitUntil:'domcontentloaded',timeout:60000});
+            assert.equal(await page.locator('#esc-vb-page').inputValue(),'79311');
+            const frame=page.frameLocator('#esc-vb-frame');
+            const card=frame.locator('.pse-award-card[data-esc-builder-row]').first();
+            await card.waitFor({state:'visible',timeout:50000});
+            const select=()=>card.locator('[data-esc-builder-cell-field="year"]').click();
+            await select();
+            const dialog=page.locator('#esc-vb-item-dialog');
+            const details=dialog.locator('textarea[data-esc-item-field="details"]');
+            const vis=dialog.frameLocator('.esc-vb-rich-editor-frame').locator('#esc-vb-visual-content');
+            const open=async id=>{
+              const button=page.locator(id);
+              await button.waitFor({state:'visible',timeout:30000});
+              await button.click({timeout:30000});
+              await vis.waitFor({state:'visible',timeout:30000});
+              assert.equal(await dialog.getByRole('tab',{name:'Trực quan',exact:true}).getAttribute('aria-selected'),'true');
+            };
+            const cancel=async()=>{await dialog.locator('#esc-vb-item-dismiss').click();await dialog.waitFor({state:'hidden'});};
+            await open('#esc-vb-item-new');
+            assert.equal(await details.inputValue(),'');
+            await vis.locator('li').first().waitFor();
+            await vis.locator('li').first().click();await page.keyboard.insertText('PSE QA draft');
+            assert.match(await details.inputValue(),/<li[^>]*>.*PSE QA draft/);
+            await cancel();
+            console.log('PSE_VISUAL_ITEM_ADD=PASS draft_only=1');
+            await select();await open('#esc-vb-item-duplicate');
+            const original=await details.inputValue();
+            assert.match(original,/<li\b/i);
+            await dialog.getByRole('tab',{name:'HTML',exact:true}).click();
+            await details.waitFor({state:'visible'});
+            assert.equal(await details.inputValue(),original);
+            await dialog.getByRole('tab',{name:'Trực quan',exact:true}).click();
+            await vis.locator('li').first().waitFor({state:'visible'});
+            assert.equal(await details.inputValue(),original);
+            await cancel();
+            console.log('PSE_VISUAL_ITEM_DUPLICATE=PASS exact_raw=1');
+            await select();await open('#esc-vb-item-edit');
+            await dialog.getByRole('heading',{name:'Sửa item',exact:true}).waitFor();
+            assert.equal(await details.inputValue(),original);
+            assert(await dialog.locator('input[data-esc-item-field="year"]').inputValue());
+            await vis.locator('li').first().click();await page.keyboard.press('End');await page.keyboard.insertText(' PSE QA draft');
+            assert.match(await details.inputValue(),/PSE QA draft/);
+            await cancel();
+            assert.equal(writes,0);
+            console.log('PSE_VISUAL_ITEM_EDIT_CANCEL=PASS no_write=1');
+            await select();await open('#esc-vb-item-edit');
+            assert.equal(await details.inputValue(),original);
+            await vis.locator('li').first().click();await page.keyboard.press('End');await page.keyboard.insertText(' PSE QA request');
+            await dialog.locator('#esc-vb-item-confirm').click();
+            await page.waitForFunction(()=>document.getElementById('esc-vb-item-dialog-status')?.textContent.includes('CHƯA xác minh'),null,{timeout:20000});
+            assert.equal(writes,1);assert.equal(editRequest.mode,'edit');assert.equal(editRequest.table_id,'pse_awards_vi');
+            assert.equal(typeof editRequest.after_row,'number');assert.match(editRequest.expected_row_hash,/^[0-9a-f]{64}$/);
+            assert.match(editRequest.expected_version,/^[0-9a-f]{64}$/);
+            assert.deepEqual(Object.keys(editRequest.values),['details']);
+            console.log('PSE_VISUAL_ITEM_EDIT_REQUEST=PASS intercepted_before_network=1 only_changed_field=1');
+            // Fresh context after deliberately intercepted mutation; no real CMS write.
+            await page.reload({waitUntil:'domcontentloaded',timeout:60000});
+            await card.waitFor({state:'visible',timeout:50000});
+            await card.locator('[data-esc-builder-cell-field="details"] li').first().click();
+            const panel=page.locator('#esc-vb-text-editor');
+            const right=panel.frameLocator('.esc-vb-rich-editor-frame').locator('#esc-vb-visual-content');
+            await right.locator('li').first().waitFor({state:'visible',timeout:30000});
+            assert.equal(await panel.getByRole('tab',{name:'Trực quan',exact:true}).getAttribute('aria-selected'),'true');
+            await panel.getByRole('tab',{name:'HTML',exact:true}).click();
+            assert.equal(await page.locator('#esc-vb-edit-title').inputValue(),original);
+            await page.locator('#esc-vb-edit-cancel').click();
+            console.log('PSE_VISUAL_ITEM_RIGHT_PANEL=PASS original_preserved=1');
+            await page.goto(origin.origin+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page=79303',{waitUntil:'domcontentloaded',timeout:60000});
+            const vision=page.frameLocator('#esc-vb-frame').locator('[data-esc-builder-cell-field="details"]').first();
+            await vision.waitFor({state:'visible',timeout:50000});await vision.click();
+            await open('#esc-vb-item-edit');
+            assert.match(await details.inputValue(),/<(?:p|span|strong)\b/i);
+            assert.equal(await vis.getAttribute('contenteditable'),'true');
+            await cancel();
+            assert.equal(writes,1);
+            console.log('PSE_VISUAL_ITEM_VISION=PASS');
+            console.log('PSE_VISUAL_ITEM_PRODUCTION=PASS no_CMS_write=1');
+          }finally{await browser.close();}
+          JS

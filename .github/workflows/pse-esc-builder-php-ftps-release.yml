@@ -37,21 +37,27 @@ jobs:
           ref: ${{ steps.pin.outputs.sha }}
           token: ${{ secrets.SOURCE_REPO_PAT }}
           path: source-php
-          fetch-depth: 2
+          fetch-depth: 10
           persist-credentials: false
       - name: Verify PHP syntax and plugin source contracts before any FTPS
         shell: bash
         run: |
           set -euo pipefail
           test "$(git -C source-php rev-parse HEAD)" = "${{ steps.pin.outputs.sha }}"
-          if grep -Eq '^RICH_(EDITOR|STYLE)_ONLY$' .pse-esc-builder-php-ftps-release-request; then
+          if grep -Eq '^RICH_(EDITOR|STYLE|VISUAL)_ONLY$' .pse-esc-builder-php-ftps-release-request; then
             base=$(sed -n 's/^BASE_SHA=//p' .pse-esc-builder-php-ftps-release-request)
             [[ "$base" =~ ^[a-f0-9]{40}$ ]]
-            test "$(git -C source-php rev-parse HEAD^)" = "$base"
+            if grep -qx RICH_VISUAL_ONLY .pse-esc-builder-php-ftps-release-request; then
+              git -C source-php merge-base --is-ancestor "$base" HEAD
+            else
+              test "$(git -C source-php rev-parse HEAD^)" = "$base"
+            fi
             root=wp-content/plugins/esc-visual-builder
             git -C source-php diff --name-only "$base" HEAD | sort >/tmp/pse-rich-actual
             if grep -qx RICH_STYLE_ONLY .pse-esc-builder-php-ftps-release-request; then
               printf '%s\n' "$root"/includes/{rich-editor,item-manager,text-editor}.php "$root/tests/items-and-sections.test.php" | sort >/tmp/pse-rich-expected
+            elif grep -qx RICH_VISUAL_ONLY .pse-esc-builder-php-ftps-release-request; then
+              printf '%s\n' "$root"/includes/{rich-editor,item-manager,item-section-ui,text-editor,text-editor-ui}.php "$root/tests/items-and-sections.test.php" | sort >/tmp/pse-rich-expected
             else
               printf '%s\n' "$root/esc-visual-builder.php" "$root"/includes/{rich-editor,item-manager,item-section-ui,text-editor,text-editor-ui}.php "$root/tests/items-and-sections.test.php" | sort >/tmp/pse-rich-expected
             fi
@@ -85,6 +91,10 @@ jobs:
           fi
           if grep -qx RICH_STYLE_ONLY .pse-esc-builder-php-ftps-release-request; then
             export PSE_BUILDER_RICH_STYLE_ONLY=1
+            export PSE_BUILDER_BASE_SHA="$(sed -n 's/^BASE_SHA=//p' .pse-esc-builder-php-ftps-release-request)"
+          fi
+          if grep -qx RICH_VISUAL_ONLY .pse-esc-builder-php-ftps-release-request; then
+            export PSE_BUILDER_RICH_VISUAL_ONLY=1
             export PSE_BUILDER_BASE_SHA="$(sed -n 's/^BASE_SHA=//p' .pse-esc-builder-php-ftps-release-request)"
           fi
           python3 scripts/pse-esc-builder-php-ftps-release.py
