@@ -37,12 +37,22 @@ jobs:
           ref: ${{ steps.pin.outputs.sha }}
           token: ${{ secrets.SOURCE_REPO_PAT }}
           path: source-php
+          fetch-depth: 2
           persist-credentials: false
       - name: Verify PHP syntax and plugin source contracts before any FTPS
         shell: bash
         run: |
           set -euo pipefail
           test "$(git -C source-php rev-parse HEAD)" = "${{ steps.pin.outputs.sha }}"
+          if grep -qx RICH_EDITOR_ONLY .pse-esc-builder-php-ftps-release-request; then
+            base=$(sed -n 's/^BASE_SHA=//p' .pse-esc-builder-php-ftps-release-request)
+            [[ "$base" =~ ^[a-f0-9]{40}$ ]]
+            test "$(git -C source-php rev-parse HEAD^)" = "$base"
+            root=wp-content/plugins/esc-visual-builder
+            git -C source-php diff --name-only "$base" HEAD | sort >/tmp/pse-rich-actual
+            printf '%s\n' "$root/esc-visual-builder.php" "$root"/includes/{rich-editor,item-manager,item-section-ui,text-editor,text-editor-ui}.php "$root/tests/items-and-sections.test.php" | sort >/tmp/pse-rich-expected
+            diff -u /tmp/pse-rich-expected /tmp/pse-rich-actual
+          fi
           python3 -m py_compile scripts/pse-esc-builder-php-ftps-release.py
           for file in source-php/wp-content/plugins/esc-visual-builder/esc-visual-builder.php source-php/wp-content/plugins/esc-visual-builder/includes/*.php; do
             php -l "$file" >/dev/null
@@ -64,6 +74,10 @@ jobs:
           set -euo pipefail
           if grep -qx RIGHT_PANEL_ONLY .pse-esc-builder-php-ftps-release-request; then
             export PSE_BUILDER_RIGHT_PANEL_ONLY=1
+          fi
+          if grep -qx RICH_EDITOR_ONLY .pse-esc-builder-php-ftps-release-request; then
+            export PSE_BUILDER_RICH_EDITOR_ONLY=1
+            export PSE_BUILDER_BASE_SHA="$(sed -n 's/^BASE_SHA=//p' .pse-esc-builder-php-ftps-release-request)"
           fi
           python3 scripts/pse-esc-builder-php-ftps-release.py
       - name: Confirm no Astro build is initiated
