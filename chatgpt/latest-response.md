@@ -11,7 +11,7 @@ Xong rồi ông. Đã rà soát **29 trang, 12 ESC Table** của PSE.vn và bổ
 - **Thành tựu**: 8/8 item chỉnh được.
 - **Tầm nhìn – Sứ mệnh**: 2/2 item chỉnh được, kể cả HTML định dạng cũ.
 
-Dùng trình soạn thảo HTML WordPress có thanh công cụ và xem trước, hỗ trợ thêm, nhân bản và sửa nội dung. Dữ liệu gốc chỉ thay đổi khi bấm Lưu, không tự build Astro.
+Dùng trình soạn thảo HTML WordPress có thanh công cụ và xem trước. Đã thử Thêm, Nhân bản và Sửa trên Thành tựu. Tầm nhìn – Sứ mệnh nên giữ đúng 2 item theo cấu trúc trang. Không tự đổi dữ liệu hoặc build Astro.
 
 Đã phát hành lên production. Ông F5 Visual Builder là dùng được. [Kiểm thử giao diện](https://github.com/ngocnhanvo/psevn-actions/actions/runs/51584013244) · [Kiểm tra đủ 10/10 dòng](https://github.com/ngocnhanvo/psevn-actions/actions/runs/51586508309)
 
