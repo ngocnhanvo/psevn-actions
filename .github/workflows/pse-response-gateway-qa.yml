@@ -1,0 +1,30 @@
+name: PSE response gateway isolated QA
+on:
+  push:
+    branches: [qa/pse-response-gateway-20261224]
+    paths: [.github/workflows/pse-response-gateway-qa.yml, .pse-response-gateway-qa-request]
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: input
+        run: |
+          SHA=$(cat .pse-response-gateway-qa-request 2>/dev/null || echo a9edac1654673c1e845f36c61aee3918b4e5e36c)
+          [[ "$SHA" =~ ^[a-f0-9]{40}$ ]]
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: ${{ steps.input.outputs.sha }}
+          path: source-php
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - run: |
+          cd source-php
+          php tests/pse-response-cache-test.php
