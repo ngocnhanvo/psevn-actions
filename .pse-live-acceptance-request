@@ -1,1 +1,1 @@
-Full Build 51572098736 direct PASS; retry acceptance with correct bash shell (previous no writes).
+Full Build 51572098736 PASS; signed preflight transport retry with cookie-free client, sanitized logs, exact QA logout.

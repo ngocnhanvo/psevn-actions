@@ -1,0 +1,25 @@
+name: Remove one generated QA log with accidental session metadata
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/pse-live-qa-log-cleanup.yml]
+permissions:
+  actions: write
+  contents: read
+jobs:
+  cleanup:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove only generated failed QA run log
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          id=51572910153
+          endpoint="https://api.github.com/repos/ngocnhanvo/psevn-actions/actions/runs/$id"
+          info="$(curl --fail --silent --show-error -H "Authorization: Bearer $GH_TOKEN" "$endpoint")"
+          jq -e '.id == 51572910153 and .status == "completed" and .conclusion == "failure" and .head_sha == "5dfc9e80f46ef1e2e58cf9238acec506139aa206" and .path == ".github/workflows/pse-esc-live-native-acceptance.yml"' <<<"$info" >/dev/null
+          code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' -X DELETE -H "Authorization: Bearer $GH_TOKEN" "$endpoint/logs")"
+          test "$code" = 204
+          echo PSE_GENERATED_QA_LOG_REMOVAL=PASS

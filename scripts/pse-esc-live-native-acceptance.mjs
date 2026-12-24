@@ -19,11 +19,20 @@ try {
  }
  async function live(){
   const raw=JSON.stringify({action:'image_manifest',host:'pse.vn',target:'/domains/pse.vn/public_html/',allow_override:false});
-  const ts=String(Math.floor(Date.now()/1000));
   const token=process.env.SOURCE_REPO_PAT||'';assert.ok(token.length>=20);
-  let response=await ctx.request.post(WP+'/pse-unzip.php',{data:raw,headers:{'Content-Type':'application/json','X-Esc-Deploy-Timestamp':ts,'X-Esc-Deploy-Signature':createHmac('sha256',token).update(ts+'\n'+raw).digest('hex')},timeout:60000});
-  assert.equal(response.status(),200,'Signed manifest HTTP');
-  let j=await response.json();assert.equal(j.protocol,2);assert.equal(j.host,'pse.vn');assert.ok(j.live&&Array.isArray(j.live.tables));return j.live;
+  for(let attempt=1;attempt<=3;attempt++){
+   const ts=String(Math.floor(Date.now()/1000));
+   let response;
+   try{
+    response=await fetch(WP+'/pse-unzip.php',{method:'POST',body:raw,headers:{'Content-Type':'application/json','X-Esc-Deploy-Timestamp':ts,'X-Esc-Deploy-Signature':createHmac('sha256',token).update(ts+'\n'+raw).digest('hex')},signal:AbortSignal.timeout(45000),redirect:'error'});
+   }catch{
+    console.log('PSE_SIGNED_PREFLIGHT_TRANSPORT_RETRY attempt='+attempt);
+    if(attempt===3)throw Error('Signed manifest transport unavailable');
+    await new Promise(r=>setTimeout(r,2500));continue;
+   }
+   assert.equal(response.status,200,'Signed manifest HTTP');
+   let j=await response.json();assert.equal(j.protocol,2);assert.equal(j.host,'pse.vn');assert.ok(j.live&&Array.isArray(j.live.tables));return j.live;
+  }
  }
  const builder=await ctx.newPage();
  await builder.goto(WP+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page='+PAGE,{waitUntil:'domcontentloaded'});
@@ -48,6 +57,7 @@ try {
  const baseline=await marker(),source=await read('item-schema',{table_id:TABLE});
  assert.equal(source.table_id,TABLE); const cms=source.items.map(x=>year(x.year));
  assert.ok(cms.length>=8&&cms.every(x=>x!=='invalid'));assert.deepEqual((await publicYears()).years,cms);
+ console.log('PSE_FULL_BASELINE_ORDER=PASS '+cms.join(','));
  const before=await live();
  // Activate through the same validated WP settings form as administrators.
  await page.goto(WP+'/wp-admin/options-general.php?page=esc-live-build',{waitUntil:'domcontentloaded'});
@@ -90,7 +100,7 @@ try {
  assert.deepEqual(sourceAfter.items,source.items,'No-op preserved CMS values');
  console.log('PSE_ESC_LIVE_NATIVE_SAVE=PASS '+JSON.stringify(proof));
 } catch(e){
- console.error('PSE_ESC_LIVE_ACCEPTANCE_FAILED '+e.message);
+ console.error('PSE_ESC_LIVE_ACCEPTANCE_FAILED '+String(e.message||e.name).split('\n')[0].slice(0,220));
  if(enabledByUs){
   // Revert only the setting changed by this acceptance test; leave CMS and Full Build untouched.
   await page.goto(WP+'/wp-admin/options-general.php?page=esc-live-build',{waitUntil:'domcontentloaded'}).catch(()=>{});
@@ -98,4 +108,9 @@ try {
   if(await cb.count()&&await cb.isChecked()){await cb.uncheck();await page.locator('#submit').click();console.log('PSE_ESC_LIVE_DISABLED_AFTER_FAILED_QA');}
  }
  process.exitCode=1;
-}finally{await browser.close();}
+}finally{
+ try{
+  if(page&&ctx){await page.goto(WP+'/wp-admin/',{waitUntil:'domcontentloaded',timeout:15000});const link=page.locator('#wp-admin-bar-logout a');if(await link.count()){const href=await link.getAttribute('href');if(href&&new URL(href,WP).origin===WP){await ctx.request.get(href,{timeout:15000});console.log('PSE_QA_SESSION_LOGOUT=PASS');}}}
+ }catch{ console.log('PSE_QA_SESSION_LOGOUT_UNCONFIRMED'); }
+ await browser.close();
+}
