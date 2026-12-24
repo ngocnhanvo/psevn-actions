@@ -1,0 +1,55 @@
+name: PSE public prompts and branding native QA
+on:
+  push:
+    branches: [qa/pse-public-settings-20261224]
+    paths: ['.github/workflows/pse-public-settings-local.yml']
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container: mcr.microsoft.com/playwright:v1.55.0-noble
+    services:
+      db:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: fixture-only-root
+          MARIADB_DATABASE: escfixture
+          MARIADB_USER: escfixture
+          MARIADB_PASSWORD: fixture-only-password
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: 3b04d1a815fb2ee088a91d945b8411d0422e9da1
+          token: ${{secrets.SOURCE_REPO_PAT}}
+          persist-credentials: false
+          path: public_html
+          sparse-checkout: |
+            /*.php
+            /wp-admin/
+            /wp-includes/
+            /wp-content/mu-plugins/
+            /wp-content/plugins/advanced-custom-fields/
+          sparse-checkout-cone-mode: false
+      - name: Prepare disposable PHP
+        shell: bash
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq php-cli php-mysql php-xml php-mbstring php-curl php-zip php-gd php-intl curl unzip composer >/dev/null
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          php -l public_html/wp-content/mu-plugins/pse-public-chat-settings.php
+      - name: Install isolated actual WordPress
+        run: bash scripts/pse-public-settings-install.sh
+      - name: Actual native public settings and REST endpoint
+        run: node scripts/pse-public-settings-local.mjs
+      - name: Diagnostics
+        if: failure()
+        run: tail -100 /tmp/pse-ai-wp.log || true
