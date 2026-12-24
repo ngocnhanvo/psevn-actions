@@ -43,7 +43,7 @@ jobs:
           ---
           import PseAgentLauncher from '../astro/components/Tool/PseAgentLauncher.astro';
           ---
-          <!doctype html><html lang="en"><head><title>PSE isolated fixture</title></head><body><PseAgentLauncher/></body></html>
+          <!doctype html><html lang="en"><head><meta charset="utf-8"><title>PSE isolated fixture</title></head><body><PseAgentLauncher/></body></html>
           ASTRO
           npx astro build
           npx astro preview --host 127.0.0.1 --port 4321 >/tmp/pse-astro.log 2>&1 &
