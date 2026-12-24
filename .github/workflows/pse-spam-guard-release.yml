@@ -1,0 +1,89 @@
+name: PSE spam guard exact two-file PHP release
+on:
+  push:
+    branches: [main]
+    paths: [.pse-spam-guard-release-request]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pse-agent-wordpress-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify source and exact MariaDB QA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json,os,urllib.request
+          from pathlib import Path
+          request=json.loads(Path('.pse-spam-guard-release-request').read_text())
+          assert request=={'site':'pse.vn','repo':'ngocnhanvo/psevn-php','branch':'master','sha':'ac67f2d3b1a4917b2754fc13d998c1624abf49d4','qa_run':51541524129,'scope':'spam-guard-only'}
+          req=urllib.request.Request('https://api.github.com/repos/ngocnhanvo/psevn-actions/actions/runs/51541524129',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
+          with urllib.request.urlopen(req,timeout=20) as res: qa=json.load(res)
+          assert qa['head_sha']=='d2626267a235ad2bd8c0b3d8006f7fee28f6abd2' and qa['head_branch']=='qa/pse-spam-guard-20261224' and qa['conclusion']=='success'
+          print('PSE_SPAM_EXACT_QA=PASS')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: master
+          path: source-php
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - name: Verify exact source and tests
+        run: |
+          test "$(git -C source-php rev-parse HEAD)" = 'ac67f2d3b1a4917b2754fc13d998c1624abf49d4'
+          python3 -m py_compile scripts/pse-agent-ftps-release.py
+          php source-php/tests/pse-spam-guard-test.php
+          php source-php/tests/pse-public-chat-settings-test.php
+          php -l source-php/wp-content/mu-plugins/esc-agent.php
+          php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/PseSpamGuard.php
+      - name: Exact predecessor audit and rollback-protected activation
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          python3 scripts/pse-agent-ftps-release.py --spam-guard-only --check-only | tee /tmp/pse-spam-preflight
+          test "$(grep -c 'accepted=True' /tmp/pse-spam-preflight)" = 2
+          python3 scripts/pse-agent-ftps-release.py --spam-guard-only --deploy
+  smoke:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify public JSON and SSE reject without conversation history
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, urllib.error, http.cookiejar
+          base='https://pse.vn'
+          for route in ['chat','chat-stream']:
+              for msg in ['aaaaaaaaaaaa','AAAAAAAAAAAA']:
+                  jar=http.cookiejar.CookieJar()
+                  opener=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+                  req=urllib.request.Request(base+'/api/agent/'+route,data=json.dumps({'message':msg,'locale':'vi'}).encode(),headers={'Origin':base,'Content-Type':'application/json'},method='POST')
+                  try:
+                      with opener.open(req,timeout=30) as response: status=response.status; body=response.read(150000).decode()
+                  except urllib.error.HTTPError as e:
+                      status=e.code; body=e.read(150000).decode()
+                  if route=='chat':
+                      assert status==429 and 'reply' not in json.loads(body), (route,status)
+                  else:
+                      assert status==200 and 'event: error' in body and 'event: delta' not in body and 'event: done' not in body,(route,status)
+                  with opener.open(base+'/api/agent/history',timeout=20) as response:
+                      history=json.loads(response.read(65536))
+                  rows=history if isinstance(history,list) else history.get('history',history.get('messages',[]))
+                  assert rows==[], 'blocked spam unexpectedly reached conversation processing'
+                  print('PSE_SPAM_PUBLIC_REJECT=PASS',route,'history=empty')
+          PY
