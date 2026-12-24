@@ -1,0 +1,63 @@
+name: PSE provider attempt budget MariaDB and transport QA
+on:
+  push:
+    branches: [qa/pse-provider-attempt-budget-20261224]
+    paths: ['.github/workflows/pse-provider-attempt-budget-qa.yml']
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      db:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: fixture-root-only
+          MARIADB_DATABASE: psebudget
+          MARIADB_USER: psebudget
+          MARIADB_PASSWORD: fixture-password-only
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: 9af545ad45f715fd3e5cb7a8074e34cd321f5951
+          token: ${{secrets.SOURCE_REPO_PAT}}
+          persist-credentials: false
+          sparse-checkout: |
+            /*.php
+            /wp-admin/
+            /wp-includes/
+            /wp-content/mu-plugins/esc-agent/src/Core/
+            /tests/pse-agent-provider-budget-test.php
+            /tests/pse-public-chat-settings-test.php
+            /wp-content/mu-plugins/pse-public-chat-settings.php
+          sparse-checkout-cone-mode: false
+      - name: Isolated actual WP database
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq php-cli php-mysql php-mbstring php-xml php-curl >/dev/null
+          mkdir -p wp-content/themes/pse-fixture /tmp/pse-unused-mu
+          printf '/*\nTheme Name: PSE local QA\nVersion: 1.0\n*/\n' >wp-content/themes/pse-fixture/style.css
+          printf '<?php echo "PSE local QA";' >wp-content/themes/pse-fixture/index.php
+          mv wp-content/mu-plugins/pse-public-chat-settings.php /tmp/pse-unused-mu/ 2>/dev/null || true
+          cat >wp-config.php <<'PHP'
+          <?php
+          define('DB_NAME','psebudget');define('DB_USER','psebudget');define('DB_PASSWORD','fixture-password-only');define('DB_HOST','127.0.0.1:3306');define('DB_CHARSET','utf8mb4');define('DB_COLLATE','');
+          define('AUTH_KEY','local-budget-test-auth-key');define('AUTH_SALT','local-budget-test-auth-salt');define('WP_HOME','http://127.0.0.1');define('WP_SITEURL','http://127.0.0.1');define('WP_HTTP_BLOCK_EXTERNAL',true);define('DISABLE_WP_CRON',true);define('WP_ENVIRONMENT_TYPE','local');define('WP_DEBUG',false);
+          $table_prefix='psebudget_';
+          if(!defined('ABSPATH'))define('ABSPATH',__DIR__.'/');
+          require_once ABSPATH.'wp-settings.php';
+          PHP
+          php -r 'define("WP_INSTALLING",true);require "wp-load.php";require ABSPATH."wp-admin/includes/upgrade.php";add_filter("pre_wp_mail",static fn()=>true);wp_install("PSE test","fixture","fixture@example.test",false,"","fixture-password-only");'
+      - name: Real DB concurrency and actual transport paths
+        run: php tests/pse-agent-provider-budget-test.php
+      - name: Existing public prompt and independent lane regression
+        run: |
+          mv /tmp/pse-unused-mu/pse-public-chat-settings.php wp-content/mu-plugins/
+          php tests/pse-public-chat-settings-test.php
