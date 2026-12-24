@@ -34,7 +34,7 @@ jobs:
       - name: Exact source and red-green navigation regression
         run: |
           set -euo pipefail
-          test "$(git -C source-php rev-parse HEAD)" = 'd5bcb32b1081a6534b92c995dfb22f79d97b9da9'
+          test "$(git -C source-php rev-parse HEAD)" = '629fcc4f75150517ac752f3341f029db5ae0eb7b'
           php -l source-php/wp-content/mu-plugins/esc-agent.php
           if php scripts/pse-conversation-menu-test.php baseline >/tmp/red 2>&1; then echo "Old behavior unexpectedly passes"; exit 1; fi
           cat /tmp/red
