@@ -44,8 +44,9 @@ parser.add_argument("--resume-admin-mcp-stage", help="Resume an independently au
 parser.add_argument("--resume-admin-mcp-exact-only", action="store_true", help="No stage uploads; require all audited remaining files byte-exact")
 parser.add_argument("--public-settings-only", action="store_true", help="PSE scoped public prompt and branding release")
 parser.add_argument("--spam-guard-only", action="store_true", help="PSE exact two-file pre-LLM spam guard release")
+parser.add_argument("--response-gateway-only", action="store_true", help="PSE exact response gateway and provider budget release")
 args = parser.parse_args()
-exact_scoped = args.public_settings_only or args.spam_guard_only
+exact_scoped = args.public_settings_only or args.spam_guard_only or args.response_gateway_only
 assert not args.resume_admin_mcp_exact_only or args.resume_admin_mcp_stage
 assert not (args.audit_admin_mcp_stage and args.resume_admin_mcp_stage)
 assert not (args.audit_admin_mcp_stage or args.resume_admin_mcp_stage) or args.admin_mcp_only
@@ -75,6 +76,28 @@ if args.spam_guard_only:
     public_new = {
         "wp-content/mu-plugins/esc-agent/src/Core/PseSpamGuard.php": "c2e360c0afb50993963623e6ea223739aed15011",
         "wp-content/mu-plugins/esc-agent.php": "ab922fb5eca5fafe464f1f011782b1c98f95c7ed",
+    }
+
+if args.response_gateway_only:
+    public_old = {
+        "wp-content/mu-plugins/esc-agent/src/Core/PseAgentCostGuard.php": None,
+        "wp-content/mu-plugins/esc-agent/src/Core/PseResponseGateway.php": None,
+        "wp-content/mu-plugins/esc-agent/src/Core/LlmHealthStore.php": "49dd5d8266b511ade81247bf1b9d98d01049f089",
+        "wp-content/mu-plugins/esc-agent/src/Core/LlmRouter.php": "77b2bcb13d230ef241fe942d8614a4fc7cf0b254",
+        "wp-content/mu-plugins/esc-agent/src/Core/TelemetryPlanner.php": "d784398ffa2e78fc883fd7e0a87f347b8ac53a96",
+        "wp-content/mu-plugins/esc-agent/src/Core/PseSpamGuard.php": "c2e360c0afb50993963623e6ea223739aed15011",
+        "wp-content/mu-plugins/esc-agent/src/Core/ConversationAudit.php": "b23be976c591dc5851af13db921449f035f06aff",
+        "wp-content/mu-plugins/esc-agent.php": "ab922fb5eca5fafe464f1f011782b1c98f95c7ed",
+    }
+    public_new = {
+        "wp-content/mu-plugins/esc-agent/src/Core/PseAgentCostGuard.php": "6fbf1832d240b8781ed441c96c024afecc15215a",
+        "wp-content/mu-plugins/esc-agent/src/Core/PseResponseGateway.php": "60625cbc7276232eec17b4014f48e1c0ef3ec09a",
+        "wp-content/mu-plugins/esc-agent/src/Core/LlmHealthStore.php": "4ce36c0b841789c7e743b76c9d2f4f784069078e",
+        "wp-content/mu-plugins/esc-agent/src/Core/LlmRouter.php": "b973d3defbb725cba9db66dae3501d09dbf4910f",
+        "wp-content/mu-plugins/esc-agent/src/Core/TelemetryPlanner.php": "db30cb3fcdec145bfb94e89cdea9109fd87395c7",
+        "wp-content/mu-plugins/esc-agent/src/Core/PseSpamGuard.php": "6d38811b1c5ed67c0a2bcc4031802066e680032e",
+        "wp-content/mu-plugins/esc-agent/src/Core/ConversationAudit.php": "1195b9e7d382bb1e90214aaf34b6217f6e7c5ed0",
+        "wp-content/mu-plugins/esc-agent.php": "58a8d8c8dd24134bb32c9055bcf1611dd3864935",
     }
 
 def public_blob(raw: bytes) -> str:
@@ -341,7 +364,7 @@ def approved_audited_drift(rel: Path, live: bytes, candidate: bytes) -> bool:
 
 
 assert len(files) == 6 and len(files) == len(set(files))
-assert sum((args.security_only, args.tenant_fix_only, args.full_source_fix_only, args.contact_source_only, args.company_history_only, args.llm_diagnostics_only, args.rag_only, args.managed_llm_only, args.tablepress_chunker_only, args.tablepress_citations_only, args.knowledge_audit_only, args.native_stream_only, args.vi_locale_migration_only, args.mandatory_llm2_only, args.admin_chat_audit_only, args.news_followup_only, args.admin_mcp_only, args.public_settings_only, args.spam_guard_only)) <= 1
+assert sum((args.security_only, args.tenant_fix_only, args.full_source_fix_only, args.contact_source_only, args.company_history_only, args.llm_diagnostics_only, args.rag_only, args.managed_llm_only, args.tablepress_chunker_only, args.tablepress_citations_only, args.knowledge_audit_only, args.native_stream_only, args.vi_locale_migration_only, args.mandatory_llm2_only, args.admin_chat_audit_only, args.news_followup_only, args.admin_mcp_only, args.public_settings_only, args.spam_guard_only, args.response_gateway_only)) <= 1
 if exact_scoped:
     files = [Path(p) for p in public_old]
 elif args.news_followup_only:
