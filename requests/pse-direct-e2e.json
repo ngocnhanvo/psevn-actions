@@ -1,5 +1,7 @@
 {
-  "reason": "User requested mobile slogan color red (#FF0000). Source c576e23d9195c509739fc018dc3d243ef4c2729c. Preserve existing font, alignment, sticky and desktop behavior.",
+  "reason": "User-approved PSE public AI branding; exact PHP release 51533300180 passed, Astro 9813752309b09310c27940dfe5f145d85435af88; preserve chatbot, mobile slogan and existing website.",
+  "expected_source_sha": "9813752309b09310c27940dfe5f145d85435af88",
+  "verify_public_branding": true,
   "verify_mobile_header": true,
   "verify_slogan_font": true,
   "verify_slogan_color": "rgb(255, 0, 0)",
