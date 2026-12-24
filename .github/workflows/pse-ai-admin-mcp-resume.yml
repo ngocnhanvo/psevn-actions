@@ -1,0 +1,122 @@
+name: PSE admin MCP exact audited resume (NO ASTRO BUILD)
+on:
+  push:
+    branches: [main]
+    paths: [.pse-ai-admin-mcp-resume-request]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pse-agent-wordpress-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate exact request and successful native-tested artifact
+        id: request
+        env:
+          GH_TOKEN: ${{github.token}}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,re,urllib.request
+          from pathlib import Path
+          r=json.loads(Path('.pse-ai-admin-mcp-resume-request').read_text())
+          assert r['site']=='pse.vn' and r['repo']=='ngocnhanvo/psevn-php' and r['branch']=='master' and r['scope']=='admin-mcp-only'
+          assert r['admin_source_sha']=='73614d13dd6bcde14f641750bad52a2b05b02147'
+          assert r['original_run']==51528203612 and r['audit_run']==51532906335 and r['audit_head']=='ba1024b60ef6ca84d605ff719d38ecb14120af14'
+          assert r['resume_stage']=='dd22118eabc66281-admin-mcp' and r['resume_mode']=='verified-complete-no-upload'
+          for run_id,head,conclusion in [(r['original_run'],'608a50c5f4352187f2fce5df5c98fc9661f3e9bd','cancelled'),(r['audit_run'],r['audit_head'],'success')]:
+              url='https://api.github.com/repos/ngocnhanvo/psevn-actions/actions/runs/'+str(run_id)
+              req=urllib.request.Request(url,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
+              with urllib.request.urlopen(req,timeout=20) as res: observed=json.load(res)
+              assert observed['head_sha']==head and observed['status']=='completed' and observed['conclusion']==conclusion
+          assert r['qa_run']==51527575411 and r['qa_head']=='56589098901cd98f1a8d15e49a84aa945efa2e8b'
+          assert re.fullmatch('[a-f0-9]{40}',r['sha'])
+          req=urllib.request.Request('https://api.github.com/repos/ngocnhanvo/psevn-actions/actions/runs/'+str(r['qa_run']),headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
+          with urllib.request.urlopen(req,timeout=20) as res: data=json.load(res)
+          assert data['head_sha']==r['qa_head'] and data['head_branch']=='qa/pse-ai-admin-mcp-20261224' and data['conclusion']=='success' and data['status']=='completed'
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('run_id='+str(r['qa_run'])+'\nsha='+r['sha']+'\nstage='+r['resume_stage']+'\n')
+          print('PSE_ADMIN_MCP_EXACT_REQUEST=PASS')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: master
+          path: source-php
+          token: ${{secrets.SOURCE_REPO_PAT}}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: 73614d13dd6bcde14f641750bad52a2b05b02147
+          path: source-qa
+          token: ${{secrets.SOURCE_REPO_PAT}}
+          persist-credentials: false
+          sparse-checkout: |
+            /wp-content/mu-plugins/esc-ai-admin-agent.php
+            /wp-content/mu-plugins/esc-ai-connector.php
+            /wp-content/mu-plugins/esc-ai-oauth.php
+            /wp-content/mu-plugins/esc-ai-oauth/
+            /wp-content/mu-plugins/pse-ai-admin-runtime.php
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: pse-validated-mcp-oauth
+          path: validated-deps
+          github-token: ${{github.token}}
+          repository: ngocnhanvo/psevn-actions
+          run-id: ${{steps.request.outputs.run_id}}
+      - name: Verify exact source and native QA dependency hashes
+        env:
+          RELEASE_SHA: ${{steps.request.outputs.sha}}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C source-php rev-parse HEAD)" = "$RELEASE_SHA"
+          test "$(cat validated-deps/SOURCE_SHA)" = '73614d13dd6bcde14f641750bad52a2b05b02147'
+          test -z "$(find validated-deps -type l -print -quit)"
+          (cd validated-deps && sha256sum --quiet -c SHA256SUMS)
+          for f in esc-ai-admin-agent.php esc-ai-connector.php esc-ai-oauth.php pse-ai-admin-runtime.php esc-ai-oauth/composer.json esc-ai-oauth/patch-chatgpt-cimd.py; do
+            cmp "source-php/wp-content/mu-plugins/$f" "source-qa/wp-content/mu-plugins/$f"
+          done
+          python3 -m py_compile scripts/pse-agent-ftps-release.py
+          for f in esc-ai-admin-agent.php esc-ai-connector.php esc-ai-oauth.php pse-ai-admin-runtime.php; do php -l "source-php/wp-content/mu-plugins/$f"; done
+          php source-php/wp-content/mu-plugins/esc-agent/tests/pse-current-source-isolation.php
+          echo 'PSE_ADMIN_MCP_EXACT_SOURCE_ARTIFACT=PASS'
+      - name: Verify production identity, rehash audited stage and resume exact missing files
+        shell: bash
+        env:
+          ENV_FILE: ${{secrets.ENV_FILE}}
+          FTP_SERVER: ${{secrets.FTP_SERVER}}
+          FTP_USERNAME: ${{secrets.FTP_USERNAME}}
+          FTP_PASSWORD: ${{secrets.FTP_PASSWORD}}
+          RESUME_STAGE: ${{steps.request.outputs.stage}}
+        run: |
+          set -euo pipefail
+          # The existing helper checks all current live targets before any private stage repair.
+          python3 -u scripts/pse-agent-ftps-release.py --admin-mcp-only --deploy --resume-admin-mcp-stage "$RESUME_STAGE" --resume-admin-mcp-exact-only
+  native-smoke:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Native WordPress PSE admin menus and read-only bootstrap
+        env:
+          WP_ADMIN_USERNAME: ${{secrets.WP_ADMIN_USERNAME}}
+          WP_ADMIN_PASSWORD: ${{secrets.WP_ADMIN_PASSWORD}}
+        run: node scripts/pse-ai-admin-mcp-production-smoke.mjs
