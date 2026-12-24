@@ -57,5 +57,16 @@ jobs:
                       if re.search(pat,context): tags.append(label)
                   found.append({'line':i+1,'tags':tags})
               if found: print('PSE_EDITOR_SOURCE_CLASSIFICATION='+json.dumps({'file':path.name,'matches':found[:100]},ensure_ascii=False))
+          for path in [root/'includes/item-section-ui.php',root/'includes/item-manager.php']:
+              lines=path.read_text(encoding='utf-8').splitlines()
+              for i,line in enumerate(lines):
+                  if not re.search(r'\bdisabled\b|read.?only|unsupported|textarea|createElement\([\x27\x22]input|input\.type|field\.type|field\[.type|fieldType|inputType|editorType',line,re.I):
+                      continue
+                  context=' '.join(lines[max(0,i-3):min(len(lines),i+4)]).lower()
+                  # Export only a small allowlist of generic field types and
+                  # boolean classifications, never the private source line.
+                  types=sorted(set(re.findall(r"['\x22](text|textarea|html|richtext|rich_text|rich-text|advanced|advanced_editor|advanced-editor|editor|wysiwyg|image|url|number|checkbox|radio|select|label|custom|plain|insertimage|insert_image|input|link)['\x22]",context)))
+                  tags=[tag for tag,pat in {'disabled':r'\bdisabled\b','readonly':r'read.?only','unsupported':r'unsupported|not support|không hỗ trợ|chưa hỗ trợ','schema':r'field|column|schema|meta|type','render':r'createelement|innerhtml|appendchild|render|textarea','add':r'add|insert|create','existing':r'edit|existing','true':r'\btrue\b','false':r'\bfalse\b','empty':r'empty|blank|\.value\s*='}.items() if re.search(pat,context)]
+                  if 'schema' in tags and ('disabled' in tags or 'readonly' in tags or types): print('PSE_EDITOR_FIELD_BRANCH='+json.dumps({'file':path.name,'line':i+1,'types':types,'tags':tags}))
           print('PSE_EDITOR_DIAGNOSTIC=PASS read_only=1 no_private_source=1')
           PY
