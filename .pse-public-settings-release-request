@@ -1,0 +1,13 @@
+{
+  "site": "pse.vn",
+  "repo": "ngocnhanvo/psevn-php",
+  "branch": "master",
+  "scope": "public-settings-only",
+  "sha": "3df16ba9c5375678587ebab058f7e9e50f30b335",
+  "qa_runs": [
+    51530358187,
+    51531301631,
+    51530603836,
+    51531019286
+  ]
+}
