@@ -57,6 +57,7 @@ jobs:
             const page=await browser.newPage();
             await page.setContent('<div><textarea id="field">Award</textarea></div>');
             await page.evaluate(()=>{window.quicktagsL10n={closeAllOpenTags:'Close',closeTags:'Close',strong:'bold',em:'italic',ul:'ul',ol:'ol',li:'li',code:'code',del:'del',ins:'ins',lookup:'lookup'};});
+            await page.addScriptTag({content:readFileSync('php/wp-includes/js/jquery/jquery.js','utf8')});
             await page.addScriptTag({content:readFileSync('php/wp-includes/js/quicktags.js','utf8')});
             await page.addScriptTag({content:readFileSync('/tmp/rich-editor.js','utf8')});
             await page.evaluate(()=>{window.control=window.escVBRichEditor.attach(document.getElementById('field'));});
