@@ -62,6 +62,9 @@ jobs:
           PSE_PHP_SOURCE_SHA: ${{ steps.pin.outputs.sha }}
         run: |
           set -euo pipefail
+          if grep -qx RIGHT_PANEL_ONLY .pse-esc-builder-php-ftps-release-request; then
+            export PSE_BUILDER_RIGHT_PANEL_ONLY=1
+          fi
           python3 scripts/pse-esc-builder-php-ftps-release.py
       - name: Confirm no Astro build is initiated
         shell: bash

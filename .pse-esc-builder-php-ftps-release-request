@@ -1,3 +1,3 @@
-722b7c56d9f46949461bc8daebfd8ceba7b3fe06
-PSE Footer heading editor with localized WordPress Info post-meta source. Approved source-only PHP release after CI #47982530999 PASS.
-Deploy only plugin PHP through verified FTPS; NO ASTRO BUILD; NO CMS WRITE.
+b5a51e697a13660edf8f4644e4e39a7f61456c60
+RIGHT_PANEL_ONLY
+PSE Visual Builder inspector layout only; exact two PHP files, source tests before verified FTPS; no Astro Build or CMS write.

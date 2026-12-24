@@ -50,6 +50,24 @@ LABEL_NEW = "51602733e97fbba126d0f135612d1383beeb2dee"
 if LABEL_ONLY:
     FILES = (LABEL_PATH,)
 
+# Exact two-file Visual Builder inspector layout scope.
+RIGHT_PANEL_ONLY = os.environ.get("PSE_BUILDER_RIGHT_PANEL_ONLY") == "1"
+RIGHT_PANEL_BLOBS = {
+    "includes/item-section-ui.php": (
+        "3c693aaec1d75ebec8411c1ae22b1868eee21707",
+        "be42c386a7b3f2c3fbff8718f0e7586521784b0b"
+    ),
+    "esc-visual-builder.php": (
+        "c41c44a065c2de83410537945941b3214b8e3950",
+        "b251a32e68301c40b1f7c9a97d2cedf9960706c8"
+    )
+}
+if RIGHT_PANEL_ONLY:
+    if LABEL_ONLY:
+        raise RuntimeError("Conflicting scoped release modes")
+    FILES = tuple(RIGHT_PANEL_BLOBS)
+
+
 def git_blob(data: bytes) -> str:
     raw = data.replace(b"\r\n", b"\n")
     return hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
@@ -81,7 +99,7 @@ def main() -> None:
     files_on_disk = {"esc-visual-builder.php"} | {
         "includes/" + p.name for p in (SOURCE / "includes").glob("*.php")
     }
-    if not LABEL_ONLY and files_on_disk != set(FILES):
+    if not (LABEL_ONLY or RIGHT_PANEL_ONLY) and files_on_disk != set(FILES):
         raise RuntimeError("Visual Builder manifest does not match source tree")
     for name in FILES:
         if not (SOURCE / name).is_file() or (SOURCE / name).stat().st_size == 0:
@@ -113,8 +131,8 @@ def main() -> None:
         raise RuntimeError("Missing FTPS credentials")
 
     docroot = parse_origin()
-    if LABEL_ONLY and docroot != "/domains/admin.pse.vn/public_html":
-        raise RuntimeError("Wrong project origin for label-only release")
+    if (LABEL_ONLY or RIGHT_PANEL_ONLY) and docroot != "/domains/admin.pse.vn/public_html":
+        raise RuntimeError("Wrong project origin for scoped Builder release")
     root = docroot + "/" + PLUGIN
     client = ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=35)
     token = secrets.token_hex(8)
@@ -178,6 +196,14 @@ def main() -> None:
                 if live not in (LABEL_OLD, LABEL_NEW):
                     raise RuntimeError("Unapproved item manager production drift: " + live)
                 print("PSE_ITEM_LABEL_PREDECESSOR=PASS blob=" + live)
+            if RIGHT_PANEL_ONLY:
+                previous, expected = RIGHT_PANEL_BLOBS[rel]
+                if git_blob(data) != expected or not exists(name):
+                    raise RuntimeError("Unexpected right panel candidate")
+                live = git_blob(read(name))
+                if live not in (previous, expected):
+                    raise RuntimeError("Unapproved right panel production drift: " + rel)
+                print("PSE_RIGHT_PANEL_PREDECESSOR=PASS " + rel)
             if exists(name) and sha(read(name)) == digest:
                 print("PSE_BUILDER_FTPS unchanged=" + rel)
                 continue
