@@ -1,0 +1,116 @@
+name: PSE Advanced Editor declaration coverage (read-only)
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/pse-builder-rich-editor-coverage.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check editable schemas of all published-page Advanced Editor declarations
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,re
+          from html.parser import HTMLParser
+          from http.cookiejar import CookieJar
+          from urllib.parse import urlencode,urlsplit,parse_qs,quote
+          from urllib.request import build_opener,HTTPCookieProcessor,Request
+          from urllib.error import HTTPError
+          from concurrent.futures import ThreadPoolExecutor
+          import os
+          base='https://admin.pse.vn'
+          op=build_opener(HTTPCookieProcessor(CookieJar()))
+          def request(path, data=None, nonce=None, jsonbody=False):
+              headers={'User-Agent':'PSE-Builder-ReadOnly/1.0','Cache-Control':'no-cache'}
+              if nonce: headers['X-WP-Nonce']=nonce
+              if data is not None:
+                  headers['Content-Type']='application/json' if jsonbody else 'application/x-www-form-urlencoded'
+                  data=(json.dumps(data) if jsonbody else urlencode(data)).encode()
+              try:
+                  with op.open(Request(base+path,data=data,headers=headers),timeout=35) as r:
+                      assert urlsplit(r.url).hostname=='admin.pse.vn'
+                      return r.status,r.headers,r.read(4_000_000).decode('utf-8','replace'),r.url
+              except HTTPError as e:
+                  return e.code,e.headers,e.read(4000).decode('utf-8','replace'),e.url
+          code,_,html,_=request('/wp-login.php')
+          assert code==200
+          class Form(HTMLParser):
+              def __init__(self):super().__init__();self.inputs=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=='input':self.inputs.append(dict(attrs))
+          f=Form();f.feed(html)
+          login={'log':os.environ['WP_ADMIN_USERNAME'],'pwd':os.environ['WP_ADMIN_PASSWORD'],'wp-submit':'Log In','redirect_to':base+'/wp-admin/','testcookie':'1'}
+          m=re.search(r'(\d+)\s*([+\-x×*])\s*(\d+)\s*(?:=|\?)',html)
+          if m:
+              a,b=int(m[1]),int(m[3]);ops={'+':a+b,'-':a-b,'x':a*b,'×':a*b,'*':a*b}
+              fields=[x['name'] for x in f.inputs if x.get('name') and (re.search(r'captcha|math|arith',x['name'],re.I) or x.get('type')=='number')]
+              if fields:login[fields[0]]=str(ops[m[2]])
+          code,_,_,url=request('/wp-login.php',login)
+          assert code==200 and 'wp-login.php' not in url,'login failed'
+          code,_,nonce,_=request('/wp-admin/admin-ajax.php?action=rest-nonce')
+          nonce=nonce.strip();assert code==200 and re.fullmatch(r'[a-z0-9]{8,24}',nonce,re.I)
+          table_pages={};scanned=0
+          pattern=r'\[table\s+id\s*=\s*["\']?([A-Za-z0-9_-]{1,80})'
+          marker=re.compile(r'\(\s*Advanced\s+Editor\s*\)',re.I)
+          for n in range(1,9):
+              code,headers,body,_=request('/wp-json/wp/v2/pages?context=edit&status=publish&per_page=100&_fields=id,content&page='+str(n),nonce=nonce)
+              assert code==200
+              rows=json.loads(body);scanned+=len(rows)
+              for row in rows:
+                  for tid in re.findall(pattern,row.get('content',{}).get('raw',''),re.I):
+                      table_pages.setdefault(tid,row['id'])
+              if n>=int(headers.get('X-WP-TotalPages','1')):break
+          else:raise RuntimeError('Page audit exceeded bounds')
+          queue=list(table_pages);seen=set();declared=[];unavailable=0
+          while queue:
+              if len(seen)>=400:raise RuntimeError('Table audit exceeded bounds')
+              tid=queue.pop(0)
+              if tid in seen:continue
+              seen.add(tid)
+              code,_,body,_=request('/wp-json/tablepress/v1/table/'+quote(tid),nonce=nonce)
+              if code!=200:unavailable+=1;continue
+              data=json.loads(body)
+              for field in data.get('fields',[]):
+                  if any(isinstance(v,str) and marker.search(v) for v in field.values()):
+                      key=field.get('key')
+                      if isinstance(key,str) and re.fullmatch(r'[A-Za-z_][A-Za-z0-9_-]{0,79}',key):declared.append((tid,key,table_pages[tid]))
+              for row in data.get('items',[])[:40]:
+                  if not isinstance(row,dict):continue
+                  for value in row.values():
+                      if not isinstance(value,str):continue
+                      for child in re.findall(pattern,value,re.I):
+                          if child not in table_pages:table_pages[child]=table_pages[tid];queue.append(child)
+          class Ticket(HTMLParser):
+              def __init__(self):super().__init__();self.ticket=None
+              def handle_starttag(self,tag,attrs):
+                  attr=dict(attrs)
+                  if tag=='iframe' and attr.get('id')=='esc-vb-frame':
+                      self.ticket=parse_qs(urlsplit(attr.get('src','')).query).get('ticket',[None])[0]
+          for tid,key,pageid in declared:
+              status,_,html,_=request('/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page='+str(pageid))
+              assert status==200
+              ticket=Ticket();ticket.feed(html);assert ticket.ticket,'Builder ticket missing'
+              payload={'page_id':pageid,'table_id':tid,'ticket':ticket.ticket}
+              cs,_,schema,_=request('/wp-json/esc-builder/v1/item-schema',payload,nonce,True)
+              ct,_,text,_=request('/wp-json/esc-builder/v1/editable-text',payload,nonce,True)
+              sf=json.loads(schema) if cs==200 else {}
+              tf=json.loads(text) if ct==200 else {}
+              field=next((x for x in sf.get('fields',[]) if x.get('name')==key),{})
+              rows=[x for x in tf.get('rows',[]) if x.get('field')==key]
+              editable=sum(x.get('editable') is True and x.get('format')=='html' for x in rows)
+              info={'table':tid,'field':key,'page_id':pageid,'item_schema':field.get('type','not_applicable'),'existing_rich_rows':editable,'rows':len(rows),'schema_http':cs,'text_http':ct}
+              print('PSE_ADVANCED_EDITOR_DECLARATION='+json.dumps(info))
+              assert (field.get('type')=='richtext' or (ct==200 and rows and editable==len(rows))) and (not rows or editable==len(rows)),'Advanced Editor declaration unavailable'
+          assert declared and unavailable==0
+          print('PSE_ADVANCED_EDITOR_COVERAGE='+json.dumps({'pages':scanned,'tables':len(seen),'advanced_fields':len(declared),'unavailable':unavailable,'read_only':True}))
+          PY
