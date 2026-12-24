@@ -1,4 +1,4 @@
-name: PSE AI native cross-account and credentials acceptance
+name: PSE AI isolated WordPress and MCP native QA
 on:
   push:
     branches: [qa/pse-ai-admin-mcp-20261224]
@@ -50,6 +50,22 @@ jobs:
         run: bash scripts/pse-ai-admin-mcp-install.sh
       - name: Actual native admin and MCP endpoint
         run: node scripts/pse-ai-admin-mcp-local.mjs
+      - name: Package exact validated dependency trees (no fixture data)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p validated-deps
+          cp -a public_html/wp-content/plugins/mcp-adapter validated-deps/
+          cp -a public_html/wp-content/mu-plugins/esc-ai-oauth validated-deps/
+          test -z "$(find validated-deps -type l -print -quit)"
+          (cd validated-deps && find mcp-adapter esc-ai-oauth -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          git -C public_html rev-parse HEAD > validated-deps/SOURCE_SHA
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pse-validated-mcp-oauth
+          path: validated-deps/
+          include-hidden-files: true
+          retention-days: 3
       - name: Diagnostics
         if: failure()
         run: tail -100 /tmp/pse-ai-wp.log || true
