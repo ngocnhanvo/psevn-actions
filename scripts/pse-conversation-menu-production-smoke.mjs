@@ -1,0 +1,38 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+const wp='https://admin.pse.vn', url=wp+'/wp-admin/admin.php?page=pse-agent-conversations';
+const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+try{
+ const ctx=await browser.newContext();
+ await ctx.route('**/*',r=>new URL(r.request().url()).origin===wp?r.continue():r.abort());
+ const page=await ctx.newPage();
+ await page.goto(wp+'/wp-login.php');
+ await page.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME||'');
+ await page.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD||'');
+ await page.locator('#wp-submit').click();await page.waitForURL(/wp-admin/);
+ await page.goto(wp+'/wp-admin/admin.php?page=esc-ai-admin-agent');
+ const submenu=page.locator('#adminmenu li#toplevel_page_esc-ai-admin-agent .wp-submenu a').filter({hasText:'Hội thoại AI PSE'});
+ assert.equal(await submenu.count(),1);
+ assert.equal(new URL(await submenu.getAttribute('href'),page.url()).href,url);
+ assert.equal(await page.locator('#menu-tools .wp-submenu a').filter({hasText:'Hội thoại AI PSE'}).count(),0);
+ await submenu.click();await page.waitForURL(url);
+ await page.getByRole('heading',{name:'Hội thoại AI PSE',exact:true}).waitFor();
+ await page.getByRole('heading',{name:/LLM Abuse Protection/}).waitFor();
+ assert(await page.getByText(/Lượt gọi model thực tế hôm nay/).count()>0);
+ await page.locator('#pse-agent-toggle-hidden').click();
+ await page.waitForURL(u=>u.pathname==='/wp-admin/admin.php'&&u.searchParams.get('show_hidden')==='1');
+ const link=page.getByRole('link',{name:'Xem hội thoại'}).first();
+ await link.waitFor();const detailURL=new URL(await link.getAttribute('href'),page.url());
+ assert.equal(detailURL.pathname,'/wp-admin/admin.php');
+ await link.click();
+ const dialog=page.locator('#pse-agent-modal');
+ await dialog.waitFor({state:'visible'});await page.waitForFunction(()=>document.querySelector('#pse-agent-modal-body')?.textContent?.includes('Đang tải hội thoại...')===false);
+ assert(!((await dialog.innerText()).includes('Không thể tải hội thoại')));
+ await page.locator('#pse-agent-modal-close').click();
+ await dialog.waitFor({state:'hidden'});
+ await page.goto(wp+'/wp-admin/tools.php?page=pse-agent-conversations&show_hidden=1&session='+encodeURIComponent(detailURL.searchParams.get('session')));
+ await page.waitForURL(u=>u.pathname==='/wp-admin/admin.php'&&u.searchParams.get('show_hidden')==='1'&&u.searchParams.get('session')===detailURL.searchParams.get('session'));
+ await page.locator('#pse-agent-conversation-detail').waitFor();
+ const guest=await browser.newContext(); const res=await guest.request.get(url);assert(!((await res.text()).includes('LLM Abuse Protection')));await guest.close();
+ console.log('PSE_ESC_AI_CONVERSATION_MENU_PRODUCTION=PASS sidebar=1 old_tools=0 route=admin.php cache_dashboard=PASS AJAX_modal=PASS legacy_bookmark=PASS logged_out=denied writes=0');
+}finally{await browser.close();}
