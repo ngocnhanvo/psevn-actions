@@ -1,0 +1,72 @@
+name: PSE conversation menu exact scoped release
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/pse-conversation-menu-release.yml]
+permissions:
+  contents: read
+concurrency:
+  group: pse-agent-wordpress-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: a71725c60c866cd3dd067121190087cddaf4f1fc
+          path: baseline
+          token: ${{secrets.SOURCE_REPO_PAT}}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: master
+          path: source-php
+          token: ${{secrets.SOURCE_REPO_PAT}}
+          persist-credentials: false
+      - name: Exact source and red-green navigation regression
+        run: |
+          set -euo pipefail
+          test "$(git -C source-php rev-parse HEAD)" = 'd5bcb32b1081a6534b92c995dfb22f79d97b9da9'
+          php -l source-php/wp-content/mu-plugins/esc-agent.php
+          if php scripts/pse-conversation-menu-test.php baseline >/tmp/red 2>&1; then echo "Old behavior unexpectedly passes"; exit 1; fi
+          grep -F 'FAIL: ESC AI parent, identical capability and render' /tmp/red
+          php scripts/pse-conversation-menu-test.php source-php
+          php source-php/tests/pse-response-cache-test.php
+          php source-php/tests/pse-spam-guard-test.php
+          php source-php/tests/pse-public-chat-settings-test.php
+      - name: Exact predecessor check and one-file signed FTPS deployment
+        env:
+          ENV_FILE: ${{secrets.ENV_FILE}}
+          FTP_SERVER: ${{secrets.FTP_SERVER}}
+          FTP_USERNAME: ${{secrets.FTP_USERNAME}}
+          FTP_PASSWORD: ${{secrets.FTP_PASSWORD}}
+        run: |
+          set -euo pipefail
+          python3 scripts/pse-agent-ftps-release.py --conversation-menu-only --check-only | tee /tmp/pse-menu-preflight
+          test "$(grep -c 'accepted=True' /tmp/pse-menu-preflight)" = 1
+          python3 scripts/pse-agent-ftps-release.py --conversation-menu-only --deploy
+  native-smoke:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Verify actual ESC AI menu, dashboard, modal and old bookmarks
+        env:
+          WP_ADMIN_USERNAME: ${{secrets.WP_ADMIN_USERNAME}}
+          WP_ADMIN_PASSWORD: ${{secrets.WP_ADMIN_PASSWORD}}
+        run: node scripts/pse-conversation-menu-production-smoke.mjs
