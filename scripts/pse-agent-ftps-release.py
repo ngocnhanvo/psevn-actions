@@ -39,7 +39,13 @@ parser.add_argument("--mandatory-llm2-only", action="store_true", help="Publish 
 parser.add_argument("--admin-chat-audit-only", action="store_true", help="Publish five-file PSE admin chat model diagnostics and visibility")
 parser.add_argument("--news-followup-only", action="store_true", help="Publish only six PSE article selection, verification and category files")
 parser.add_argument("--admin-mcp-only", action="store_true", help="Install exact verified PSE admin and MCP trees; first-install or exact retry only")
+parser.add_argument("--audit-admin-mcp-stage", action="store_true", help="Read only: inventory exact known PSE admin MCP private stage(s)")
+parser.add_argument("--resume-admin-mcp-stage", help="Resume an independently audited exact private staging basename")
 args = parser.parse_args()
+assert not (args.audit_admin_mcp_stage and args.resume_admin_mcp_stage)
+assert not (args.audit_admin_mcp_stage or args.resume_admin_mcp_stage) or args.admin_mcp_only
+assert not args.audit_admin_mcp_stage or args.check_only
+assert not args.resume_admin_mcp_stage or (args.deploy and re.fullmatch('[a-f0-9]{16}-admin-mcp',args.resume_admin_mcp_stage))
 
 source = Path("source-php")
 # Immutable allowlist from PSE PHP PR #5. Other live Agent files MUST remain untouched.
@@ -569,6 +575,35 @@ def admin_mcp_release() -> None:
         enter(parent)
         ftp.rmd(name)
 
+    private_root = f"/domains/{wp.hostname}/.pse-agent-rollback"
+    domain_root = f"/domains/{wp.hostname}"
+    # The exact stage is the only place partial files may be repaired. Target
+    # trees must be absent or completely identical to the native QA artifact.
+    if args.audit_admin_mcp_stage:
+        for dest, (local, expected) in expected_trees.items():
+            kind = remote_kind(dest)
+            actual = remote_tree(dest) if kind == "dir" else {}
+            print("PSE_ADMIN_MCP_TARGET_TREE name=" + local.name + " kind=" + str(kind) + " matched=" + str(sum(actual.get(p)==sha for p,sha in expected.items())) + " missing=" + str(sum(p not in actual for p in expected)) + " mismatched=" + str(sum(p in actual and actual[p]!=sha for p,sha in expected.items())) + " extra=" + str(len(set(actual)-set(expected))))
+        for rel in files:
+            dest=root+"/"+rel.as_posix();kind=remote_kind(dest)
+            matched=False
+            if kind=="file":
+                enter(dest.rsplit("/",1)[0]);matched=digest(rel.name)==hashlib.sha256((source/rel).read_bytes()).hexdigest()
+            print("PSE_ADMIN_MCP_TARGET_MU name="+rel.name+" kind="+str(kind)+" exact="+str(matched).lower())
+        if remote_kind(private_root) != "dir":
+            print("PSE_ADMIN_MCP_STAGE_COUNT=0");return
+        stages=[name for name,kind in children(private_root).items() if kind=="dir" and re.fullmatch("[a-f0-9]{16}-admin-mcp",name)]
+        print("PSE_ADMIN_MCP_STAGE_COUNT="+str(len(stages)))
+        for name in stages:
+            stage_path=private_root+"/"+name
+            actual=remote_tree(stage_path)
+            expected={}
+            for dest,(local,entries) in expected_trees.items():
+                expected.update({local.name+"/"+path:sha for path,sha in entries.items()})
+            for rel in files:expected[rel.name]=hashlib.sha256((source/rel).read_bytes()).hexdigest()
+            print("PSE_ADMIN_MCP_STAGE name="+name+" matched="+str(sum(actual.get(p)==sha for p,sha in expected.items()))+" missing="+str(sum(p not in actual for p in expected))+" mismatched="+str(sum(p in actual and actual[p]!=sha for p,sha in expected.items()))+" extra="+str(len(set(actual)-set(expected))))
+        return
+
     missing_trees = []
     missing_files = []
     for destination, (local, expected) in expected_trees.items():
@@ -587,29 +622,55 @@ def admin_mcp_release() -> None:
             enter(dest.rsplit("/",1)[0])
             if kind != "file" or digest(rel.name) != expected:
                 raise RuntimeError("Existing PSE admin MCP file differs; refusing overwrite")
-    print("PSE_ADMIN_MCP_PREFLIGHT=PASS missing_trees=" + str(len(missing_trees)) + " missing_mu=" + str(len(missing_files)))
+    print("PSE_ADMIN_MCP_PREFLIGHT=PASS missing_trees=" + str(len(missing_trees)) + " missing_mu=" + str(len(missing_files)),flush=True)
     if not args.deploy:
         return
     if not missing_trees and not missing_files:
         print("PSE_ADMIN_MCP_RELEASE=PASS already_exact=PASS writes=0")
         return
 
-    private_root = f"/domains/{wp.hostname}/.pse-agent-rollback"
-    domain_root = f"/domains/{wp.hostname}"
     if remote_kind(private_root) is None:
         enter(domain_root)
         ftp.mkd(".pse-agent-rollback")
     enter(private_root)
-    stage = private_root + "/" + release_id + "-admin-mcp"
-    assert remote_kind(stage) is None
-    enter(private_root);ftp.mkd(release_id + "-admin-mcp")
+    stage_name=args.resume_admin_mcp_stage or (release_id + "-admin-mcp")
+    stage=private_root+"/"+stage_name
+    if args.resume_admin_mcp_stage:
+        assert remote_kind(stage)=="dir", "Audited private stage missing"
+        # Validate complete stage inventory against the known artifact before repairing anything.
+        allowed={local.name+"/"+path for local,entries in expected_trees.values() for path in entries}
+        allowed.update(rel.name for rel in files)
+        actual_stage=remote_tree(stage)
+        assert set(actual_stage)<=allowed, "Unknown private stage entry; refusing mutation"
+        expected_dirs=set()
+        for path in allowed:
+            expected_dirs.update(str(p) for p in Path(path).parents if str(p)!=".")
+        def assert_stage_dirs(directory,prefix=""):
+            for name,kind in children(directory).items():
+                if kind=="dir":
+                    sub=prefix+name
+                    assert sub in expected_dirs, "Unknown private stage directory; refusing mutation"
+                    assert_stage_dirs(directory+"/"+name,sub+"/")
+        assert_stage_dirs(stage)
+    else:
+        assert remote_kind(stage) is None
+        enter(private_root);ftp.mkd(stage_name)
+        actual_stage={}
     activated_trees = []
     activated_files = []
     try:
         for dest in missing_trees:
             local, expected = expected_trees[dest]
             stage_dir = stage + "/" + local.name
-            enter(stage);ftp.mkd(local.name)
+            existing={path[len(local.name)+1:]:sha for path,sha in actual_stage.items() if path.startswith(local.name+"/")}
+            if existing==expected:
+                print("PSE_ADMIN_MCP_RESUME_VERIFIED_TREE="+local.name,flush=True)
+                continue
+            stage_kind=remote_kind(stage_dir)
+            if stage_kind is None:
+                enter(stage);ftp.mkd(local.name)
+            else:
+                assert args.resume_admin_mcp_stage and stage_kind=="dir"
             dirs = {Path(rel).parent.as_posix() for rel in expected}
             all_dirs = set()
             for path in dirs:
@@ -618,9 +679,16 @@ def admin_mcp_release() -> None:
                         all_dirs.add(parent.as_posix())
             for path in sorted(all_dirs, key=lambda p: (p.count("/"),p)):
                 parent, name = (stage_dir + "/" + path).rsplit("/",1)
-                enter(parent);ftp.mkd(name)
+                full=stage_dir+"/"+path
+                kind=remote_kind(full)
+                if kind is None:
+                    enter(parent);ftp.mkd(name)
+                else:
+                    assert args.resume_admin_mcp_stage and kind=="dir"
             previous_parent = None
             for rel in sorted(expected, key=lambda p: (Path(p).parent.as_posix(),p)):
+                if actual_stage.get(local.name+"/"+rel)==expected[rel]:
+                    continue
                 parent, name = (stage_dir + "/" + rel).rsplit("/",1)
                 if parent != previous_parent:
                     enter(parent)
@@ -629,9 +697,11 @@ def admin_mcp_release() -> None:
             # Full directory manifest verifies every staged byte exactly once.
             assert remote_tree(stage_dir) == expected, "PSE dependency stage hash mismatch"
         for rel in missing_files:
+            expected_sha=hashlib.sha256((source/rel).read_bytes()).hexdigest()
+            if actual_stage.get(rel.name)==expected_sha:continue
             enter(stage)
             ftp.storbinary("STOR " + rel.name, io.BytesIO((source / rel).read_bytes()))
-            assert digest(rel.name) == hashlib.sha256((source / rel).read_bytes()).hexdigest()
+            assert digest(rel.name) == expected_sha
         # Recheck all destination states immediately before activation; never replace.
         for dest in missing_trees:
             assert remote_kind(dest) is None

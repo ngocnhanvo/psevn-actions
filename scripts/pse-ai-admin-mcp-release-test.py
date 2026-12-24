@@ -71,8 +71,8 @@ with tempfile.TemporaryDirectory() as tmp:
         if name.startswith("esc-ai-oauth/") and "/vendor/" not in name:
             p=source/"wp-content/mu-plugins"/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(body)
     Path("validated-deps/SHA256SUMS").write_text("\n".join(hashlib.sha256(body).hexdigest()+"  "+name for name,body in payload.items())+"\n")
-    def command(fake,deploy,fail=False):
-        ns={"Path":Path,"source":source,"files":files,"root":ROOT,"ftp":fake,"enter":fake.cwd,"digest":fake.digest,"args":types.SimpleNamespace(deploy=deploy),"wp":types.SimpleNamespace(hostname="admin.pse.vn"),"release_id":"fixture","io":io,"hashlib":hashlib,"re":re}
+    def command(fake,deploy,fail=False,resume=None,audit=False):
+        ns={"Path":Path,"source":source,"files":files,"root":ROOT,"ftp":fake,"enter":fake.cwd,"digest":fake.digest,"args":types.SimpleNamespace(deploy=deploy,resume_admin_mcp_stage=resume,audit_admin_mcp_stage=audit),"wp":types.SimpleNamespace(hostname="admin.pse.vn"),"release_id":"fixture","io":io,"hashlib":hashlib,"re":re}
         exec(source_code,ns)
         with patch.object(urllib.request,"build_opener",return_value=Opener(fail)): ns["admin_mcp_release"]()
     f=Fake();command(f,False);assert f.writes==0
@@ -87,4 +87,13 @@ with tempfile.TemporaryDirectory() as tmp:
     try:command(g,True,fail=True);raise AssertionError("smoke failure unexpectedly accepted")
     except AssertionError:pass
     assert not g.files and not any(p.endswith("mcp-adapter") or p.endswith("esc-ai-oauth") for p in g.dirs)
+    h=Fake()
+    private="/domains/admin.pse.vn/.pse-agent-rollback"
+    stage=private+"/0123456789abcdef-admin-mcp"
+    h.dirs.update([private,stage,stage+"/mcp-adapter"])
+    h.files[stage+"/mcp-adapter/mcp-adapter.php"]=payload["mcp-adapter/mcp-adapter.php"]
+    before=h.writes;command(h,False,audit=True);assert h.writes==before
+    command(h,True,resume="0123456789abcdef-admin-mcp")
+    assert all(ROOT+"/"+p.as_posix() in h.files for p in files)
+    assert stage not in h.dirs
     print("PSE_ADMIN_MCP_FTPS_FIXTURE_PASS no production access")

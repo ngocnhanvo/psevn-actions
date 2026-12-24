@@ -1,0 +1,61 @@
+name: PSE admin MCP private staging read-only audit
+on:
+  push:
+    branches: [qa/pse-ai-admin-mcp-contingency-20261224]
+    paths: [.pse-ai-admin-mcp-audit-request]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: 73614d13dd6bcde14f641750bad52a2b05b02147
+          path: source-php
+          token: ${{secrets.SOURCE_REPO_PAT}}
+          persist-credentials: false
+          sparse-checkout: /wp-content/mu-plugins/
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: pse-validated-mcp-oauth
+          path: validated-deps
+          github-token: ${{github.token}}
+          repository: ngocnhanvo/psevn-actions
+          run-id: 51527575411
+      - name: Require original release terminal (no concurrent write)
+        env:
+          GH_TOKEN: ${{github.token}}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,urllib.request
+          from pathlib import Path
+          r=json.loads(Path('.pse-ai-admin-mcp-audit-request').read_text())
+          assert r=={'scope':'admin-mcp-readonly-audit','original_run':51528203612,'source_sha':'73614d13dd6bcde14f641750bad52a2b05b02147'}
+          req=urllib.request.Request('https://api.github.com/repos/ngocnhanvo/psevn-actions/actions/runs/51528203612',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
+          with urllib.request.urlopen(req,timeout=20) as res: data=json.load(res)
+          assert data['status']=='completed' and data['conclusion']!='success'
+          PY
+      - name: Read-only exact target and private stage hash inventory
+        env:
+          ENV_FILE: ${{secrets.ENV_FILE}}
+          FTP_SERVER: ${{secrets.FTP_SERVER}}
+          FTP_USERNAME: ${{secrets.FTP_USERNAME}}
+          FTP_PASSWORD: ${{secrets.FTP_PASSWORD}}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/pse-agent-ftps-release.py
+          test "$(cat validated-deps/SOURCE_SHA)" = '73614d13dd6bcde14f641750bad52a2b05b02147'
+          (cd validated-deps && sha256sum --quiet -c SHA256SUMS)
+          python3 -u scripts/pse-agent-ftps-release.py --admin-mcp-only --check-only --audit-admin-mcp-stage
