@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 import secrets
 import ssl
+import subprocess
 from urllib.parse import urlsplit
 
 PLUGIN = "wp-content/plugins/esc-visual-builder"
@@ -25,6 +26,7 @@ FILES = (
     "includes/item-section-ui.php",
     "includes/page-image.php",
     "includes/page-text.php",
+    "includes/rich-editor.php",
     "includes/section-independent.php",
     "includes/section-order.php",
     "includes/shared-footer-assets-ui.php",
@@ -68,6 +70,21 @@ if RIGHT_PANEL_ONLY:
     FILES = tuple(RIGHT_PANEL_BLOBS)
 
 
+# Narrow Advanced Editor release; never publish unrelated Builder code.
+RICH_EDITOR_ONLY = os.environ.get("PSE_BUILDER_RICH_EDITOR_ONLY") == "1"
+if RICH_EDITOR_ONLY:
+    if LABEL_ONLY or RIGHT_PANEL_ONLY:
+        raise RuntimeError("Conflicting scoped release modes")
+    FILES = (
+        "includes/rich-editor.php",
+        "includes/item-manager.php",
+        "includes/text-editor.php",
+        "includes/item-section-ui.php",
+        "includes/text-editor-ui.php",
+        "esc-visual-builder.php",
+    )
+
+
 def git_blob(data: bytes) -> str:
     raw = data.replace(b"\r\n", b"\n")
     return hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
@@ -99,7 +116,7 @@ def main() -> None:
     files_on_disk = {"esc-visual-builder.php"} | {
         "includes/" + p.name for p in (SOURCE / "includes").glob("*.php")
     }
-    if not (LABEL_ONLY or RIGHT_PANEL_ONLY) and files_on_disk != set(FILES):
+    if not (LABEL_ONLY or RIGHT_PANEL_ONLY or RICH_EDITOR_ONLY) and files_on_disk != set(FILES):
         raise RuntimeError("Visual Builder manifest does not match source tree")
     for name in FILES:
         if not (SOURCE / name).is_file() or (SOURCE / name).stat().st_size == 0:
@@ -131,7 +148,7 @@ def main() -> None:
         raise RuntimeError("Missing FTPS credentials")
 
     docroot = parse_origin()
-    if (LABEL_ONLY or RIGHT_PANEL_ONLY) and docroot != "/domains/admin.pse.vn/public_html":
+    if (LABEL_ONLY or RIGHT_PANEL_ONLY or RICH_EDITOR_ONLY) and docroot != "/domains/admin.pse.vn/public_html":
         raise RuntimeError("Wrong project origin for scoped Builder release")
     root = docroot + "/" + PLUGIN
     client = ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=35)
@@ -204,6 +221,19 @@ def main() -> None:
                 if live not in (previous, expected):
                     raise RuntimeError("Unapproved right panel production drift: " + rel)
                 print("PSE_RIGHT_PANEL_PREDECESSOR=PASS " + rel)
+            if RICH_EDITOR_ONLY:
+                baseline = os.environ.get("PSE_BUILDER_BASE_SHA", "")
+                if not re.fullmatch(r"[0-9a-f]{40}", baseline):
+                    raise RuntimeError("Missing rich editor baseline")
+                previous = subprocess.run(["git", "-C", "source-php", "show", baseline + ":" + PLUGIN + "/" + rel],
+                                          capture_output=True, check=False)
+                live = sha(read(name)) if exists(name) else None
+                baseline_digest = sha(previous.stdout) if previous.returncode == 0 else None
+                if previous.returncode != 0 and rel != "includes/rich-editor.php":
+                    raise RuntimeError("Missing baseline file " + rel)
+                if live not in (baseline_digest, digest):
+                    raise RuntimeError("Unapproved production drift: " + rel)
+                print("PSE_RICH_EDITOR_PREDECESSOR=PASS " + rel)
             if exists(name) and sha(read(name)) == digest:
                 print("PSE_BUILDER_FTPS unchanged=" + rel)
                 continue
