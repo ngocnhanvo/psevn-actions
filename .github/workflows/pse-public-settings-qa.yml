@@ -1,0 +1,41 @@
+name: PSE public prompts and branding regression
+on:
+  push:
+    branches: [qa/pse-public-settings-20261224]
+    paths: ['.github/workflows/pse-public-settings-qa.yml']
+permissions:
+  contents: read
+jobs:
+  php:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: 9397444aa389297f4325f21d5b8417269aa420c8
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          sparse-checkout: |
+            wp-content/mu-plugins/esc-agent/src/Core
+            wp-content/mu-plugins/pse-public-chat-settings.php
+            wp-content/mu-plugins/pse-ai-llm-manager.php
+            tests/pse-public-chat-settings-test.php
+          sparse-checkout-cone-mode: false
+      - run: php tests/pse-public-chat-settings-test.php
+  astro:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-astro
+          ref: 25190dec2d072f06ffd544a078eeda1610eb7272
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          sparse-checkout: |
+            src/lib/pseAgentBranding.ts
+            tests/pse-agent-branding.test.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/pse-agent-branding.test.mjs
