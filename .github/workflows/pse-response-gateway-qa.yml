@@ -9,13 +9,23 @@ jobs:
   qa:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root-fixture
+          MARIADB_DATABASE: guard
+          MARIADB_USER: guard
+          MARIADB_PASSWORD: guard-fixture
+        ports: ['3306:3306']
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=4s --health-retries=20
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - id: input
         run: |
-          SHA=$(cat .pse-response-gateway-qa-request 2>/dev/null || echo a9edac1654673c1e845f36c61aee3918b4e5e36c)
+          SHA=$(cat .pse-response-gateway-qa-request 2>/dev/null || echo e18d15e6fe78788d5a0bff083b88e3039385fb51)
           [[ "$SHA" =~ ^[a-f0-9]{40}$ ]]
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
@@ -28,3 +38,15 @@ jobs:
       - run: |
           cd source-php
           php tests/pse-response-cache-test.php
+          php tests/pse-spam-guard-test.php
+          php tests/pse-public-chat-settings-test.php
+          php -l wp-content/mu-plugins/esc-agent.php
+          php -l wp-content/mu-plugins/esc-agent/src/Core/PseResponseGateway.php
+          php -l wp-content/mu-plugins/esc-agent/src/Core/PseSpamGuard.php
+          php -l wp-content/mu-plugins/esc-agent/src/Core/ConversationAudit.php
+          php tests/pse-response-gateway-mariadb.php init
+          php tests/pse-response-gateway-mariadb.php
+          seq 1 20 | xargs -P 20 -I '{}' php tests/pse-response-gateway-mariadb.php worker '{}' > /tmp/pse-response-results
+          test "$(grep -xc MISS /tmp/pse-response-results)" = 1
+          test "$(grep -xc HIT /tmp/pse-response-results)" = 19
+          php tests/pse-response-gateway-mariadb.php verify
