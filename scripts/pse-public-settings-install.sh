@@ -37,7 +37,7 @@ printf '/*\nTheme Name: PSE local QA\nVersion: 1.0\n*/\n' > wp-content/themes/ps
 printf '<?php echo "PSE local QA";' >wp-content/themes/pse-fixture/index.php
 # Limit auto-loaded mu plugins to the files under test. The original source is intact.
 mkdir -p /tmp/pse-unused-mu
-for f in wp-content/mu-plugins/*.php; do case "$(basename "$f")" in pse-public-chat-settings.php|pse-ai-llm-manager.php|pse-ai-key-vault.php) ;; *) mv "$f" /tmp/pse-unused-mu/ ;; esac; done
+for f in wp-content/mu-plugins/*.php; do case "$(basename "$f")" in esc-ai-admin-agent.php|pse-ai-admin-runtime.php|pse-public-chat-settings.php|pse-ai-llm-manager.php|pse-ai-key-vault.php) ;; *) mv "$f" /tmp/pse-unused-mu/ ;; esac; done
 cat >fixture-install.php <<'PHP'
 <?php
 define('WP_INSTALLING',true);
@@ -69,10 +69,6 @@ cat >wp-content/mu-plugins/fixture-only.php <<'PHP'
 require_once __DIR__.'/esc-agent/src/Core/LlmProviderConfig.php';
 add_action('acf/init',static function(){
  acf_add_local_field_group(['key'=>'group_pse_fixture','title'=>'Fixture Language','fields'=>[['key'=>'field_pse_fixture_lang','name'=>'product_lang','label'=>'Language','type'=>'select','choices'=>['vi'=>'Vietnamese','en'=>'English','fr'=>'French']]],'location'=>[[['param'=>'post_type','operator'=>'==','value'=>'page']]]]);
-});
-add_action('admin_menu',static function(){
- add_menu_page('ESC AI','ESC AI','manage_options','esc-ai-admin-agent',static function(){});
- add_submenu_page('esc-ai-admin-agent','Cấu hình AI','Cấu hình AI','manage_options','esc-ai-admin-models','pse_agent_llm_admin_page');
 });
 add_filter('pre_http_request',static function($pre,$args,$url){if(preg_match('~api\\.(openai|anthropic|groq)\\.com|generativelanguage\\.googleapis\\.com~',$url))throw new RuntimeException('Unexpected LLM in public settings QA'); return new WP_Error('fixture_external_blocked','Local QA outbound disabled');},10,3);
 PHP
