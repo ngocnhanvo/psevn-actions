@@ -30,8 +30,11 @@ try{
  assert(!((await dialog.innerText()).includes('Không thể tải hội thoại')));
  await page.locator('#pse-agent-modal-close').click();
  await dialog.waitFor({state:'hidden'});
- await page.goto(wp+'/wp-admin/tools.php?page=pse-agent-conversations&show_hidden=1&session='+encodeURIComponent(detailURL.searchParams.get('session')));
- await page.waitForURL(u=>u.pathname==='/wp-admin/admin.php'&&u.searchParams.get('show_hidden')==='1'&&u.searchParams.get('session')===detailURL.searchParams.get('session'));
+ console.log('PSE_ESC_AI_SIDEBAR_DASHBOARD_AJAX=PASS');
+ const legacy=await page.goto(wp+'/wp-admin/tools.php?page=pse-agent-conversations&show_hidden=1&session='+encodeURIComponent(detailURL.searchParams.get('session')));
+ const actual=new URL(page.url());
+ console.log('legacy status='+legacy.status()+' path='+actual.pathname+' sameSession='+(actual.searchParams.get('session')===detailURL.searchParams.get('session'))+' hidden='+actual.searchParams.get('show_hidden'));
+ assert.equal(actual.pathname,'/wp-admin/admin.php');assert.equal(actual.searchParams.get('show_hidden'),'1');assert.equal(actual.searchParams.get('session'),detailURL.searchParams.get('session'));
  await page.locator('#pse-agent-conversation-detail').waitFor();
  const guest=await browser.newContext(); const res=await guest.request.get(url);assert(!((await res.text()).includes('LLM Abuse Protection')));await guest.close();
  console.log('PSE_ESC_AI_CONVERSATION_MENU_PRODUCTION=PASS sidebar=1 old_tools=0 route=admin.php cache_dashboard=PASS AJAX_modal=PASS legacy_bookmark=PASS logged_out=denied writes=0');
