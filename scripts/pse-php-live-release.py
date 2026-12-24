@@ -21,7 +21,7 @@ SOURCE = Path("source-php")
 # signed Delta ZIP PHP contracts or the redirect log endpoint; all other
 # authorized releases stay unchanged.
 RELEASE_SCOPE = os.environ.get("PSE_PHP_RELEASE_SCOPE", "full")
-if RELEASE_SCOPE not in ("full", "delta", "redirect", "page-snapshot", "page-shortcut", "joomla-source-title", "multilingual-admin", "rest-perf", "build-status", "seo", "category-registry", "product-category-logs", "product-logs", "caption-alignment"):
+if RELEASE_SCOPE not in ("full", "delta", "redirect", "page-snapshot", "page-shortcut", "joomla-source-title", "multilingual-admin", "rest-perf", "build-status", "seo", "category-registry", "product-category-logs", "product-logs", "caption-alignment", "esc-live-parity"):
     raise ValueError("Unsupported PSE PHP release scope")
 ALL_FILES = (
     "esc-tool/image.php",
@@ -83,7 +83,28 @@ CAPTION_ALIGNMENT_FILES = (
     "wp-content/mu-plugins/pse-caption-alignment.css",
 )
 SEO_FILES = ("wp-content/mu-plugins/esc-seo-files.php",)
-FILES = (DELTA_FILES if RELEASE_SCOPE == "delta" else
+ESC_LIVE_PARITY_FILES = (
+    "wp-content/plugins/esc-table/includes/esc-mini-dependency-contracts.php",
+    "wp-content/plugins/github-trigger/esc-live-fence.php",
+    "wp-content/plugins/github-trigger/esc-live-products.php",
+    "wp-content/plugins/github-trigger/esc-live-publish.php",
+    "wp-content/plugins/github-trigger/esc-live-scope.php",
+    "wp-content/plugins/github-trigger/esc-live-setting.php",
+    "wp-content/plugins/github-trigger/esc-live-spool.php",
+    "wp-content/plugins/github-trigger/esc-live-worker.php",
+    "wp-content/plugins/github-trigger/vcs-mini-events.php",
+    "wp-content/plugins/esc-table/esc-table.php",
+    "wp-content/plugins/esc-table/controllers/controller-admin_ajax.php",
+    "wp-content/themes/vibe-code-theme/inc/tablepress/endpoint.php",
+    "wp-content/themes/vibe-code-theme/inc/tablepress/index.php",
+    "wp-content/plugins/github-trigger/pages/endpoint.php",
+    "wp-content/mu-plugins/pse-home-mini.php",
+    "wp-content/plugins/github-trigger/vcs-hook.php",
+    "wp-content/plugins/github-trigger/vcs-build-trigger.php",
+    "pse-unzip.php",
+)
+FILES = (ESC_LIVE_PARITY_FILES if RELEASE_SCOPE == "esc-live-parity" else
+         DELTA_FILES if RELEASE_SCOPE == "delta" else
          REDIRECT_FILES if RELEASE_SCOPE == "redirect" else
          PAGE_SNAPSHOT_FILES if RELEASE_SCOPE == "page-snapshot" else
          PAGE_SHORTCUT_FILES if RELEASE_SCOPE == "page-shortcut" else
@@ -114,7 +135,7 @@ for line in env.splitlines():
 base=urlsplit(vals.get("WC_URL",""))
 assert base.scheme=="https" and base.hostname and base.port in (None,443) and base.path in ("","/")
 assert not base.query and not base.fragment and not base.username and not base.password
-if RELEASE_SCOPE in ("category-registry", "product-category-logs", "product-logs", "page-snapshot", "caption-alignment") and base.hostname != "admin.pse.vn":
+if RELEASE_SCOPE in ("category-registry", "product-category-logs", "product-logs", "page-snapshot", "caption-alignment", "esc-live-parity") and base.hostname != "admin.pse.vn":
     raise ValueError("PSE WordPress production origin does not match admin.pse.vn")
 root=f"/domains/{base.hostname}/public_html"
 for name in FILES:

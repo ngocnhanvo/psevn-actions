@@ -337,6 +337,21 @@ jobs:
                   'sitemap_revision':state['revision'],
               },handle)
           PY
+          # Each source release has a unique generation; the signed receiver
+          # rejects activation if a newer Live epoch exists.
+          python3 - <<'PY'
+          import json,os,re,secrets
+          from pathlib import Path
+          inventory=json.loads(Path(".pse-remote-image-manifest.json").read_text())
+          live=inventory.get("live")
+          if not isinstance(live,dict) or "epoch" not in live:
+              raise RuntimeError("PSE signed Live Build preflight is required")
+          if live["epoch"] is not None and not re.fullmatch(r"[a-f0-9]{32}",str(live["epoch"])):
+              raise RuntimeError("Invalid PSE live epoch")
+          if not Path("deploy/client/data/esc-live-mounts.json").is_file():
+              raise RuntimeError("Missing PSE dependency graph from compatible Astro build")
+          Path("deploy/client/esc-live-release.json").write_text(json.dumps({"commit":os.environ["PSE_DEPLOY_COMMIT"],"release_id":secrets.token_hex(16),"live_epoch":live["epoch"]}))
+          PY
           test ! -e deploy/.env
           test -s deploy/server/entry.mjs
           test -s deploy/client/index.html
