@@ -7,7 +7,13 @@ try{
  let writes=0;
  await ctx.route('**/wp-json/esc-builder/v1/**',route=>{
    const p=new URL(route.request().url()).pathname;
-   if(/\/(?:save-|insert-|delete-|swap-|remove-|duplicate-)/.test(p)){writes++;return route.abort();}
+   if(/\/(?:save-|insert-|delete-|swap-|remove-|duplicate-)/.test(p)){
+     let data={};try{data=route.request().postDataJSON()||{};}catch{}
+     // Existing Builder probes section capabilities by calling only these
+     // validated dry-run routes; their native PHP handlers return no_write.
+     const dryProbe=['remove-section','duplicate-section-shared','duplicate-section-independent'].includes(p.split('/').pop())&&data.dry_run===true;
+     if(!dryProbe){writes++;console.log('Unexpected actual mutation route '+p);return route.abort();}
+   }
    return route.continue();
  });
  const page=await ctx.newPage();
