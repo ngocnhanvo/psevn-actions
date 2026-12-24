@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/psevn-php
-          ref: bff101fa4c5ef2fea71998372fc98232511fae96
+          ref: efbf6f74926511fde6c990f02e3e256e39b16e7d
           token: ${{ secrets.SOURCE_REPO_PAT }}
           path: php
           persist-credentials: false
@@ -23,7 +23,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C php rev-parse HEAD)" = 'bff101fa4c5ef2fea71998372fc98232511fae96'
+          test "$(git -C php rev-parse HEAD)" = 'efbf6f74926511fde6c990f02e3e256e39b16e7d'
           cd php/wp-content/plugins/esc-visual-builder
           for file in esc-visual-builder.php includes/{rich-editor,item-manager,item-section-ui,text-editor,text-editor-ui}.php tests/items-and-sections.test.php; do php -l "$file"; done
           php tests/items-and-sections.test.php
