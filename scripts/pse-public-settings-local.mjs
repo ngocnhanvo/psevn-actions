@@ -1,0 +1,36 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+const base='http://127.0.0.1:8080';
+const state=()=>JSON.parse(execFileSync('php',['public_html/fixture-state.php'],{encoding:'utf8'}));
+const before=state();
+const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+try {
+ const context=await browser.newContext();
+ await context.route('**/*',route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+ const p=await context.newPage();
+ await p.goto(base+'/wp-login.php');await p.locator('#user_login').fill('psefixtureadmin');await p.locator('#user_pass').fill('fixture-admin-only-password');await p.locator('#wp-submit').click();await p.waitForURL(/wp-admin/);
+ const old=base+'/wp-admin/tools.php?page=pse-agent-llm', models=base+'/wp-admin/admin.php?page=esc-ai-admin-models';
+ await p.goto(old);
+ const reception=p.locator('[name=public_reception_prompt]'), response=p.locator('[name=public_response_prompt]');
+ assert.match(await reception.inputValue(),/PSE/);assert.match(await response.inputValue(),/PSE/);
+ await p.goto(models);
+ await reception.fill('Fixture reception only PSE');await response.fill('Fixture response only PSE');
+ await p.getByRole('button',{name:'Lưu system prompt chatbot'}).click();await p.waitForURL(/admin\.php\?page=esc-ai-admin-models.*pse_public_notice=saved/);
+ assert.equal(await reception.inputValue(),'Fixture reception only PSE');assert.equal(await response.inputValue(),'Fixture response only PSE');
+ await p.goto(old);assert.equal(await reception.inputValue(),'Fixture reception only PSE');
+ const langs=p.locator('#pse-brand-language');
+ assert.deepEqual(await langs.locator('option').evaluateAll(nodes=>nodes.map(x=>x.value)),['vi','en','fr']);
+ await langs.selectOption('vi');await p.locator('#brand_vi_title').fill('Trợ lý thử nghiệm');
+ await langs.selectOption('en');await p.locator('#brand_en_title').fill('PSE helper');await p.locator('#brand_en_launcher').fill('Ask PSE');
+ await p.locator('#brand_en_greeting').fill('Hello from PSE');
+ await langs.selectOption('vi');assert.equal(await p.locator('#brand_vi_title').inputValue(),'Trợ lý thử nghiệm');
+ await langs.selectOption('en');assert.equal(await p.locator('#brand_en_greeting').inputValue(),'Hello from PSE');
+ await p.getByRole('button',{name:'Lưu giao diện Agent'}).click();await p.waitForURL(/tools\.php\?page=pse-agent-llm.*pse_public_notice=saved/);
+ assert.equal(await langs.inputValue(),'en');assert.equal(await p.locator('#brand_en_title').inputValue(),'PSE helper');
+ const result=await context.request.get(base+'/wp-json/esc-agent/v1/public-branding');
+ assert.equal(result.status(),200);const data=await result.json();
+ assert.equal(data.en.greeting,'Hello from PSE');assert.equal(data.en.resetGreeting,'Hello from PSE');assert.equal(data.vi.title,'Trợ lý thử nghiệm');assert.equal(data.fr.title,'Trợ lý AI PSE');
+ assert.deepEqual(Object.keys(data).sort(),['avatar','en','fr','vi']);assert.deepEqual(state(),before);
+ console.log('PSE_NATIVE_PROMPTS_BRANDING_ACF_LANES_VAULT_UNCHANGED_PASS');
+}finally{await browser.close();}
