@@ -28,6 +28,66 @@ try {
     await Promise.all([page.waitForLoadState('domcontentloaded'),page.locator('#wp-submit').click()]);
   }
   if(page.url().includes('wp-login'))throw Error('WordPress login rejected');
+  if(process.env.PSE_RIGHT_PANEL_QA==='1'){
+    if(wp.origin!=='https://admin.pse.vn')throw Error('Wrong project for right panel QA');
+    const id=await page.evaluate(async()=>{
+      const r=await fetch('/wp-json/wp/v2/pages?slug=thanh-tuu&status=publish&_fields=id,slug,status',{credentials:'same-origin',cache:'no-store'});
+      const rows=await r.json().catch(()=>[]);
+      if(!r.ok||!Array.isArray(rows)||rows.length!==1||rows[0].slug!=='thanh-tuu'||rows[0].status!=='publish')return null;
+      return rows[0].id;
+    });
+    if(!Number.isSafeInteger(id))throw Error('Cannot resolve published achievement page');
+    await page.goto(wp.origin+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page='+id,{waitUntil:'domcontentloaded',timeout:60000});
+    const frame=page.frameLocator('#esc-vb-frame');
+    const cards=frame.locator('.pse-award-card[data-esc-builder-row]');
+    await cards.first().waitFor({state:'visible',timeout:90000});
+    await frame.locator('style[data-esc-vb-item-pick-style]').waitFor({state:'attached',timeout:45000});
+    const publicOrder=await cards.evaluateAll(nodes=>nodes.map(x=>x.getAttribute('data-pse-award-year')));
+    if(publicOrder.length<2)throw Error('Missing achievement items');
+    let unexpectedWrites=0;
+    await page.route('**/wp-json/esc-builder/v1/**',async route=>{
+      const path=new URL(route.request().url()).pathname;
+      if(/\/(?:save|swap|delete|add|insert|duplicate|remove|replace)-/.test(path)){
+        // Existing section capability dry-runs are permitted, never writes.
+        let body={};try{body=JSON.parse(route.request().postData()||'{}')}catch{}
+        if(body.dry_run!==true){unexpectedWrites++;await route.abort();return;}
+      }
+      await route.continue();
+    });
+    const first=cards.first().locator('.pse-award-card__year');
+    await first.click();
+    const item=page.locator('#esc-vb-item-panel');
+    const sort=page.locator('#esc-vb-item-sort-open');
+    await item.waitFor({state:'visible',timeout:30000});
+    await page.waitForFunction(()=>{
+      const app=document.getElementById('esc-vb-app');
+      const sort=document.getElementById('esc-vb-item-sort-open');
+      return app.classList.contains('esc-vb-has-selection')&&!document.querySelector('.esc-vb-sidebar').hasAttribute('data-esc-vb-loading')&&!sort.hidden&&!sort.disabled;
+    },null,{timeout:30000});
+    const state=await page.evaluate(()=>{
+      const sidebar=document.querySelector('.esc-vb-sidebar');
+      const panel=document.getElementById('esc-vb-item-panel');
+      const footer=document.getElementById('esc-vb-section-order-panel');
+      const refresh=document.getElementById('esc-vb-refresh-section');
+      const internal=document.getElementById('esc-vb-builder-internal-state');
+      return {first:sidebar.firstElementChild===panel,last:sidebar.lastElementChild===footer,
+        refresh:footer.querySelector('.esc-vb-section-footer-actions')?.contains(refresh)===true,
+        technicalHidden:internal?.hidden===true&&getComputedStyle(internal).display==='none',
+        refreshUnique:document.querySelectorAll('#esc-vb-refresh-section').length===1,
+        ordered:panel.getBoundingClientRect().top<footer.getBoundingClientRect().top,
+        sectionsVisible:footer.getBoundingClientRect().height>0};
+    });
+    if(!Object.values(state).every(Boolean))throw Error('Right panel order mismatch: '+JSON.stringify(state));
+    console.log('PSE_RIGHT_PANEL_ORDER=PASS '+JSON.stringify(state));
+    await sort.click();
+    await page.locator('#esc-vb-item-sort-body').waitFor({state:'visible',timeout:30000});
+    await page.waitForFunction(()=>/Chưa chọn/.test(document.getElementById('esc-vb-item-sort-target')?.textContent||''),null,{timeout:30000});
+    await page.locator('#esc-vb-item-sort-cancel').click();
+    await page.locator('#esc-vb-item-sort-body').waitFor({state:'hidden',timeout:30000});
+    const after=await cards.evaluateAll(nodes=>nodes.map(x=>x.getAttribute('data-pse-award-year')));
+    if(JSON.stringify(after)!==JSON.stringify(publicOrder)||unexpectedWrites)throw Error('Cancel changed awards or attempted write');
+    console.log('PSE_RIGHT_PANEL_AWARDS_SORT_CANCEL=PASS cards='+after.length+' NO_CMS_WRITE=PASS NO_BUILD=PASS');
+  }else{
   await page.goto(wp.origin+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder',{waitUntil:'domcontentloaded',timeout:60000});
   const selector=page.locator('#esc-vb-page');
   await selector.waitFor({state:'visible',timeout:30000});
@@ -1327,6 +1387,22 @@ try {
   }else{
     console.log('PSE_BUILDER_SKELETON_FOCUSED=PASS real_image=PASS quick=PASS slow=PASS rapid_10=PASS footer_rapid=PASS NO_CMS_WRITE=PASS NO_BUILD=PASS');
   }
+  }
+} catch(error) {
+  if(process.env.PSE_RIGHT_PANEL_QA==='1'){
+    const message=String(error?.message||'QA failed').split('\n')[0].replace(/https?:\/\/\S+/g,'[URL]');
+    console.error('PSE_RIGHT_PANEL_QA_FAILED '+message);process.exitCode=1;
+  }else throw error;
 } finally {
+  if(process.env.PSE_RIGHT_PANEL_QA==='1'){
+    try{
+      const href=await page.locator('#wp-admin-bar-logout a').getAttribute('href',{timeout:2500});
+      const logout=new URL(href,wp.origin);
+      if(logout.origin===wp.origin&&logout.pathname==='/wp-login.php'&&logout.searchParams.get('action')==='logout'){
+        await page.goto(logout.href,{waitUntil:'domcontentloaded',timeout:15000});
+        console.log('PSE_RIGHT_PANEL_QA_LOGOUT=PASS');
+      }
+    }catch{console.log('PSE_RIGHT_PANEL_QA_LOGOUT=UNCONFIRMED')}
+  }
   await browser.close();
 }

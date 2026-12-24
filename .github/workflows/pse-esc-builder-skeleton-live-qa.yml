@@ -37,5 +37,8 @@ jobs:
           if grep -qx FOCUSED_SKELETON .pse-esc-builder-skeleton-qa-request; then
             export PSE_SKELETON_FOCUSED_QA=1
           fi
+          if grep -qx RIGHT_PANEL_ONLY .pse-esc-builder-skeleton-qa-request; then
+            export PSE_RIGHT_PANEL_QA=1
+          fi
           node scripts/pse-esc-builder-skeleton-live-qa.mjs
           echo 'PSE_G1_SKELETON_LIVE=PASS NO_CMS_WRITE=PASS NO_BUILD=PASS'
