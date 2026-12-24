@@ -1,6 +1,6 @@
 {
-  "reason": "User-approved PSE spam guard; exact PHP production 51541779779 PASS, Astro guard source QA 51542023045 PASS. Show explicit spam message and optional trusted client buckets; preserve branding and mobile header.",
-  "expected_source_sha": "447a2f5cc507c30743776acc2e5e1e68afc396fd",
+  "reason": "User-authorized ESC Live Build parity; PHP release 51569842432 PASS, VPS controller refresh 51570369215 PASS. Establish fenced Full Build baseline before enabling Live Build.",
+  "expected_source_sha": "2ae7a7bebf13de075fbf26ccb90cefbda89d3958",
   "verify_public_branding": true,
   "verify_mobile_header": true,
   "verify_slogan_font": true,
