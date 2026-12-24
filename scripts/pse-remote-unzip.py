@@ -220,6 +220,8 @@ def main():
         return
 
     if mode == "manifest":
+        # Reject stale preflight left by a previous persistent runner attempt.
+        Path("source/.pse-remote-image-manifest.json").unlink(missing_ok=True)
         # Existing v2 PHP may not yet support manifest. Only this one expected
         # compatibility response causes FULL ZIP fallback (never auth failure).
         try:
@@ -253,6 +255,25 @@ def main():
             if total > 524288000:
                 raise RuntimeError("Signed image inventory too large")
         inventory = {"images": images}
+        # Read authenticated Live generation and only stable source identifiers.
+        live = result.get("live")
+        if live is not None:
+            if (not isinstance(live, dict) or "epoch" not in live
+                    or (live["epoch"] is not None and
+                        not re.fullmatch(r"[a-f0-9]{32}", str(live["epoch"])))):
+                raise RuntimeError("Invalid PSE Live Build epoch")
+            for field in ("groups", "pages", "posts", "tables"):
+                values = live.get(field)
+                if not isinstance(values, list) or len(values)>20000:
+                    raise RuntimeError("Invalid PSE Live Build handoff")
+                if field == "tables":
+                    if any(not isinstance(v,str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,80}",v) for v in values):
+                        raise RuntimeError("Invalid ESC Table handoff")
+                elif any(type(v) is not int or v<=0 for v in values):
+                    raise RuntimeError("Invalid CMS identity handoff")
+            inventory["live"] = live
+            print("PSE_LIVE_PREFLIGHT=PASS")
+
         # The signed PHP inventory may optionally include client-only HTML,
         # CSS/JS/JSON and v2 approved public fonts/media, all signed by PHP.
         # Older PHP has no 'static' key: full ZIP fallback.
@@ -376,6 +397,8 @@ def main():
     if not archive.is_file():
         raise ValueError("No Astro deployment ZIP exists")
     # Archived recovery ZIPs from a previous domain must not be deployed to a new domain.
+    live_epoch_marker = None
+    has_live_marker = False
     with ZipFile(archive) as zf:
         staging = os.environ.get("PSE_STAGING_SOURCE") == "github"
         production = os.environ.get("PSE_PRODUCTION_SOURCE") == "master"
@@ -401,6 +424,18 @@ def main():
             packaged_url = env_value(packaged_env, "WC_URL_CLIENT")
             if validate_url(packaged_url)[1] != client_host:
                 raise ValueError("Archived ZIP was built for a different frontend domain")
+        if "client/esc-live-release.json" in zf.namelist():
+            if not (production or staging):
+                raise ValueError("Live marker requires signed modern source provenance")
+            live_marker = json.loads(zf.read("client/esc-live-release.json"))
+            if (not isinstance(live_marker, dict) or "live_epoch" not in live_marker
+                    or not re.fullmatch(r"[a-f0-9]{32}", str(live_marker.get("release_id")))
+                    or live_marker.get("commit") != manifest.get("commit")
+                    or (live_marker["live_epoch"] is not None and
+                        not re.fullmatch(r"[a-f0-9]{32}",str(live_marker["live_epoch"])))):
+                raise ValueError("Invalid fenced PSE release marker")
+            has_live_marker = True
+            live_epoch_marker = live_marker["live_epoch"]
         if "server/entry.mjs" not in zf.namelist():
             raise ValueError("Deployment ZIP is missing Astro server entry")
         if "client/index.html" not in zf.namelist():
@@ -413,6 +448,8 @@ def main():
     unpack_body = {
         "action": "unpack", **common, "sha256": expected,
     }
+    if has_live_marker:
+        unpack_body["live_epoch"] = live_epoch_marker
     ticket_path = Path("source/.pse-prepared-reuse.json")
     if ticket_path.is_file() and not ticket_path.is_symlink():
         ticket = json.loads(ticket_path.read_text(encoding="utf-8"))
