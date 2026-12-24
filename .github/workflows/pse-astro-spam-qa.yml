@@ -1,0 +1,41 @@
+name: PSE Astro spam response and source-bucket QA
+on:
+  push:
+    branches: [qa/pse-spam-guard-20261224]
+    paths: [.github/workflows/pse-astro-spam-qa.yml]
+permissions:
+  contents: read
+jobs:
+  astro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-astro
+          ref: 447a2f5cc507c30743776acc2e5e1e68afc396fd
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Real source identity and rejection tests
+        run: |
+          node tests/pse-agent-abuse.test.mjs
+          node tests/pse-agent-branding.test.mjs
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const json=fs.readFileSync('src/pages/api/agent/chat.ts','utf8');
+          const sse=fs.readFileSync('src/pages/api/agent/chat-stream.ts','utf8');
+          const proxy=fs.readFileSync('src/lib/pseAgentWp.ts','utf8');
+          for(const route of [json,sse]){
+            assert.match(route,/trustedClientAddress\(context\.clientAddress/);
+            assert.match(route,/agentRejectionMessage\(upstream\)/);
+            assert.match(route,/sourceAddress\)/);
+          }
+          assert.match(sse,/agentRejectionMessage\(json\)/);
+          assert.match(proxy,/sourceBucket\(clientAddress, String\(avas.WOO_SECRET\)\)/);
+          assert.match(proxy,/"X-ESC-Agent-Source": bucket/);
+          console.log('PSE_ASTRO_ROUTE_PARITY=PASS');
+          JS
