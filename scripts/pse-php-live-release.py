@@ -152,6 +152,7 @@ assert "nghiencuukhoahoc-actions" not in trigger_php
 ftp=ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=25)
 id=secrets.token_hex(8)
 processed=[]
+created_live_includes=False
 def in_dir(directory):
     ftp.cwd(directory)
     actual=ftp.pwd().rstrip("/")
@@ -189,9 +190,23 @@ try:
             in_dir(root)
     print("PSE_PHP_RELEASE tls=PASS identity=PASS wp_docroot=PASS")
 
+    if RELEASE_SCOPE == "esc-live-parity":
+        parent=root+"/wp-content/plugins/esc-table"
+        in_dir(parent)
+        assert exists("esc-table.php"), "PSE ESC Table plugin not installed"
+        try:
+            in_dir(parent+"/includes")
+        except ftplib.error_perm as exc:
+            if not str(exc).startswith("550"): raise
+            in_dir(parent)
+            ftp.mkd("includes")
+            created_live_includes=True
+            in_dir(parent+"/includes")
+            print("PSE_PHP_RELEASE created=esc-table/includes")
     for rel in FILES:
         directory=root+"/"+str(Path(rel).parent).replace("\\","/")
         if directory.endswith("/."):directory=root
+        if RELEASE_SCOPE == "esc-live-parity": print("PSE_PHP_RELEASE checking="+rel,flush=True)
         in_dir(directory)
         name=Path(rel).name
         b=(SOURCE/rel).read_bytes()
@@ -232,6 +247,12 @@ except BaseException as err:
             elif ent["activated"]:
                 delete_if_exists(ent["name"])
             delete_if_exists(ent["tmp"])
+        except Exception:
+            rollback_ok=False
+    if created_live_includes:
+        try:
+            in_dir(root+"/wp-content/plugins/esc-table")
+            ftp.rmd("includes")
         except Exception:
             rollback_ok=False
     print("PSE_PHP_RELEASE rollback="+("PASS" if rollback_ok else "PARTIAL_MANUAL_REVIEW_REQUIRED"))
