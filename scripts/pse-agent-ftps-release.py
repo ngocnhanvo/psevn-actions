@@ -552,15 +552,57 @@ def admin_mcp_release() -> None:
         return children(parent).get(name)
 
     def remote_tree(path: str, prefix: str = "") -> dict[str,str]:
-        out = {}
-        items = children(path)
-        # One checked CWD per directory, not per payload file.
-        for name, kind in items.items():
-            if kind == "file":
-                out[prefix + name] = digest(name)
-        for name, kind in items.items():
-            if kind == "dir":
-                out.update(remote_tree(path + "/" + name, prefix + name + "/"))
+        # Readback sessions only; the single existing guarded session owns every write.
+        def inventory(folder, sub=""):
+            found=[]
+            for name,kind in children(folder).items():
+                if kind=="file":
+                    found.append(sub+name)
+                else:
+                    found.extend(inventory(folder+"/"+name,sub+name+"/"))
+            return found
+        rels=inventory(path)
+        if args.resume_admin_mcp_stage and len(rels)>=32 and isinstance(ftp,ftplib.FTP_TLS):
+            from concurrent.futures import ThreadPoolExecutor
+            def verify_chunk(chunk):
+                worker=ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=25)
+                answer={}
+                try:
+                    worker.connect(ftp_url.hostname,ftp_url.port or 21)
+                    worker.auth()
+                    worker.login(os.environ["FTP_USERNAME"],os.environ["FTP_PASSWORD"])
+                    worker.prot_p()
+                    worker.cwd(root)
+                    assert worker.pwd().rstrip("/")==root.rstrip("/")
+                    worker.cwd(path)
+                    assert worker.pwd().rstrip("/")==path.rstrip("/")
+                    for rel in chunk:
+                        h=hashlib.sha256()
+                        worker.retrbinary("RETR "+path+"/"+rel,h.update)
+                        answer[prefix+rel]=h.hexdigest()
+                    return answer
+                finally:
+                    try:worker.quit()
+                    except Exception:worker.close()
+            try:
+                chunks=[rels[i::3] for i in range(3)]
+                with ThreadPoolExecutor(max_workers=3) as executor:
+                    out={}
+                    for value in executor.map(verify_chunk,chunks):out.update(value)
+                assert len(out)==len(rels)
+                print("PSE_ADMIN_MCP_PARALLEL_READBACK=PASS files="+str(len(out)),flush=True)
+                return out
+            except Exception:
+                # Some shared hosting accounts limit concurrent sessions. No
+                # writes occurred; retain the known sequential TLS path.
+                print("PSE_ADMIN_MCP_PARALLEL_READBACK_FALLBACK=1",flush=True)
+        out={}
+        prior=None
+        for rel in sorted(rels,key=lambda p:(Path(p).parent.as_posix(),p)):
+            directory,name=(path+"/"+rel).rsplit("/",1)
+            if directory!=prior:
+                enter(directory);prior=directory
+            out[prefix+rel]=digest(name)
         return out
 
     def clear_tree(path: str) -> None:

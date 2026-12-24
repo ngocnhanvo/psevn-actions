@@ -1,4 +1,4 @@
-name: PSE admin MCP contingency local fixture
+name: PSE admin MCP contingency local fixture and bounded parallel TLS readback
 on:
   push:
     branches: [qa/pse-ai-admin-mcp-contingency-20261224]

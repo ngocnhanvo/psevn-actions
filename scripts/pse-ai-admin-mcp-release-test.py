@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Unit-test the exact existing PSE FTPS release extension using an in-memory fake.
 No networking, real FTP, secrets, or production access."""
-import ast, hashlib, io, os, re, tempfile, types, pathlib, ftplib, urllib.request, urllib.error
+import ast, hashlib, io, os, re, tempfile, types, pathlib, ftplib, ssl, urllib.request, urllib.error
 from unittest.mock import patch
 from pathlib import Path
 
@@ -66,13 +66,14 @@ with tempfile.TemporaryDirectory() as tmp:
     for f in files:
         p=source/f;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(f.name.encode())
     payload={"mcp-adapter/mcp-adapter.php":b"plugin","mcp-adapter/sub/fixture.php":b"child","esc-ai-oauth/composer.json":b"composer","esc-ai-oauth/patch-chatgpt-cimd.py":b"patch","esc-ai-oauth/vendor/autoload.php":b"autoload"}
+    payload.update({"mcp-adapter/sub/"+str(i)+".txt":str(i).encode() for i in range(40)})
     for name,body in payload.items():
         p=Path("validated-deps")/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(body)
         if name.startswith("esc-ai-oauth/") and "/vendor/" not in name:
             p=source/"wp-content/mu-plugins"/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(body)
     Path("validated-deps/SHA256SUMS").write_text("\n".join(hashlib.sha256(body).hexdigest()+"  "+name for name,body in payload.items())+"\n")
     def command(fake,deploy,fail=False,resume=None,audit=False):
-        ns={"Path":Path,"source":source,"files":files,"root":ROOT,"ftp":fake,"enter":fake.cwd,"digest":fake.digest,"args":types.SimpleNamespace(deploy=deploy,resume_admin_mcp_stage=resume,audit_admin_mcp_stage=audit),"wp":types.SimpleNamespace(hostname="admin.pse.vn"),"release_id":"fixture","io":io,"hashlib":hashlib,"re":re}
+        ns={"Path":Path,"source":source,"files":files,"root":ROOT,"ftp":fake,"enter":fake.cwd,"digest":fake.digest,"args":types.SimpleNamespace(deploy=deploy,resume_admin_mcp_stage=resume,audit_admin_mcp_stage=audit),"wp":types.SimpleNamespace(hostname="admin.pse.vn"),"release_id":"fixture","io":io,"hashlib":hashlib,"re":re,"os":os,"ssl":ssl,"ftplib":ftplib,"ftp_url":types.SimpleNamespace(hostname="fixture",port=21)}
         exec(source_code,ns)
         with patch.object(urllib.request,"build_opener",return_value=Opener(fail)): ns["admin_mcp_release"]()
     f=Fake();command(f,False);assert f.writes==0
@@ -87,13 +88,32 @@ with tempfile.TemporaryDirectory() as tmp:
     try:command(g,True,fail=True);raise AssertionError("smoke failure unexpectedly accepted")
     except AssertionError:pass
     assert not g.files and not any(p.endswith("mcp-adapter") or p.endswith("esc-ai-oauth") for p in g.dirs)
-    h=Fake()
+    class Worker(Fake):
+        shared=None
+        opened=0
+        def __init__(self,**kwargs):
+            if Worker.shared is None:
+                super().__init__()
+                Worker.shared=self
+            else:
+                self.files=Worker.shared.files;self.dirs=Worker.shared.dirs;self.cwdname=ROOT;self.writes=0
+            Worker.opened+=1
+        def connect(self,*a):pass
+        def auth(self):pass
+        def login(self,*a):pass
+        def prot_p(self):pass
+        def quit(self):pass
+        def close(self):pass
+        def retrbinary(self,cmd,callback):callback(self.files[self._abs(cmd[5:])])
+    h=Worker()
     private="/domains/admin.pse.vn/.pse-agent-rollback"
     stage=private+"/0123456789abcdef-admin-mcp"
     h.dirs.update([private,stage,stage+"/mcp-adapter"])
     h.files[stage+"/mcp-adapter/mcp-adapter.php"]=payload["mcp-adapter/mcp-adapter.php"]
     before=h.writes;command(h,False,audit=True);assert h.writes==before
-    command(h,True,resume="0123456789abcdef-admin-mcp")
+    with patch.object(ftplib,"FTP_TLS",Worker),patch.dict(os.environ,{"FTP_USERNAME":"fixture-only","FTP_PASSWORD":"fixture-only"}):
+        command(h,True,resume="0123456789abcdef-admin-mcp")
+    assert Worker.opened>=4
     assert all(ROOT+"/"+p.as_posix() in h.files for p in files)
     assert stage not in h.dirs
     print("PSE_ADMIN_MCP_FTPS_FIXTURE_PASS no production access")
