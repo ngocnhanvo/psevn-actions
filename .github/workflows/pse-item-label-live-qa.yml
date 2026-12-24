@@ -1,0 +1,25 @@
+name: PSE item labels production readback
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/pse-item-label-live-qa.yml]
+permissions:
+  contents: read
+jobs:
+  native-smoke:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Verify real form labels (no deployment or CMS write)
+        env:
+          WP_ADMIN_USERNAME: ${{secrets.WP_ADMIN_USERNAME}}
+          WP_ADMIN_PASSWORD: ${{secrets.WP_ADMIN_PASSWORD}}
+        run: node scripts/pse-item-label-production-smoke.mjs
