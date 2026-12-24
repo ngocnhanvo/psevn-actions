@@ -1,0 +1,49 @@
+name: PSE ESC Live Build FTP read-only paths
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/pse-esc-live-parity-probe.yml]
+permissions:
+  contents: read
+concurrency:
+  group: pse-wp-php-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'ngocnhanvo/psevn-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify pinned source
+        id: pin
+        run: |
+          set -euo pipefail
+          sha="$(cat .pse-esc-live-parity-release-request)"
+          [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: ${{ steps.pin.outputs.sha }}
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: source-php
+          persist-credentials: false
+      - name: Validate exact PHP release and source regressions
+        run: |
+          set -euo pipefail
+          test "$(git -C source-php rev-parse HEAD)" = "${{ steps.pin.outputs.sha }}"
+          python3 -m py_compile scripts/pse-php-live-release.py
+          cd source-php
+          for file in wp-content/plugins/esc-table/includes/esc-mini-dependency-contracts.php wp-content/plugins/github-trigger/esc-live-fence.php wp-content/plugins/github-trigger/esc-live-products.php wp-content/plugins/github-trigger/esc-live-publish.php wp-content/plugins/github-trigger/esc-live-scope.php wp-content/plugins/github-trigger/esc-live-setting.php wp-content/plugins/github-trigger/esc-live-spool.php wp-content/plugins/github-trigger/esc-live-worker.php wp-content/plugins/github-trigger/vcs-mini-events.php wp-content/plugins/esc-table/esc-table.php wp-content/plugins/esc-table/controllers/controller-admin_ajax.php wp-content/themes/vibe-code-theme/inc/tablepress/endpoint.php wp-content/themes/vibe-code-theme/inc/tablepress/index.php wp-content/plugins/github-trigger/pages/endpoint.php wp-content/mu-plugins/pse-home-mini.php wp-content/plugins/github-trigger/vcs-hook.php wp-content/plugins/github-trigger/vcs-build-trigger.php pse-unzip.php; do php -l "$file"; done
+          php tests/pse-live-port-test.php
+      - name: Read-only FTPS path verification
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          PSE_PHP_RELEASE_SCOPE: esc-live-parity
+        run: python3 scripts/pse-esc-live-parity-probe.py
