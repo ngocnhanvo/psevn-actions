@@ -1,0 +1,40 @@
+name: PSE public settings read-only production predecessor audit
+on:
+  push:
+    branches: [release/pse-public-settings-20261224]
+    paths: ['.github/workflows/pse-public-settings-audit.yml']
+permissions:
+  contents: read
+concurrency:
+  group: pse-agent-wordpress-release
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-php
+          ref: 3df16ba9c5375678587ebab058f7e9e50f30b335
+          path: source-php
+          token: ${{secrets.SOURCE_REPO_PAT}}
+          persist-credentials: false
+          sparse-checkout: |
+            /wp-content/mu-plugins/esc-agent.php
+            /wp-content/mu-plugins/pse-public-chat-settings.php
+            /wp-content/mu-plugins/pse-ai-llm-manager.php
+            /wp-content/mu-plugins/esc-agent/src/Core/
+          sparse-checkout-cone-mode: false
+      - name: Exact read-only six-file audit
+        env:
+          ENV_FILE: ${{secrets.ENV_FILE}}
+          FTP_SERVER: ${{secrets.FTP_SERVER}}
+          FTP_USERNAME: ${{secrets.FTP_USERNAME}}
+          FTP_PASSWORD: ${{secrets.FTP_PASSWORD}}
+        run: |
+          python3 -m py_compile scripts/pse-agent-ftps-release.py
+          python3 scripts/pse-agent-ftps-release.py --public-settings-only --check-only
