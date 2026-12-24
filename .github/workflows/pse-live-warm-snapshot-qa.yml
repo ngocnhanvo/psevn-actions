@@ -1,0 +1,46 @@
+name: PSE warm cache live handoff isolated regression
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/pse-live-warm-snapshot-qa.yml]
+permissions:
+  contents: read
+jobs:
+  warm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/psevn-astro
+          ref: 2fd71322326e03885f82ad407a21b100198c5f15
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Real warm TablePress entry point, cache and Page registry regression
+        run: |
+          set -euo pipefail
+          pnpm exec vitest run src/lib/wordpress/tablepress/liveWarmSnapshot.test.ts src/lib/wordpress/tablepress/processedCache.test.ts src/lib/wordpress/pages/getDataFromLogs.test.ts src/lib/wordpress/pages/publishedPageRegistry.test.ts
+          echo PSE_WARM_AUTHORITATIVE_SNAPSHOT=PASS
+  cms:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Read actual CMS and published order without any save
+        env:
+          WP_ADMIN_USERNAME: ${{secrets.WP_ADMIN_USERNAME}}
+          WP_ADMIN_PASSWORD: ${{secrets.WP_ADMIN_PASSWORD}}
+        run: node scripts/pse-awards-live-build-audit.mjs
