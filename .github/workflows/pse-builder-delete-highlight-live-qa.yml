@@ -93,12 +93,12 @@ jobs:
             console.log('PSE_DELETE_POPUP_NARROW=PASS bottom_right=16px');
             await page.setViewportSize({width:1480,height:980});
             await cancel.click();
-            await marked.waitFor({state:'detached'}).catch(async()=>assert.equal(await marked.count(),0));
+            await marked.waitFor({state:'detached',timeout:2000});
             await dialog.waitFor({state:'hidden'});
             assert.equal(writes,0);
             console.log('PSE_DELETE_RED_FIRST_CANCEL=PASS no_write=1');
             await select(1);await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
-            assert.equal(await marked.count(),0);assert.equal(writes,0);
+            await marked.waitFor({state:'detached',timeout:2000});assert.equal(await marked.count(),0);assert.equal(writes,0);
             console.log('PSE_DELETE_RED_SECOND_ESCAPE=PASS no_write=1');
             const card=await select(0);
             const row=Number(await card.getAttribute('data-esc-builder-row'));
@@ -106,7 +106,7 @@ jobs:
             await page.waitForFunction(()=>document.getElementById('esc-vb-item-delete-status')?.textContent.includes('CHƯA xác minh'),null,{timeout:20000});
             assert.equal(writes,1);assert.equal(editRequest.table_id,'pse_awards_vi');
             assert.equal(editRequest.row,row);assert.match(editRequest.expected_row_hash,/^[a-f0-9]{64}$/);
-            assert.equal(await marked.count(),0);
+            await marked.waitFor({state:'detached',timeout:2000});assert.equal(await marked.count(),0);
             console.log('PSE_DELETE_RED_FAILURE_CLEARS=PASS intercepted_before_network=1');
             await cancel.click();
             await page.goto(origin.origin+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page=79303',{waitUntil:'domcontentloaded',timeout:60000});
@@ -115,7 +115,7 @@ jobs:
             await del.click({timeout:30000});await dialog.waitFor({state:'visible'});
             await marked.waitFor({state:'visible',timeout:10000});
             assert.equal(await marked.count(),1);assert.equal(await marked.evaluate(el=>getComputedStyle(el).outlineColor),'rgb(220, 38, 38)');
-            await cancel.click();await dialog.waitFor({state:'hidden'});assert.equal(await marked.count(),0);assert.equal(writes,1);
+            await cancel.click();await dialog.waitFor({state:'hidden'});await marked.waitFor({state:'detached',timeout:2000});assert.equal(await marked.count(),0);assert.equal(writes,1);
             console.log('PSE_DELETE_RED_VISION=PASS no_write=1');
             console.log('PSE_DELETE_HIGHLIGHT_PRODUCTION=PASS no_CMS_write=1');
           }finally{await browser.close();}
