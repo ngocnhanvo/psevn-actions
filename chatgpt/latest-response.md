@@ -1,13 +1,12 @@
 # PSE — Latest ChatGPT Response
 
-- Verified at: 2026-12-24 22:34 Asia/Ho_Chi_Minh
+- Verified at: 2026-12-25 07:37 Asia/Ho_Chi_Minh
 - Project: pse.vn
-- Astro production: fe0916b74ae290bc9b83553d57484db5852f49fb; native direct build 51614852862 exact source, 53 s, home/alias baseline PASS.
-- PHP production: 3a40c391a7fd025f3593fdc28ca8bb663a89a78a; scoped one-file FTPS 51615418115 PASS.
-- Source QA 51614669459 and production QA 51615586445 PASS. First and second awards rows red independently, Hủy/Escape clears, failure cleanup and Vision page PASS; delete request intercepted before network, no CMS change.
+- PHP production: dde4de65ea1094c1389fea173b5357eb3b8ca5cb; only item-section-ui.php CSS copied from ESC for fixed bottom-right position, 16px inset, max 390px, lighter backdrop. Guarded PHP FTPS release 51694797589 PASS. Astro unchanged; no Full Build.
+- Production QA 51695092180/job/159802701950: geometry desktop and 390px PASS; first/second row, Hủy/Escape/failure and Vision PASS; intercepted writes, no CMS mutation. Prior QA 51694929337 geometry passed but raced asynchronous cross-frame clear; bounded wait corrected the test, no further PHP change.
 
-Xong rồi ông. Khi bấm **Xóa**, đúng item đó sẽ được viền đỏ trên Preview. Bấm Hủy hoặc Esc thì bỏ viền đỏ.
+Xong rồi ông. Popup xác nhận Xóa trên PSE đã chuyển xuống góc phải dưới giống ESC.vn, không che giữa Preview. Vẫn viền đỏ đúng item; Hủy hoặc Esc gỡ viền.
 
-Đã phát hành và kiểm tra trên PSE.vn, không xóa dữ liệu thật. Ông F5 Visual Builder nhé. [Kiểm thử production](https://github.com/ngocnhanvo/psevn-actions/actions/runs/51615586445)
+Đã đưa lên production và kiểm tra desktop lẫn màn hình 390 px, không xóa dữ liệu thật. Ông F5 Visual Builder nhé. [Kiểm thử production](https://github.com/ngocnhanvo/psevn-actions/actions/runs/51695092180)
 
 Chế độ code: auto-build · Cổng ghi source: bypass · Trạng thái: DONE.
