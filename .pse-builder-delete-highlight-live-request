@@ -3,3 +3,4 @@ PHP_SHA=dde4de65ea1094c1389fea173b5357eb3b8ca5cb
 ASTRO_RUN=51614852862
 PHP_RUN=51694797589
 Read-only production preview; confirm ESC-style bottom-right popup on desktop and narrow viewport; intercept delete before network.
+Retry after bounded asynchronous iframe cleanup assertion.
