@@ -74,7 +74,25 @@ jobs:
               assert.equal(await marked.evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
               return card;
             };
-            await select(0);await cancel.click();
+            await select(0);
+            const assertPosition=async()=>{
+              const box=await dialog.evaluate(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return {x:r.x,y:r.y,right:innerWidth-r.right,bottom:innerHeight-r.bottom,width:r.width,viewport:innerWidth,position:s.position,border:s.borderTopColor};});
+              assert.equal(box.position,'fixed');
+              assert(Math.abs(box.right-16)<=1,JSON.stringify(box));
+              assert(Math.abs(box.bottom-16)<=1,JSON.stringify(box));
+              assert(Math.abs(box.width-Math.min(390,box.viewport-32))<=1,JSON.stringify(box));
+              assert(box.x>=0&&box.y>=0,JSON.stringify(box));
+              assert.equal(box.border,'rgb(179, 45, 46)');
+              assert.equal(await marked.count(),1);
+              return box;
+            };
+            await assertPosition();
+            console.log('PSE_DELETE_POPUP_DESKTOP=PASS bottom_right=16px');
+            await page.setViewportSize({width:390,height:844});
+            await assertPosition();
+            console.log('PSE_DELETE_POPUP_NARROW=PASS bottom_right=16px');
+            await page.setViewportSize({width:1480,height:980});
+            await cancel.click();
             await marked.waitFor({state:'detached'}).catch(async()=>assert.equal(await marked.count(),0));
             await dialog.waitFor({state:'hidden'});
             assert.equal(writes,0);
